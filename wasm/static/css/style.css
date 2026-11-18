@@ -1,22 +1,25 @@
 /* =============================
-   Global Styles
+   Theme Colors
 ============================= */
 :root {
-    --lunar-bg: #050708;
-    --lunar-surface: #151a1e;
-    --lunar-surface-elevated: #20272b;
-    --lunar-surface-focus: #1c2b29;
-    --lunar-focus: #9be7c4;
-    --lunar-focus-strong: #63d6a6;
-    --lunar-info: #79d7e8;
-    --lunar-text: #f4f8f7;
-    --lunar-text-muted: #9aa7a5;
-    --lunar-warning: #f3b56a;
-    --lunar-danger: #ee7a70;
+    --theme-background: #050708;
+    --theme-surface: #151a1e;
+    --theme-surface-elevated: #20272b;
+    --theme-surface-focus: #1c2b29;
+    --theme-focus: #9be7c4;
+    --theme-focus-strong: #63d6a6;
+    --theme-text: #f4f8f7;
+    --theme-text-muted: #9aa7a5;
+    --theme-info: #79d7e8;
+    --theme-warning: #f3b56a;
+    --theme-danger: #ee7a70;
 }
+/* =============================
+   Global Styles
+============================= */
 body {
-    color: var(--lunar-text);
-    background-color: var(--lunar-bg);
+    color: var(--theme-text);
+    background-color: var(--theme-background);
     background-image:
         radial-gradient(circle at 18% 84%, rgba(78, 145, 120, 0.1) 0%, rgba(78, 145, 120, 0.035) 24%, transparent 42%),
         radial-gradient(circle at 82% 12%, rgba(70, 112, 130, 0.045) 0%, transparent 32%),
@@ -177,7 +180,7 @@ body {
     box-shadow: none;
 }
 #updateAppBtn {
-    background-color: var(--lunar-surface-elevated);
+    background-color: var(--theme-surface-elevated);
     right: 52px;
     height: 50px;
     padding: 0 20px;
@@ -188,7 +191,7 @@ body {
     transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out, box-shadow 0.2s ease-in-out;
 }
 #updateAppBtn:hover, #updateAppBtn:focus {
-    background-color: var(--lunar-surface-elevated);
+    background-color: var(--theme-surface-elevated);
     box-shadow: 0 0 0 3px rgba(243, 181, 106, 0.78);
 }
 #updateAppBtnText {
@@ -270,7 +273,7 @@ body {
     justify-content: center;
 }
 .mdl-dialog {
-    color: var(--lunar-text);
+    color: var(--theme-text);
     background-color: rgba(21, 26, 30, 0.98);
     width: 30%;
     height: fit-content;
@@ -280,7 +283,7 @@ body {
     box-shadow: 0 18px 50px rgba(0, 0, 0, 0.56);
 }
 .large-dialog {
-    color: var(--lunar-text);
+    color: var(--theme-text);
     background-color: rgba(21, 26, 30, 0.98);
     width: 90%;
     height: fit-content;
@@ -346,11 +349,11 @@ body {
     text-indent: 10px;
 }
 .mdl-textfield__input.hovered, #ipAddressTextInput {
-    color: var(--lunar-text);
-    background-color: var(--lunar-surface-elevated);
+    color: var(--theme-text);
+    background-color: var(--theme-surface-elevated);
 }
 .mdl-textfield__input.hovered, .mdl-textfield__input:hover, .mdl-textfield__input:focus {
-    border-color: var(--lunar-focus);
+    border-color: var(--theme-focus);
     box-shadow: 0 0 0 3px rgba(155, 231, 196, 0.2);
 }
 .mdl-textfield.is-invalid .mdl-textfield__input:hover, .mdl-textfield.is-invalid .mdl-textfield__input:focus {
@@ -370,7 +373,7 @@ body {
     font-size: 1rem;
 }
 .select-option-field-floating-label .mdl-textfield__label {
-    color: var(--lunar-info);
+    color: var(--theme-info);
     width: 100%;
     font-size: 1.65rem;
     font-weight: 200;
@@ -392,11 +395,11 @@ body {
 }
 .ip-address-select-field.hovered, #ipAddressField1,
 #ipAddressField2, #ipAddressField3, #ipAddressField4 {
-    color: var(--lunar-text);
-    background-color: var(--lunar-surface-elevated);
+    color: var(--theme-text);
+    background-color: var(--theme-surface-elevated);
 }
 .ip-address-select-field.hovered, .ip-address-select-field:hover {
-    border-color: var(--lunar-focus);
+    border-color: var(--theme-focus);
     box-shadow: 0 0 0 3px rgba(155, 231, 196, 0.2);
 }
 #supportQrCode {
@@ -624,7 +627,7 @@ body {
     z-index: 2;
     background: linear-gradient(135deg, rgba(28, 43, 41, 0.98), rgba(21, 26, 30, 0.98));
     transform: scale(1.06);
-    border-color: var(--lunar-focus);
+    border-color: var(--theme-focus);
     outline: none;
     box-shadow: 0 0 0 3px rgba(155, 231, 196, 0.26), 0 18px 42px rgba(0, 0, 0, 0.44);
 }
@@ -635,7 +638,7 @@ body {
 #host-grid .host-cell-inactive:focus, #host-grid .host-cell-inactive:active {
     z-index: 2;
     transform: scale(1.06);
-    border-color: var(--lunar-focus);
+    border-color: var(--theme-focus);
     outline: none;
     box-shadow: 0 0 0 3px rgba(155, 231, 196, 0.26), 0 18px 42px rgba(0, 0, 0, 0.44);
 }
@@ -681,7 +684,7 @@ body {
     text-transform: uppercase;
 }
 #host-grid .host-title {
-    color: var(--lunar-text);
+    color: var(--theme-text);
     background: linear-gradient(to top, rgba(5, 7, 8, 0.94) 0%, rgba(5, 7, 8, 0.68) 56%, transparent 100%);
     position: absolute;
     bottom: 0;
@@ -762,7 +765,7 @@ body {
 }
 #host-grid .mdl-card.hovered .host-text, #host-grid .mdl-card:hover .host-text,
 #host-grid .mdl-card:focus .host-text, #host-grid .mdl-card:active .host-text {
-    color: var(--lunar-focus);
+    color: var(--theme-focus);
 }
 #host-grid .host-cell-inactive .host-text {
     color: rgba(244, 248, 247, 0.65);
@@ -807,9 +810,9 @@ body {
 #game-grid .mdl-card.hovered, #game-grid .mdl-card:hover,
 #game-grid .mdl-card:focus, #game-grid .mdl-card:active {
     z-index: 2;
-    background-color: var(--lunar-surface-focus);
+    background-color: var(--theme-surface-focus);
     transform: scale(1.06);
-    border-color: var(--lunar-focus);
+    border-color: var(--theme-focus);
     outline: none;
     box-shadow: 0 0 0 3px rgba(155, 231, 196, 0.26), 0 18px 42px rgba(0, 0, 0, 0.44);
 }
@@ -824,7 +827,7 @@ body {
     height: 12px;
     z-index: 2;
     content: '';
-    background: var(--lunar-focus-strong);
+    background: var(--theme-focus-strong);
     border: 2px solid rgba(5, 7, 8, 0.82);
     border-radius: 50%;
     box-shadow: 0 0 12px rgba(99, 214, 166, 0.72);
@@ -833,7 +836,7 @@ body {
 #game-grid .current-game-active:focus, #game-grid .current-game-active:active {
     z-index: 2;
     transform: scale(1.06);
-    border-color: var(--lunar-focus);
+    border-color: var(--theme-focus);
     outline: none;
     box-shadow: 0 0 0 3px rgba(155, 231, 196, 0.26), 0 18px 42px rgba(0, 0, 0, 0.44);
 }
@@ -841,7 +844,7 @@ body {
     padding: 0;
 }
 #game-grid .game-title {
-    color: var(--lunar-text);
+    color: var(--theme-text);
     background: linear-gradient(to top, rgba(5, 7, 8, 0.96) 0%, rgba(5, 7, 8, 0.8) 58%, rgba(5, 7, 8, 0) 100%);
     position: absolute;
     z-index: 1;
@@ -957,18 +960,18 @@ body {
 }
 .settings-category.hovered, .settings-category:hover, .settings-category:focus {
     background-color: rgba(32, 39, 43, 0.94);
-    border-color: var(--lunar-focus);
+    border-color: var(--theme-focus);
     box-shadow: 0 0 0 3px rgba(155, 231, 196, 0.16);
 }
 #game-grid .mdl-card.hovered .game-text, #game-grid .mdl-card:hover .game-text,
 #game-grid .mdl-card:focus .game-text, #game-grid .mdl-card:active .game-text {
-    color: var(--lunar-focus);
+    color: var(--theme-focus);
 }
 .settings-category.selected {
-    color: var(--lunar-text);
+    color: var(--theme-text);
     background: rgba(32, 39, 43, 0.9);
     border-color: transparent;
-    border-left-color: var(--lunar-focus);
+    border-left-color: var(--theme-focus);
     transform: none;
     box-shadow: none;
 }
@@ -1004,7 +1007,7 @@ body {
     margin: 25px;
 }
 .settings-options label {
-    color: var(--lunar-text);
+    color: var(--theme-text);
     display: inline-block;
     margin-bottom: 12px;
     font-size: 1.7rem;
@@ -1013,7 +1016,7 @@ body {
     text-align: left;
 }
 .settings-options .mdl-list__item-text-body {
-    color: var(--lunar-text-muted);
+    color: var(--theme-text-muted);
     display: block;
     margin-bottom: 12px;
     font-size: 1.4rem;
@@ -1022,7 +1025,7 @@ body {
     text-align: left;
 }
 .settings-options .mdl-switch__label {
-    color: var(--lunar-text);
+    color: var(--theme-text);
     display: block;
     margin: 18px 0 12px 0;
     font-size: 1.45rem;
@@ -1041,10 +1044,10 @@ body {
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
 }
 .mdl-switch.is-checked .mdl-switch__thumb {
-    background-color: var(--lunar-focus);
+    background-color: var(--theme-focus);
 }
 .mdl-switch.is-focused {
-    background-color: var(--lunar-surface-elevated);
+    background-color: var(--theme-surface-elevated);
     box-shadow: 0 0 0 3px rgba(155, 231, 196, 0.2);
 }
 .mdl-icon-toggle__label.material-icons {
@@ -1059,7 +1062,7 @@ body {
     text-transform: none;
 }
 .mdl-button--raised.mdl-button--colored {
-    color: var(--lunar-text);
+    color: var(--theme-text);
     background-color: rgba(32, 39, 43, 0.96) !important;
 }
 .mdl-button--raised.mdl-button--colored:hover, .mdl-button--raised.mdl-button--colored:focus,
@@ -1109,17 +1112,17 @@ body {
 }
 .badge-new {
     color: #76FF7A;
-    background-color: var(--lunar-surface-elevated);
+    background-color: var(--theme-surface-elevated);
     border: 1px solid #76FA20;
 }
 .badge-preview {
   color: #E0C3FC;
-  background-color: var(--lunar-surface-elevated);
+  background-color: var(--theme-surface-elevated);
   border: 1px solid #B388FF;
 }
 .badge-experimental {
     color: #FFC046;
-    background-color: var(--lunar-surface-elevated);
+    background-color: var(--theme-surface-elevated);
     border: 1px solid #FFA620;
 }
 #selectResolution, #selectFramerate, #selectBitrate, #selectLanguage, #removeAllHostsBtn,
@@ -1135,8 +1138,8 @@ body {
 #selectAudioJitter, #playHostAudioBtn, #decryptHostAudioBtn,
 #selectCodec, #hdrModeBtn, #fullRangeBtn, #gameModeBtn, #unlockAllFpsBtn, #optimizeBitrateBtn,
 #disableWarningsBtn, #performanceStatsBtn, #navigationGuideBtn, #checkUpdatesBtn, #restartAppBtn {
-    color: var(--lunar-text);
-    background-color: var(--lunar-surface-elevated);
+    color: var(--theme-text);
+    background-color: var(--theme-surface-elevated);
     width: 100%;
     height: 60px;
     border-radius: 8px;
@@ -1145,8 +1148,8 @@ body {
     cursor: pointer;
 }
 #systemInfoBtn {
-    color: var(--lunar-text);
-    background-color: var(--lunar-surface-elevated);
+    color: var(--theme-text);
+    background-color: var(--theme-surface-elevated);
     width: 100%;
     height: 100%;
     padding: 15px 50px 20px 50px;
@@ -1175,11 +1178,11 @@ body {
     cursor: not-allowed;
 }
 .mdl-menu__outline {
-    color: var(--lunar-text);
+    color: var(--theme-text);
     background-color: rgba(21, 26, 30, 0.98);
 }
 .mdl-menu__item {
-    color: var(--lunar-text);
+    color: var(--theme-text);
     font-size: 1.25rem;
     letter-spacing: 0.5px;
     text-indent: 40px;
@@ -1240,8 +1243,8 @@ body {
 #videoBitrateMenu > #selectBitrate, #languageMenu > #selectLanguage,
 #audioBackendMenu > #selectAudioBackend, #audioConfigMenu > #selectAudio,
 #audioJitterMenu > #selectAudioJitter, #videoCodecMenu > #selectCodec {
-    color: var(--lunar-text);
-    background: url('../res/ic_arrow_drop_down_48px.svg') 94.8% 50% no-repeat var(--lunar-surface-elevated);
+    color: var(--theme-text);
+    background: url('../res/ic_arrow_drop_down_48px.svg') 94.8% 50% no-repeat var(--theme-surface-elevated);
 }
 #removeAllHostsIcon, #navigationGuideIcon, #checkUpdatesIcon,
 #restartApplicationIcon {
@@ -1273,7 +1276,7 @@ body {
 #optimizeBitrateBtn:focus, #disableWarningsBtn:hover, #disableWarningsBtn:focus, #performanceStatsBtn:hover, #performanceStatsBtn:focus,
 #systemInfoBtn:hover, #systemInfoBtn:focus, #navigationGuideBtn:hover, #navigationGuideBtn:focus, #checkUpdatesBtn:hover, #checkUpdatesBtn:focus,
 #restartAppBtn:hover, #restartAppBtn:focus {
-    background-color: var(--lunar-surface-focus);
+    background-color: var(--theme-surface-focus);
     box-shadow: 0 0 0 3px rgba(155, 231, 196, 0.72);
 }
 #main-header #settingsBtn:hover, #main-header #settingsBtn:focus,
@@ -1282,14 +1285,14 @@ body {
 #main-header #quitRunningAppBtn:hover, #main-header #quitRunningAppBtn:focus,
 #main-header #goBackBtn:hover, #main-header #goBackBtn:focus {
     background-color: transparent;
-    border-color: var(--lunar-focus);
+    border-color: var(--theme-focus);
     box-shadow: 0 0 0 3px rgba(155, 231, 196, 0.18);
 }
 #removeAllHostsBtn,
 #continueDeleteHost,
 #continueRestoreDefaults,
 #continueExitApp {
-    color: var(--lunar-danger) !important;
+    color: var(--theme-danger) !important;
     background-color: rgba(52, 29, 30, 0.94) !important;
 }
 #removeAllHostsBtn:hover, #removeAllHostsBtn:focus,
