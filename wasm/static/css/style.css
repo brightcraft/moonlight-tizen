@@ -37,7 +37,7 @@ body {
     text-align: center;
 }
 /* =============================
-   Splash Screen
+   Loading Screen
 ============================= */
 #listener {
     height: 0;
@@ -45,19 +45,19 @@ body {
     overflow: hidden;
 }
 #wasmSpinner, #loadingSpinner {
-    width: 360px;
-    max-width: 62vw;
-    height: 4px;
+    background: rgba(194, 225, 229, 0.16);
+    width: 38%;
+    height: 12px;
     display: none;
     position: fixed;
-    bottom: 48%;
+    bottom: 50%;
     left: 50%;
+    right: 50%;
     margin: 0 auto;
-    background: rgba(194, 225, 229, 0.16);
-    border: 1px solid rgba(152, 232, 243, 0.22);
-    border-radius: 3px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    border: 2px solid rgba(152, 232, 243, 0.22);
+    border-radius: 6px;
     transform: translate(-50%, -50%);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
 }
 #wasmSpinner {
     z-index: 2;
@@ -68,34 +68,33 @@ body {
 #wasmSpinner > .progressbar, #loadingSpinner > .progressbar,
 #wasmSpinner > .bufferbar, #loadingSpinner > .bufferbar {
     background-color: #98e8f3;
-    border-radius: 3px;
+    border-radius: 6px;
 }
 #wasmSpinner > .auxbar, #loadingSpinner > .auxbar {
     background-color: rgba(152, 232, 243, 0.32);
-    border-radius: 3px;
+    border-radius: 6px;
 }
 #wasmSpinnerLogo {
-    width: 76px;
-    height: 76px;
+    width: 200px;
+    height: 200px;
     position: absolute;
-    bottom: 42px;
-    left: 50%;
-    margin: 0;
+    bottom: 35px;
+    left: 50px;
+    right: 50px;
+    margin: 0 auto;
     opacity: 0.9;
-    transform: translateX(-50%);
     animation: fadeInOut 3s infinite;
 }
 #wasmSpinnerMessage, #loadingSpinnerMessage {
-    width: 100%;
     color: #e8f3f4;
+    width: 100%;
     position: absolute;
-    top: 20px;
-    left: 0;
+    top: 25px;
     margin: 0;
-    font-size: 1.15rem;
+    font-size: 2rem;
     font-weight: 400;
     line-height: normal;
-    letter-spacing: 0;
+    letter-spacing: 0.5px;
     text-align: center;
 }
 /* =============================
