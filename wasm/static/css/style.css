@@ -83,6 +83,7 @@ body {
     margin: 0;
     opacity: 0.9;
     transform: translateX(-50%);
+    animation: fadeInOut 3s infinite;
 }
 #wasmSpinnerMessage, #loadingSpinnerMessage {
     width: 100%;
@@ -1302,6 +1303,14 @@ body {
 /* =============================
    Animations and Keyframes
 ============================= */
+@keyframes fadeInOut {
+    0%, 100% {
+        transform: scale(0.8);
+    }
+    50% {
+        transform: scale(1);
+    }
+}
 @keyframes scrollText {
     0% {
         transform: translateX(100%);
