@@ -159,53 +159,63 @@ body {
     border-radius: 3px;
 }
 /* =============================
-   Navigation Menu
+   NAVIGATION MENU
 ============================= */
 #settingsBtn, #supportBtn, #restoreDefaultsBtn, #quitRunningAppBtn {
-    background-color: transparent;
-    width: 50px;
-    height: 50px;
-    margin: 0 10px;
-    border: 1px solid transparent;
+    background-color: var(--theme-surface);
+    width: 60px;
+    height: 60px;
+    margin: 0 15px;
+    border: 2px solid transparent;
     border-radius: 50%;
-    box-shadow: none;
+    box-shadow: 0 0 4px 2px var(--theme-focus-60);
 }
 #goBackBtn {
-    background-color: transparent;
+    background-color: var(--theme-surface);
     position: relative;
-    left: auto;
-    width: 50px;
-    height: 50px;
-    margin-right: 24px;
-    border: 1px solid transparent;
+    left: 10px;
+    width: 60px;
+    height: 60px;
+    margin-right: 40px;
+    border: 2px solid transparent;
     border-radius: 50%;
-    box-shadow: none;
+    box-shadow: 0 0 4px 2px var(--theme-focus-60);
+}
+#main-header #settingsBtn:hover, #main-header #settingsBtn:focus,
+#main-header #supportBtn:hover, #main-header #supportBtn:focus,
+#main-header #restoreDefaultsBtn:hover, #main-header #restoreDefaultsBtn:focus,
+#main-header #quitRunningAppBtn:hover, #main-header #quitRunningAppBtn:focus,
+#main-header #goBackBtn:hover, #main-header #goBackBtn:focus {
+    background-color: var(--theme-accent-40);
+    box-shadow: 0 0 2px 3px var(--theme-focus);
 }
 #updateAppBtn {
-    background-color: var(--theme-surface-elevated);
-    right: 52px;
-    height: 50px;
-    padding: 0 20px;
-    border-radius: 8px;
+    background-color: var(--theme-surface) !important;
+    position: relative;
+    left: 0;
     opacity: 0;
+    height: 60px;
+    padding: 0 20px;
+    border: 2px solid transparent;
+    border-radius: 8px;
     transform: translateY(-10px);
-    box-shadow: 0 0 6px 2px rgba(239, 191, 4, 0.5);
+    box-shadow: 0 0 4px 2px rgba(231, 210, 243, 0.6);
     transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out, box-shadow 0.2s ease-in-out;
 }
 #updateAppBtn:hover, #updateAppBtn:focus {
-    background-color: var(--theme-surface-elevated);
-    box-shadow: 0 0 0 3px rgba(243, 181, 106, 0.78);
+    background-color: rgba(231, 210, 243, 0.2) !important;
+    box-shadow: 0 0 2px 3px rgba(231, 210, 243, 0.8) !important;
 }
 #updateAppBtnText {
-    font-size: 1.3rem;
-    font-weight: 700;
+    font-size: 1.25rem;
+    font-weight: 600;
     letter-spacing: 0.5px;
     text-transform: uppercase;
-    text-shadow: 2px 2px 5px rgba(0, 0, 0, 0.4);
+    text-shadow: 2px 2px 5px var(--theme-black-40);
 }
 .navigation-button-icons {
-    margin: 0 8px 0 -4px;
-    font-size: 32px !important;
+    margin-left: -6px;
+    font-size: 36px !important;
 }
 .nav-menu-parent {
     position: relative;
@@ -1280,15 +1290,6 @@ body {
 #restartAppBtn:hover, #restartAppBtn:focus {
     background-color: var(--theme-surface-focus);
     box-shadow: 0 0 0 3px rgba(155, 231, 196, 0.72);
-}
-#main-header #settingsBtn:hover, #main-header #settingsBtn:focus,
-#main-header #supportBtn:hover, #main-header #supportBtn:focus,
-#main-header #restoreDefaultsBtn:hover, #main-header #restoreDefaultsBtn:focus,
-#main-header #quitRunningAppBtn:hover, #main-header #quitRunningAppBtn:focus,
-#main-header #goBackBtn:hover, #main-header #goBackBtn:focus {
-    background-color: transparent;
-    border-color: var(--theme-focus);
-    box-shadow: 0 0 0 3px rgba(155, 231, 196, 0.18);
 }
 #removeAllHostsBtn,
 #continueDeleteHost,
