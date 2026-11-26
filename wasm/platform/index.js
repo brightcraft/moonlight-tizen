@@ -2491,7 +2491,7 @@ function showAppsMode() {
   $('#main-content').removeClass('fullscreen');
   $('#listener').removeClass('fullscreen');
   $('#loadingSpinner').css('display', 'none');
-  $('body').css('backgroundColor', '#282C38');
+  $('body').css('backgroundColor', 'var(--theme-background)');
   $('#wasm_module').css('display', 'none');
 
   updateBackgroundBrandVisibility();
