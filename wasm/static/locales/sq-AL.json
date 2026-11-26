@@ -215,7 +215,6 @@
   "Exit": "Dil",
   "Enter IP, Hostname or [IP]:Port...": "Futni IP-në, Emrin e hostit ose [IP]:Port...",
   "Loading Moonlight...": "Duke ngarkuar Moonlight...",
-  "Hosts": "Hostet",
   "Loading Hosts...": "Duke ngarkuar Hostet...",
   "Please enter a valid host address!": "Ju lutemi futni një adresë të vlefshme të hostit!",
   "Port must be a numeric value between 1 and 65535!": "Porti duhet të jetë një vlerë numerike midis 1 dhe 65535!",

@@ -120,7 +120,7 @@ body {
     text-align: center;
 }
 /* =============================
-   Header Section
+   HEADER SECTION
 ============================= */
 #main-header {
     background-color: transparent;
@@ -131,6 +131,13 @@ body {
     height: 80px;
     margin: 20px 0;
     padding: 0 80px;
+}
+#header-logo {
+    width: 52px;
+    height: 52px;
+    padding: 0 25px;
+    border-radius: 50%;
+    filter: drop-shadow(0 2px 12px var(--theme-black-40));
 }
 #header-title {
     color: rgba(244, 248, 247, 0.8);
@@ -150,35 +157,6 @@ body {
     height: 2px;
     margin: 0;
     border-radius: 3px;
-}
-.background-brand {
-    display: flex;
-    position: fixed;
-    bottom: 10vh;
-    left: 7vw;
-    z-index: 0;
-    align-items: center;
-    gap: 14px;
-    color: rgba(244, 248, 247, 0.86);
-    font-size: 2.2rem;
-    font-weight: 500;
-    letter-spacing: 0;
-    pointer-events: none;
-    text-shadow: 0 2px 16px rgba(0, 0, 0, 0.7);
-    transition: opacity 0.18s ease-out, visibility 0.18s ease-out, transform 0.18s ease-out;
-}
-.background-brand.background-brand-hidden {
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(10px);
-}
-.background-brand img {
-    width: 52px;
-    height: 52px;
-    filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.6));
-}
-.fullscreen .background-brand {
-    display: none;
 }
 /* =============================
    Navigation Menu

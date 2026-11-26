@@ -215,7 +215,6 @@
   "Exit": "Esci",
   "Enter IP, Hostname or [IP]:Port...": "Inserisci IP, Hostname o [IP]:Porta...",
   "Loading Moonlight...": "Caricamento di Moonlight in corso...",
-  "Hosts": "Host",
   "Loading Hosts...": "Caricamento Host in corso...",
   "Please enter a valid host address!": "Inserisci un indirizzo host valido!",
   "Port must be a numeric value between 1 and 65535!": "La porta deve essere un valore numerico compreso tra 1 e 65535!",

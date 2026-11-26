@@ -436,62 +436,11 @@ function snackbarLogLong(...args) {
   document.querySelector('#snackbar').MaterialSnackbar.showSnackbar(data);
 }
 
-var backgroundBrandLayoutFrame = null;
-
-// Preserve the Moonlight signature while there is room for it, and remove it
-// when a dense game library enters the logo's safe area.
-function updateBackgroundBrandVisibility() {
-  if (backgroundBrandLayoutFrame !== null) {
-    cancelAnimationFrame(backgroundBrandLayoutFrame);
-  }
-
-  backgroundBrandLayoutFrame = requestAnimationFrame(function() {
-    backgroundBrandLayoutFrame = null;
-    var brand = document.getElementById('backgroundBrand');
-    var mainContent = document.getElementById('main-content');
-    var gameGrid = document.getElementById('game-grid');
-    if (!brand || !mainContent || !gameGrid) {
-      return;
-    }
-
-    var gamesAreVisible = window.getComputedStyle(gameGrid).display !== 'none';
-    var shouldHide = false;
-
-    if (gamesAreVisible) {
-      var brandRect = brand.getBoundingClientRect();
-      var gameCards = gameGrid.querySelectorAll('.game-container');
-      var safeArea = 24;
-
-      for (var i = 0; i < gameCards.length; i++) {
-        var cardRect = gameCards[i].getBoundingClientRect();
-        var entersBrandArea = cardRect.right > brandRect.left - safeArea &&
-          cardRect.left < brandRect.right + safeArea &&
-          cardRect.bottom > brandRect.top - safeArea &&
-          cardRect.top < brandRect.bottom + safeArea;
-        if (entersBrandArea) {
-          shouldHide = true;
-          break;
-        }
-      }
-
-      // A vertically overflowing grid also exceeds the TV-safe composition.
-      if (!shouldHide && mainContent.scrollHeight > mainContent.clientHeight + 1) {
-        shouldHide = true;
-      }
-    }
-
-    if (shouldHide) {
-      brand.classList.add('background-brand-hidden');
-    } else {
-      brand.classList.remove('background-brand-hidden');
-    }
-  });
-}
-
 // Handle layout elements when displaying the Hosts view
 function showHostsMode() {
   console.log('%c[index.js, showHostsMode]', 'color: green;', 'Entering "Show Hosts" mode.');
-  $('#header-title').empty();
+  $('#header-title').html(t('Moonlight'));
+  $('#header-logo').show();
   $('#main-header').show();
   $('.nav-menu-parent').show();
   $('#updateAppBtn').show();
@@ -507,8 +456,6 @@ function showHostsMode() {
   $('#performance-stats').css('display', 'none');
   $('#main-content').removeClass('fullscreen');
   $('#listener').removeClass('fullscreen');
-
-  updateBackgroundBrandVisibility();
 
   Navigation.start();
   Navigation.pop();
@@ -1747,6 +1694,7 @@ function showSettingsMode() {
   $('#goBackBtn').show();
   $('#restoreDefaultsBtn').show();
   $('#main-content').children().not('#listener, #loadingSpinner, #wasmSpinner').show();
+  $('#header-logo').hide();
   $('#host-grid').hide();
   $('#game-grid').hide();
   $('.nav-menu-parent').hide();
@@ -1758,8 +1706,6 @@ function showSettingsMode() {
   $('#performance-stats').css('display', 'none');
   $('#main-content').removeClass('fullscreen');
   $('#listener').removeClass('fullscreen');
-
-  updateBackgroundBrandVisibility();
 
   stopPollingHosts();
   Navigation.start();
@@ -2479,6 +2425,7 @@ function showAppsMode() {
   $('#goBackBtn').show();
   $('#quitRunningAppBtn').show();
   $('#main-content').children().not('#listener, #loadingSpinner, #wasmSpinner').show();
+  $('#header-logo').hide();
   $('#host-grid').hide();
   $('#settings-list').hide();
   $('.nav-menu-parent').hide();
@@ -2493,8 +2440,6 @@ function showAppsMode() {
   $('#loadingSpinner').css('display', 'none');
   $('body').css('backgroundColor', 'var(--theme-background)');
   $('#wasm_module').css('display', 'none');
-
-  updateBackgroundBrandVisibility();
 
   isInGame = false;
   // We want to eventually poll on the app screen, but we can't now because
@@ -5081,7 +5026,6 @@ function onWindowLoad() {
 }
 
 window.onload = onWindowLoad;
-window.addEventListener('resize', updateBackgroundBrandVisibility);
 
 // Log visibility changes and stop an active stream when the app goes to the background to prevent TV resource issues
 document.addEventListener('visibilitychange', function() {
