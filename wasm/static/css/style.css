@@ -129,18 +129,27 @@ body {
 }
 .mdl-layout__header-row {
     height: 80px;
-    padding: 0 7vw;
+    margin: 20px 0;
+    padding: 0 80px;
 }
 #header-title {
-    color: #f1f5f5;
-    font-size: 2.1rem;
+    color: rgba(244, 248, 247, 0.8);
+    z-index: 0;
+    font-size: 2.4rem;
     font-weight: 500;
-    letter-spacing: 0;
+    letter-spacing: 1px;
     text-transform: uppercase;
-    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+    text-shadow: 0 2px 16px var(--theme-black-40);
+    transition: opacity 0.18s ease-out, visibility 0.18s ease-out, transform 0.18s ease-out;
 }
 #header-title:empty {
     display: none;
+}
+#header-divider {
+    background-color: var(--theme-white-20);
+    height: 2px;
+    margin: 0;
+    border-radius: 3px;
 }
 .background-brand {
     display: flex;
@@ -167,10 +176,6 @@ body {
     width: 52px;
     height: 52px;
     filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.6));
-}
-#host-grid, #game-grid, #settings-list {
-    position: relative;
-    z-index: 1;
 }
 .fullscreen .background-brand {
     display: none;
