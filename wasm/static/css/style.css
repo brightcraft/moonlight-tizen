@@ -1,18 +1,43 @@
 /* =============================
-   Theme Colors
+   THEME COLORS
 ============================= */
 :root {
-    --theme-background: #050708;
-    --theme-surface: #151a1e;
-    --theme-surface-elevated: #20272b;
-    --theme-surface-focus: #1c2b29;
-    --theme-focus: #9be7c4;
-    --theme-focus-strong: #63d6a6;
-    --theme-text: #f4f8f7;
-    --theme-text-muted: #9aa7a5;
-    --theme-info: #79d7e8;
-    --theme-warning: #f3b56a;
-    --theme-danger: #ee7a70;
+    --theme-background: #282c38;
+    --theme-surface: #404354;
+    --theme-surface-deep: #353844;
+    --theme-surface-elevated: #333846;
+    --theme-accent: rgba(46, 135, 190, 1);
+    --theme-accent-80: rgba(46, 135, 190, 0.8);
+    --theme-accent-60: rgba(46, 135, 190, 0.6);
+    --theme-accent-40: rgba(46, 135, 190, 0.4);
+    --theme-accent-20: rgba(46, 135, 190, 0.2);
+    --theme-focus: rgba(100, 184, 240, 1);
+    --theme-focus-80: rgba(100, 184, 240, 0.8);
+    --theme-focus-60: rgba(100, 184, 240, 0.6);
+    --theme-focus-40: rgba(100, 184, 240, 0.4);
+    --theme-focus-20: rgba(100, 184, 240, 0.2);
+    --theme-disabled: #666875;
+    --theme-disabled-hover: #5c5e69;
+    --theme-disabled-selected: #aaaaaa;
+    --theme-text-primary: #f4f8f7;
+    --theme-text-secondary: #ececec;
+    --theme-text-muted: #b0bbc4;
+    --theme-white: rgba(255, 255, 255, 1);
+    --theme-white-60: rgba(255, 255, 255, 0.6);
+    --theme-white-40: rgba(255, 255, 255, 0.4);
+    --theme-white-20: rgba(255, 255, 255, 0.2);
+    --theme-black: rgba(0, 0, 0, 1);
+    --theme-black-80: rgba(0, 0, 0, 0.8);
+    --theme-black-60: rgba(0, 0, 0, 0.6);
+    --theme-black-40: rgba(0, 0, 0, 0.4);
+    --theme-info: #79a5e8;
+    --theme-info-alt: #e0c3fc;
+    --theme-success: #4ac36e;
+    --theme-success-alt: #63d6a6;
+    --theme-warning: #f0c32e;
+    --theme-warning-alt: #f0bd58;
+    --theme-danger: #e0463b;
+    --theme-danger-alt: #d66363;
 }
 /* =============================
    Global Styles
