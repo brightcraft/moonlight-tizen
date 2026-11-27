@@ -222,23 +222,23 @@ body {
     margin: 0 10px;
 }
 /* =============================
-   Helper Styles
+   HELPER STYLES
 ============================= */
 #snackButton {
+    display: none;
     width: 0;
     height: 0;
-    display: none;
 }
 .mdl-snackbar {
-    background: rgba(22, 28, 35, 0.94);
+    background: var(--theme-surface-elevated);
     min-width: 0;
-    border: 1px solid rgba(152, 232, 243, 0.4);
+    border: 2px solid var(--theme-focus);
     border-radius: 6px 6px 0 0;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 10px 28px var(--theme-black-40);
 }
 .mdl-snackbar__text {
-    color: #fff;
-    padding: 15px 20px 15px 20px;
+    color: var(--theme-text-primary);
+    padding: 15px 20px;
     font-size: 1.45rem;
     font-weight: 500;
     line-height: normal;
@@ -246,11 +246,11 @@ body {
     text-align: center;
 }
 .mdl-tooltip {
-    color: #fff;
-    background-color: #3E4454;
+    color: var(--theme-text-primary);
+    background-color: var(--theme-surface);
     display: inline !important;
     position: fixed;
-    top: 72px !important;
+    top: 98px !important;
     max-width: 200px;
     padding: 10px;
     border-radius: 8px;
@@ -258,10 +258,10 @@ body {
     font-weight: 500;
     line-height: normal;
     letter-spacing: 0.5px;
-    box-shadow: 0 0 4px 0 rgba(0, 0, 0, 0.6);
+    box-shadow: 0 0 4px 0 var(--theme-black-60);
 }
 .hovered {
-    background: rgba(147, 220, 233, 0.16);
+    background: var(--theme-focus-20);
 }
 .hide-container {
     display: none !important;
