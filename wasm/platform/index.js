@@ -223,6 +223,7 @@ function attachListeners() {
 }
 
 function changeUiModeForWasmLoad() {
+  $('#main-layout').removeClass('hide-container');
   $('#main-header').hide();
   $('#main-header').children().hide();
   $('#main-content').children().not('#listener, #wasmSpinner').hide();
