@@ -52,6 +52,7 @@ body {
     -webkit-user-select: none;
     -moz-user-select: none;
     user-select: none;
+    overflow-anchor: none;
 }
 .mdl-grid {
     width: 100%;
