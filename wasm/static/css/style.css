@@ -202,12 +202,12 @@ body {
     border: 2px solid transparent;
     border-radius: 8px;
     transform: translateY(-10px);
-    box-shadow: 0 0 4px 2px rgba(231, 210, 243, 0.6);
+    box-shadow: 0 0 4px 2px var(--theme-focus-60);
     transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out, box-shadow 0.2s ease-in-out;
 }
 #updateAppBtn:hover, #updateAppBtn:focus {
-    background-color: rgba(231, 210, 243, 0.2) !important;
-    box-shadow: 0 0 2px 3px rgba(231, 210, 243, 0.8) !important;
+    background-color: var(--theme-accent-40) !important;
+    box-shadow: 0 0 2px 3px var(--theme-focus);
 }
 #updateAppBtnText {
     font-size: 1.25rem;
@@ -1098,7 +1098,7 @@ body {
     margin-right: 30px !important;
 }
 .mdl-badge::after {
-    background-color: #EFC004D0 !important;
+    background-color: var(--theme-accent) !important;
     padding: 2px;
 }
 .mdl-badge[data-badge]::after {
