@@ -23,6 +23,7 @@
     --theme-text-secondary: #ececec;
     --theme-text-muted: #b0bbc4;
     --theme-white: rgba(255, 255, 255, 1);
+    --theme-white-80: rgba(255, 255, 255, 0.8);
     --theme-white-60: rgba(255, 255, 255, 0.6);
     --theme-white-40: rgba(255, 255, 255, 0.4);
     --theme-white-20: rgba(255, 255, 255, 0.2);
@@ -30,6 +31,7 @@
     --theme-black-80: rgba(0, 0, 0, 0.8);
     --theme-black-60: rgba(0, 0, 0, 0.6);
     --theme-black-40: rgba(0, 0, 0, 0.4);
+    --theme-black-20: rgba(0, 0, 0, 0.2);
     --theme-info: #79a5e8;
     --theme-info-alt: #e0c3fc;
     --theme-success: #4ac36e;
