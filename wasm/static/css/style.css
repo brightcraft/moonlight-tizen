@@ -430,44 +430,6 @@ body {
     border-color: var(--theme-accent);
     box-shadow: 0 0 0 3px var(--theme-focus-20);
 }
-#ipAddressSelectFields {
-    display: none;
-    margin: 15px 0 15px 0;
-}
-.select-option-field {
-    position: relative;
-    width: 100%;
-    padding: 22px 0;
-    font-size: 1rem;
-}
-.select-option-field-floating-label .mdl-textfield__label {
-    color: var(--theme-focus);
-    width: 100%;
-    font-size: 1.65rem;
-    font-weight: 200;
-    letter-spacing: 0.5px;
-}
-#ipAddressSelectFields .mdl-textfield__label {
-    top: -12px;
-}
-.ip-address-select-field {
-    width: 128px;
-    height: 38px;
-    border: 2px solid var(--theme-white-20);
-    border-radius: 6px;
-    font-size: 1.45rem;
-    letter-spacing: 0.5px;
-    text-indent: 10px;
-    cursor: pointer;
-}
-.ip-address-select-field.hovered, .ip-address-select-field {
-    color: var(--theme-text-secondary);
-    background-color: var(--theme-surface);
-}
-.ip-address-select-field.hovered, .ip-address-select-field:hover {
-    border-color: var(--theme-accent);
-    box-shadow: 0 0 0 3px var(--theme-focus-20);
-}
 #autoWolContainer {
     background-color: var(--theme-surface);
     width: 99.5%;
@@ -518,7 +480,7 @@ body {
     height: 50%;
     margin: 5px 25% 5px 25%;
     border-radius: 12px;
-    box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 0 0 4px var(--theme-black-40);
     align-items: center;
     justify-content: center;
 }
@@ -534,19 +496,19 @@ body {
     height: 20px;
     border-radius: 50%;
     margin-right: 10px;
-    box-shadow: 0 0 4px 0 rgba(0, 0, 0, 0.6);
+    box-shadow: 0 0 4px 0 var(--theme-black-60);
 }
 .navGuideRemoteColor {
-    background-color: #00A3C6;
+    background-color: var(--theme-info);
 }
 .navGuideKeyboardColor {
-    background-color: #F44336;
+    background-color: var(--theme-danger);
 }
 .navGuideGamepadColor {
-    background-color: #8BC34A;
+    background-color: var(--theme-success);
 }
 .navGuideLabelText {
-    color: #ececec;
+    color: var(--theme-text-secondary);
     font-size: 1.65rem;
     letter-spacing: 0.5px;
     text-transform: uppercase;
@@ -557,29 +519,29 @@ body {
     letter-spacing: 0.5px;
 }
 .navGuideRemoteText {
-    color: #00A3C6;
-    font-size: 1.45rem;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
+    color: var(--theme-info);
 }
 .navGuideKeyboardText {
-    color: #F44336;
+    color: var(--theme-danger);
+}
+.navGuideGamepadText {
+    color: var(--theme-success);
+}
+.navGuideRemoteText, .navGuideKeyboardText, .navGuideGamepadText {
     font-size: 1.45rem;
     letter-spacing: 0.5px;
     text-transform: uppercase;
 }
-.navGuideGamepadText {
-    color: #8BC34A;
-    font-size: 1.45rem;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
+#updateAppDialog {
+    width: 50%;
 }
 #streamMenuDialogOverlay, #streamMenuDialog::backdrop {
     cursor: none;
 }
 #pairingDialogText, #deleteHostDialogText, .host-details-text, #appSupportDialogText,
-#autoWolDialogText, #navGuideDialogText, #updateAppDialogText, #restoreDefaultsDialogText, #quitAppDialogText,
-#warningDialogText, #restartAppDialogText, #exitAppDialogText {
+#autoWolDialogText, #navGuideDialogText, #updateAppDialogText, #restoreDefaultsDialogText,
+#quitAppDialogText, #warningDialogText, #restartAppDialogText, #exitAppDialogText {
+    padding: 2px;
     font-size: 1.45rem;
     line-height: normal;
     letter-spacing: 0.5px;
@@ -588,69 +550,77 @@ body {
     list-style-type: none;
     padding: 5px 20px 5px 20px;
 }
-#continueAddHost, #cancelAddHost, #cancelPairing, #continueDeleteHost,
-#closeHostMenu, #closeStreamMenu, #closeHostDetails, #cancelDeleteHost, #closeAppSupport,
-#closeNavGuide, #closeUpdateApp, #continueRestoreDefaults, #cancelRestoreDefaults,
-#continueQuitApp, #cancelQuitApp, #continueWarning, #closeWarning,
-#continueRestartApp, #cancelRestartApp, #continueExitApp, #cancelExitApp, #cancelAutoWol {
+#continueAddHost, #cancelAddHost, #cancelPairing, #closeHostMenu, #cancelAutoWol,
+#continueDeleteHost, #cancelDeleteHost, #closeHostDetails, #closeAppSupport,
+#closeUpdateApp, #continueRestoreDefaults, #cancelRestoreDefaults, #continueQuitApp,
+#cancelQuitApp, #closeStreamMenu, #continueWarning, #closeWarning, #closeNavGuide,
+#continueRestartApp, #cancelRestartApp, #continueExitApp, #cancelExitApp {
     text-transform: uppercase;
 }
-#continueAddHost, #cancelAddHost, #continueDeleteHost, #cancelDeleteHost,
-#continueRestoreDefaults, #cancelRestoreDefaults, #continueQuitApp, #cancelQuitApp,
-#continueWarning, #closeWarning, #continueRestartApp, #cancelRestartApp,
-#continueExitApp, #cancelExitApp {
-    width: 48%;
+#continueAddHost, #cancelAddHost, #cancelPairing, #cancelAutoWol, #continueDeleteHost,
+#cancelDeleteHost, #closeAppSupport, #closeUpdateApp, #continueRestoreDefaults,
+#cancelRestoreDefaults, #continueQuitApp, #cancelQuitApp, #continueWarning, #closeWarning,
+#closeNavGuide, #continueRestartApp, #cancelRestartApp, #continueExitApp, #cancelExitApp {
+    width: 49.2%;
     height: 40px;
     font-size: 1.4rem;
     letter-spacing: 0.5px;
 }
-#cancelAddHost, #cancelPairing, #cancelDeleteHost, #closeAppSupport,
-#cancelRestoreDefaults, #cancelQuitApp, #closeWarning, #cancelRestartApp,
-#cancelExitApp, #cancelAutoWol {
-    height: 40px;
-    margin: 0 10px 20px 0;
-    font-size: 1.4rem;
-    letter-spacing: 0.5px;
+#cancelPairing, #cancelAutoWol, #closeHostMenu, #closeHostDetails, #closeAppSupport,
+#closeStreamMenu, #warningDialog.single-button .mdl-dialog__actions #closeWarning {
+    width: 100% !important;
 }
-/* Warning dialog buttons - side by side when both visible, full width when only closeWarning is visible */
-#warningDialog .mdl-dialog__actions #continueWarning,
-#warningDialog .mdl-dialog__actions #closeWarning {
-    width: 48%;
-    margin-bottom: 10px;
+#continueAddHost:hover, #continueAddHost:focus, #cancelAddHost:hover, #cancelAddHost:focus, #cancelPairing:hover,
+#cancelPairing:focus, #closeHostMenu:hover, #closeHostMenu:focus, #cancelAutoWol:hover, #cancelAutoWol:focus,
+#continueDeleteHost:hover, #continueDeleteHost:focus, #cancelDeleteHost:hover, #cancelDeleteHost:focus, #closeHostDetails:hover,
+#closeHostDetails:focus, #closeAppSupport:hover, #closeAppSupport:focus, #closeUpdateApp:hover, #closeUpdateApp:focus,
+#continueRestoreDefaults:hover, #continueRestoreDefaults:focus, #cancelRestoreDefaults:hover, #cancelRestoreDefaults:focus,
+#continueQuitApp:hover, #continueQuitApp:focus, #cancelQuitApp:hover, #cancelQuitApp:focus, #closeStreamMenu:hover,
+#closeStreamMenu:focus, #continueWarning:hover, #continueWarning:focus, #closeWarning:hover, #closeWarning:focus,
+#closeNavGuide:hover, #closeNavGuide:focus, #continueRestartApp:hover, #continueRestartApp:focus, #cancelRestartApp:hover,
+#cancelRestartApp:focus, #continueExitApp:hover, #continueExitApp:focus, #cancelExitApp:hover, #cancelExitApp:focus {
+    background-color: var(--theme-accent-40);
+    box-shadow: 0 0 2px 3px var(--theme-focus-80);
 }
-/* When only closeWarning is visible (continueWarning is hidden), make it full width */
-#warningDialog.single-button .mdl-dialog__actions #closeWarning {
-    width: 100%;
+#continueDeleteHost, #continueRestoreDefaults, #continueExitApp {
+    background-color: var(--theme-danger) !important;
+}
+#continueDeleteHost:hover, #continueDeleteHost:focus, #continueRestoreDefaults:hover,
+#continueRestoreDefaults:focus, #continueExitApp:hover, #continueExitApp:focus {
+    background-color: rgba(200, 50, 44, 0.6) !important;
+    box-shadow: 0 0 2px 3px rgba(235, 106, 106, 0.8) !important;
+}
+#removeAllHostsBtn:hover, #removeAllHostsBtn:focus {
+    box-shadow: 0 0 2px 3px rgba(235, 106, 106, 0.8) !important;
 }
 #continueAddHost[disabled], #continueAddHost.mdl-button--disabled {
-    color: #fff;
-    background-color: #838593 !important;
-    pointer-events: auto;
+    color: var(--theme-text-muted);
+    background-color: var(--theme-disabled) !important;
     cursor: not-allowed;
 }
 #continueAddHost[disabled].hovered, #continueAddHost[disabled]:hover,
 #continueAddHost[disabled]:focus, #continueAddHost[disabled]:active,
 #continueAddHost.mdl-button--disabled:hover, #continueAddHost.mdl-button--disabled:focus,
 #continueAddHost.mdl-button--disabled:active {
-    background-color: #666875 !important;
-    box-shadow: 0 0 2px 3px rgba(170, 170, 170, 1) !important;
+    background-color: var(--theme-disabled-hover) !important;
+    box-shadow: 0 0 2px 3px var(--theme-disabled-selected) !important;
     cursor: not-allowed;
 }
-.host-menu-button, #closeHostMenu, #closeStreamMenu, #closeHostDetails,
-#closeUpdateApp {
-    margin: 10px 15px 20px 0;
+.host-menu-button, #closeHostMenu, #closeHostDetails, #closeStreamMenu {
+    margin: 10px 0 10px 0;
     font-size: 1.4rem;
     letter-spacing: 0.5px;
+}
+#closeUpdateApp {
+    width: 50% !important;
+    margin: 0 auto 10px auto;
 }
 #continueWarning {
     display: none;
 }
 #closeNavGuide {
-    width: 58%;
-    height: 40px;
-    margin: 0 25rem 1.3rem 0;
-    font-size: 1.4rem;
-    letter-spacing: 0.5px;
+    width: 60% !important;
+    margin: 0 auto 10px auto;
 }
 /* =============================
    Hosts Section
@@ -1331,17 +1301,9 @@ body {
 /* =============================
    Interactive Elements
 ============================= */
-#continueAddHost:hover, #continueAddHost:focus, #cancelAddHost:hover, #cancelAddHost:focus, #cancelPairing:hover, #cancelPairing:focus, #cancelAutoWol:hover, #cancelAutoWol:focus,
-#continueDeleteHost:hover, #continueDeleteHost:focus, #cancelDeleteHost:hover, #cancelDeleteHost:focus, #closeHostMenu:hover, #closeHostMenu:focus, #closeStreamMenu:hover, #closeStreamMenu:focus,
-#closeHostDetails:hover, #closeHostDetails:focus, #closeAppSupport:hover, #closeAppSupport:focus, #closeNavGuide:hover, #closeNavGuide:focus,
-#closeUpdateApp:hover, #closeUpdateApp:focus, #continueRestoreDefaults:hover, #continueRestoreDefaults:focus, #cancelRestoreDefaults:hover,
-#cancelRestoreDefaults:focus, #continueQuitApp:hover, #continueQuitApp:focus, #cancelQuitApp:hover, #cancelQuitApp:focus, #closeWarning:hover,
-#closeWarning:focus, #continueRestartApp:hover, #continueRestartApp:focus, #cancelRestartApp:hover, #cancelRestartApp:focus, #continueExitApp:hover,
-#continueExitApp:focus, #cancelExitApp:hover, #cancelExitApp:focus, #settingsBtn:hover, #settingsBtn:focus, #supportBtn:hover, #supportBtn:focus,
-#goBackBtn:hover, #goBackBtn:focus, #restoreDefaultsBtn:hover, #restoreDefaultsBtn:focus, #quitRunningAppBtn:hover, #quitRunningAppBtn:focus,
 #selectResolution:hover, #selectResolution:focus, #selectFramerate:hover, #selectFramerate:focus, #selectBitrate:hover, #selectBitrate:focus,
 #framePacingBtn:hover, #framePacingBtn:focus, #selectLanguage:hover, #selectLanguage:focus, #ipAddressFieldModeBtn:hover, #ipAddressFieldModeBtn:focus, #sortAppsListBtn:hover,
-#sortAppsListBtn:focus, #optimizeGamesBtn:hover, #optimizeGamesBtn:focus, #quitAppAfterBtn:hover, #quitAppAfterBtn:focus, #removeAllHostsBtn:hover, #removeAllHostsBtn:focus,
+#sortAppsListBtn:focus, #optimizeGamesBtn:hover, #optimizeGamesBtn:focus, #quitAppAfterBtn:hover, #quitAppAfterBtn:focus,
 #swapMouseButtonsBtn:hover, #swapMouseButtonsBtn:focus, #rumbleFeedbackBtn:hover, #rumbleFeedbackBtn:focus, #mouseEmulationBtn:hover, #mouseEmulationBtn:focus, #flipABfaceButtonsBtn:hover, #flipABfaceButtonsBtn:focus,
 #flipXYfaceButtonsBtn:hover, #flipXYfaceButtonsBtn:focus, #selectAudioBackend:hover, #selectAudioBackend:focus, #selectAudio:hover,
 #selectAudio:focus, #audioSyncBtn:hover, #audioSyncBtn:focus, #selectAudioJitter:hover, #selectAudioJitter:focus,
@@ -1352,20 +1314,6 @@ body {
 #restartAppBtn:hover, #restartAppBtn:focus {
     background-color: var(--theme-surface-focus);
     box-shadow: 0 0 0 3px rgba(155, 231, 196, 0.72);
-}
-#removeAllHostsBtn,
-#continueDeleteHost,
-#continueRestoreDefaults,
-#continueExitApp {
-    color: var(--theme-danger) !important;
-    background-color: rgba(52, 29, 30, 0.94) !important;
-}
-#removeAllHostsBtn:hover, #removeAllHostsBtn:focus,
-#continueDeleteHost:hover, #continueDeleteHost:focus,
-#continueRestoreDefaults:hover, #continueRestoreDefaults:focus,
-#continueExitApp:hover, #continueExitApp:focus {
-    background-color: rgba(70, 34, 35, 0.98) !important;
-    box-shadow: 0 0 0 3px rgba(238, 122, 112, 0.42) !important;
 }
 /* =============================
    Animations and Keyframes
