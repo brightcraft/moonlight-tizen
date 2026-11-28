@@ -305,18 +305,26 @@ function updateHostStatusIndicator(host) {
   if (!indicator) {
     return;
   }
+
+  // Remove all status indicator classes before applying the new status
+  indicator.classList.remove('is-unpaired', 'is-online', 'is-offline');
+
   // Set the appropriate status indicator based on the host status
   if (host.online === undefined || host.online === null) {
     indicator.style.display = 'none';
-  } else if (!host.online) {
-    indicator.style.display = 'block';
-    indicator.innerHTML = 'warning';
+    indicator.textContent = '';
   } else if (host.online && !host.paired) {
     indicator.style.display = 'block';
-    indicator.innerHTML = 'lock';
+    indicator.textContent = 'lock';
+    indicator.classList.add('is-unpaired');
+  } else if (host.online) {
+    indicator.style.display = 'block';
+    indicator.textContent = 'wifi';
+    indicator.classList.add('is-online');
   } else {
-    indicator.style.display = 'none';
-    indicator.innerHTML = '';
+    indicator.style.display = 'block';
+    indicator.textContent = 'warning';
+    indicator.classList.add('is-offline');
   }
 }
 

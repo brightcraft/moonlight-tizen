@@ -814,15 +814,23 @@ body {
     box-shadow: 0 0 0 3px var(--theme-focus-40);
 }
 .host-center-icon {
+    color: var(--theme-text-primary);
     position: absolute;
-    top: 14px;
-    right: auto;
-    left: 14px;
-    transform: none;
-    font-size: 22px;
-    color: #ef8e70;
-    text-shadow: 0 0 5px rgba(0,0,0,0.8);
+    top: 38%;
+    left: 50%;
+    font-size: 38px;
     z-index: 5;
+    transform: translate(-50%, -50%);
+    text-shadow: 0 0 5px var(--theme-black-80);
+}
+.host-center-icon.is-unpaired {
+    color: var(--theme-warning-alt);
+}
+.host-center-icon.is-online {
+    color: var(--theme-success-alt);
+}
+.host-center-icon.is-offline {
+    color: var(--theme-danger-alt);
 }
 /* =============================
    Games Section
