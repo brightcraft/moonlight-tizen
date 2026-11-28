@@ -1080,14 +1080,14 @@ function autoWolDialog(host, onSuccess, onCancel) {
 
   // Set the checkbox state based on the host's autoWolEnabled property
   if (host.autoWolEnabled === true) {
-    document.querySelector('#autoWolCheckboxBtn').MaterialSwitch.on();
+    document.querySelector('#autoWolBtn').MaterialSwitch.on();
   } else {
-    document.querySelector('#autoWolCheckboxBtn').MaterialSwitch.off();
+    document.querySelector('#autoWolBtn').MaterialSwitch.off();
   }
 
   // Attach onchange event listener to the Auto WOL checkbox
-  $('#autoWolCheckboxSwitch').off('change');
-  $('#autoWolCheckboxSwitch').on('change', function() {
+  $('#autoWolSwitch').off('change');
+  $('#autoWolSwitch').on('change', function() {
     host.autoWolEnabled = $(this).prop('checked');
     console.log('%c[index.js, autoWolDialog]', 'color: green;', 'Host autoWolEnabled set to: ' + host.autoWolEnabled);
     saveHosts();

@@ -118,7 +118,7 @@
   "Continue": "Continua",
   "Pairing": "Associazione",
   "Wake PC": "Sveglia PC",
-  "Always wake this PC automatically": "Sveglia sempre questo PC automaticamente",
+  "Always wake this host automatically": "Sveglia sempre questo host automaticamente",
   "Delete Host": "Elimina Host",
   "Are you sure you want to delete this host?": "Sei sicuro di voler eliminare questo host?",
   "No": "No",

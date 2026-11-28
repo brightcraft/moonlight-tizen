@@ -118,7 +118,7 @@
   "Continue": "Continuar",
   "Pairing": "Vinculación",
   "Wake PC": "Despertar el PC",
-  "Always wake this PC automatically": "Despertar siempre este PC automáticamente",
+  "Always wake this host automatically": "Despertar siempre este host automáticamente",
   "Delete Host": "Eliminar Equipo",
   "Are you sure you want to delete this host?": "¿Seguro que quieres eliminar este equipo?",
   "No": "No",

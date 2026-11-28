@@ -753,7 +753,7 @@ const Views = {
   },
   AutoWolDialog: {
     view: new ListView(() => [
-      'autoWolCheckboxSwitch',
+      'autoWolBtn',
       'cancelAutoWol'
     ]),
     up: function() {
@@ -765,7 +765,7 @@ const Views = {
     },
     down: function() {
       const currentItem = elementId(this.view.current());
-      if (currentItem === 'autoWolCheckboxSwitch') {
+      if (currentItem === 'autoWolBtn') {
         this.view.next();
         focusElement(this.view.current());
       }

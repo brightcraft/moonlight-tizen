@@ -118,7 +118,7 @@
   "Continue": "Fortfahren",
   "Pairing": "Koppeln",
   "Wake PC": "PC aufwecken",
-  "Always wake this PC automatically": "Diesen PC immer automatisch aufwecken",
+  "Always wake this host automatically": "Diesen Host immer automatisch aufwecken",
   "Delete Host": "Host löschen",
   "Are you sure you want to delete this host?": "Möchten Sie diesen Host wirklich löschen?",
   "No": "Nein",
