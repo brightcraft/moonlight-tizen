@@ -447,6 +447,7 @@ function showHostsMode() {
   $('#updateAppBtn').show();
   $('#settingsBtn').show();
   $('#supportBtn').show();
+  $('#host-intro').show();
   $('#main-content').children().not('#listener, #loadingSpinner, #wasmSpinner').show();
   $('#settings-list').hide();
   $('#game-grid').hide();
@@ -1696,6 +1697,7 @@ function showSettingsMode() {
   $('#restoreDefaultsBtn').show();
   $('#main-content').children().not('#listener, #loadingSpinner, #wasmSpinner').show();
   $('#header-logo').hide();
+  $('#host-intro').hide();
   $('#host-grid').hide();
   $('#game-grid').hide();
   $('.nav-menu-parent').hide();
@@ -1724,7 +1726,7 @@ function showSettings() {
   // Hide the main header and content before showing a loading screen
   $('#main-header').children().hide();
   $('#main-header').css({'backgroundColor': 'transparent', 'boxShadow': 'none'});
-  $('#host-grid, #game-grid').hide();
+  $('#host-intro, #host-grid, #game-grid').hide();
 
   // Show a spinner while the setting list loads
   $('#wasmSpinner').css('display', 'inline-block');
@@ -2427,6 +2429,7 @@ function showAppsMode() {
   $('#quitRunningAppBtn').show();
   $('#main-content').children().not('#listener, #loadingSpinner, #wasmSpinner').show();
   $('#header-logo').hide();
+  $('#host-intro').hide();
   $('#host-grid').hide();
   $('#settings-list').hide();
   $('.nav-menu-parent').hide();
@@ -2468,7 +2471,7 @@ function showApps(host) {
     // Hide the main header before showing a loading screen
     $('#main-header').children().hide();
     $('#main-header').css({'backgroundColor': 'transparent', 'boxShadow': 'none'});
-    $('#host-grid, #settings-list').hide();
+    $('#host-intro, #host-grid, #settings-list').hide();
 
     // Show a spinner while the app list loads
     $('#wasmSpinner').css('display', 'inline-block');

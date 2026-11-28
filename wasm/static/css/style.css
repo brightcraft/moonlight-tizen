@@ -623,6 +623,39 @@ body {
     margin: 0 auto 10px auto;
 }
 /* =============================
+   HOST INTRO SECTION
+============================= */
+#host-intro {
+    display: flex;
+    position: relative;
+    margin: 5px 110px;
+    padding-top: 50px;
+    z-index: 1;
+    box-sizing: border-box;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    transition: opacity 0.18s ease-out;
+}
+#intro-title {
+    color: var(--theme-text-primary);
+    margin-bottom: 8px;
+    font-size: 3.4rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    line-height: normal;
+    text-shadow: 0 2px 12px var(--theme-black-40);
+}
+#intro-subtitle {
+    color: var(--theme-text-muted);
+    margin-top: 8px;
+    font-size: 2.2rem;
+    font-weight: 400;
+    letter-spacing: 0.5px;
+    line-height: normal;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+/* =============================
    Hosts Section
 ============================= */
 #host-grid, #game-grid {
