@@ -338,6 +338,9 @@ body {
     display: block;
     margin: 15px 0 15px 0;
 }
+.mdl-textfield {
+    width: 99.5%;
+}
 #ipAddressInputField .mdl-textfield__label {
     top: -12px;
 }
@@ -346,35 +349,48 @@ body {
     font-weight: 200;
     letter-spacing: 0.5px;
 }
-.mdl-textfield--floating-label.is-invalid .mdl-textfield__label {
+.mdl-textfield__label:after {
+    background-color: var(--theme-accent);
+}
+.mdl-textfield--floating-label.is-focused .mdl-textfield__label,
+.mdl-textfield--floating-label.is-dirty .mdl-textfield__label,
+.mdl-textfield--floating-label.is-invalid .mdl-textfield__label,
+.mdl-textfield--floating-label.has-placeholder .mdl-textfield__label {
+    color: var(--theme-focus);
+    top: 0;
+    width: 100%;
     font-size: 1.65rem;
     font-weight: 200;
     letter-spacing: 0.5px;
 }
-#ipAddressTextInput {
-    font-size: 1.45rem;
-    letter-spacing: 0.5px;
+.mdl-textfield__error {
+    font-size: 1.65rem;
 }
 .mdl-textfield__input {
-    width: 175%;
+    width: 99.5%;
     height: 32px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    border: 2px solid var(--theme-white-20);
     border-radius: 6px;
+    font-size: 1.45rem;
+    letter-spacing: 0.5px;
     text-indent: 10px;
 }
-.mdl-textfield__input.hovered, #ipAddressTextInput {
-    color: var(--theme-text);
-    background-color: var(--theme-surface-elevated);
+.mdl-textfield__input::placeholder {
+    color: var(--theme-white-60);
+}
+.mdl-textfield__input.hovered, .mdl-textfield__input {
+    color: var(--theme-text-secondary);
+    background-color: var(--theme-surface);
 }
 .mdl-textfield__input.hovered, .mdl-textfield__input:hover, .mdl-textfield__input:focus {
-    border-color: var(--theme-focus);
-    box-shadow: 0 0 0 3px rgba(155, 231, 196, 0.2);
+    border-color: var(--theme-accent);
+    box-shadow: 0 0 0 3px var(--theme-focus-20);
+}
+.mdl-textfield.is-invalid .mdl-textfield__input {
+    border: none;
 }
 .mdl-textfield.is-invalid .mdl-textfield__input:hover, .mdl-textfield.is-invalid .mdl-textfield__input:focus {
-    box-shadow: 0 0 1px 2px rgba(244, 67, 54, 1);
-}
-#ipAddressTextInput::placeholder {
-    color: rgba(255, 255, 255, 0.6);
+    box-shadow: 0 0 1px 2px var(--theme-danger);
 }
 #ipAddressSelectFields {
     display: none;
@@ -387,7 +403,7 @@ body {
     font-size: 1rem;
 }
 .select-option-field-floating-label .mdl-textfield__label {
-    color: var(--theme-info);
+    color: var(--theme-focus);
     width: 100%;
     font-size: 1.65rem;
     font-weight: 200;
@@ -397,24 +413,60 @@ body {
     top: -12px;
 }
 .ip-address-select-field {
-    width: 125px;
+    width: 128px;
     height: 38px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    border: 2px solid var(--theme-white-20);
     border-radius: 6px;
-    margin: 0 2px 0 2px !important;
     font-size: 1.45rem;
     letter-spacing: 0.5px;
     text-indent: 10px;
     cursor: pointer;
 }
-.ip-address-select-field.hovered, #ipAddressField1,
-#ipAddressField2, #ipAddressField3, #ipAddressField4 {
-    color: var(--theme-text);
-    background-color: var(--theme-surface-elevated);
+.ip-address-select-field.hovered, .ip-address-select-field {
+    color: var(--theme-text-secondary);
+    background-color: var(--theme-surface);
 }
 .ip-address-select-field.hovered, .ip-address-select-field:hover {
-    border-color: var(--theme-focus);
-    box-shadow: 0 0 0 3px rgba(155, 231, 196, 0.2);
+    border-color: var(--theme-accent);
+    box-shadow: 0 0 0 3px var(--theme-focus-20);
+}
+#ipAddressSelectFields {
+    display: none;
+    margin: 15px 0 15px 0;
+}
+.select-option-field {
+    position: relative;
+    width: 100%;
+    padding: 22px 0;
+    font-size: 1rem;
+}
+.select-option-field-floating-label .mdl-textfield__label {
+    color: var(--theme-focus);
+    width: 100%;
+    font-size: 1.65rem;
+    font-weight: 200;
+    letter-spacing: 0.5px;
+}
+#ipAddressSelectFields .mdl-textfield__label {
+    top: -12px;
+}
+.ip-address-select-field {
+    width: 128px;
+    height: 38px;
+    border: 2px solid var(--theme-white-20);
+    border-radius: 6px;
+    font-size: 1.45rem;
+    letter-spacing: 0.5px;
+    text-indent: 10px;
+    cursor: pointer;
+}
+.ip-address-select-field.hovered, .ip-address-select-field {
+    color: var(--theme-text-secondary);
+    background-color: var(--theme-surface);
+}
+.ip-address-select-field.hovered, .ip-address-select-field:hover {
+    border-color: var(--theme-accent);
+    box-shadow: 0 0 0 3px var(--theme-focus-20);
 }
 #supportQrCode {
     width: 50%;
