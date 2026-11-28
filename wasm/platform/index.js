@@ -1240,12 +1240,10 @@ function addHostToGrid(host, ismDNSDiscovered) {
   // Append the host text to the host title wrapper
   hostTitle.append(hostText);
 
-  // Handle animation state based on host title text length
-  if (host.hostname.length <= 26) {
-    // For host title text of 26 characters or less, disable scrolling text animation
+  // Keep short titles static and scroll only titles that are likely to overflow
+  if (host.hostname.length <= 32) {
     hostText.addClass('disable-animation');
   } else {
-    // For host title text longer than 26 characters, enable scrolling text animation
     hostText.removeClass('disable-animation');
   }
 

@@ -656,41 +656,30 @@ body {
     text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 /* =============================
-   Hosts Section
+   HOST GRID SECTION
 ============================= */
-#host-grid, #game-grid {
-    box-sizing: border-box;
-}
 #host-grid {
     display: flex;
+    position: relative;
     flex: 1;
-    min-height: calc(100vh - 80px);
     margin: 0;
-    padding: calc(7vh - 40px) calc(50vw - 168px) calc(7vh + 40px);
-    flex-flow: row nowrap;
+    padding: 25px calc(10vw - 110px);
+    z-index: 1;
+    box-sizing: border-box;
+    flex-flow: row wrap;
     align-items: center;
-    align-content: center;
     justify-content: flex-start;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-}
-#host-grid::-webkit-scrollbar {
-    display: none;
 }
 #host-grid .mdl-card {
+    background: var(--theme-surface);
     position: relative;
-    background: rgba(21, 26, 30, 0.92);
-    width: 300px;
-    height: 200px;
-    min-height: 200px;
-    margin: 18px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 10px;
-    flex: 0 0 300px;
-    scroll-snap-align: center;
+    width: 360px;
+    height: 260px;
+    min-height: calc(22vh - 80px);
+    margin: 18px 36px;
+    flex-basis: 360px;
+    border: 2px solid var(--theme-white-20);
+    border-radius: 12px;
     cursor: pointer;
     text-align: center;
     will-change: transform;
@@ -701,48 +690,54 @@ body {
 }
 #host-grid .mdl-card.hovered, #host-grid .mdl-card:hover,
 #host-grid .mdl-card:focus, #host-grid .mdl-card:active {
+    border: 3px solid var(--theme-focus-80);
     z-index: 2;
-    background: linear-gradient(135deg, rgba(28, 43, 41, 0.98), rgba(21, 26, 30, 0.98));
-    transform: scale(1.06);
-    border-color: var(--theme-focus);
     outline: none;
-    box-shadow: 0 0 0 3px rgba(155, 231, 196, 0.26), 0 18px 42px rgba(0, 0, 0, 0.44);
+    transform: scale(1.08);
 }
 #host-grid .host-cell-inactive {
-    border-color: rgba(255, 255, 255, 0.08);
+    border-color: rgba(214, 99, 99, 0.4);
+}
+#host-grid .host-cell-inactive::after {
+    content: '';
+    background: var(--theme-danger-alt);
+    position: absolute;
+    top: 15px;
+    left: 20px;
+    width: 14px;
+    height: 14px;
+    z-index: 2;
+    border: 2px solid rgba(5, 8, 7, 0.6);
+    border-radius: 50%;
+    box-shadow: 0 0 12px rgba(214, 99, 99, 0.6);
 }
 #host-grid .host-cell-inactive.hovered, #host-grid .host-cell-inactive:hover,
 #host-grid .host-cell-inactive:focus, #host-grid .host-cell-inactive:active {
+    border: 3px solid rgba(214, 99, 99, 1);
     z-index: 2;
-    transform: scale(1.06);
-    border-color: var(--theme-focus);
     outline: none;
-    box-shadow: 0 0 0 3px rgba(155, 231, 196, 0.26), 0 18px 42px rgba(0, 0, 0, 0.44);
+    transform: scale(1.08);
 }
 #host-grid .mdl-card__title {
     padding: 0;
 }
-.host-add-container > .mdl-card__title {
-    color: #fff;
-    background: transparent;
-}
-.host-container > .mdl-card__title {
-    color: #fff;
+.host-add-container > .mdl-card__title, .host-container > .mdl-card__title {
+    color: var(--theme-text-primary);
     background: transparent;
 }
 .host-add-container::before, .host-container::before {
-    position: absolute;
-    top: 22px;
-    left: 50%;
-    width: 108px;
-    height: 108px;
     content: '';
-    background-position: center;
-    background-size: 88px;
+    position: absolute;
+    top: 50px;
+    left: 50%;
+    width: 120px;
+    height: 120px;
+    opacity: 0.85;
+    background-size: contain;
     background-repeat: no-repeat;
-    opacity: 0.82;
+    background-position: center;
     transform: translateX(-50%);
-    filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.4));
+    filter: drop-shadow(0 8px 18px var(--theme-black-40));
     transition: opacity 0.16s ease-out, transform 0.16s ease-out, filter 0.16s ease-out;
 }
 .host-add-container::before {
@@ -751,56 +746,59 @@ body {
 .host-container::before {
     background-image: url('../res/ic_host_device_white.svg');
 }
-#host-grid .mdl-card.hovered::before, #host-grid .mdl-card:hover::before,
-#host-grid .mdl-card:focus::before, #host-grid .mdl-card:active::before {
-    opacity: 1;
-    transform: translateX(-50%) scale(1.06);
-    filter: drop-shadow(0 0 16px rgba(155, 231, 196, 0.24));
-}
 #addHostContainer .host-title {
     text-transform: uppercase;
 }
 #host-grid .host-title {
-    color: var(--theme-text);
-    background: linear-gradient(to top, rgba(5, 7, 8, 0.94) 0%, rgba(5, 7, 8, 0.68) 56%, transparent 100%);
+    background: linear-gradient(to top, rgba(5, 7, 8, 0.8) 0%, rgba(5, 7, 8, 0.6) 40%, transparent 100%);
     position: absolute;
     bottom: 0;
-    left: 0;
+    z-index: 1;
     width: 100%;
-    min-height: 68px;
-    padding: 24px 24px 14px;
+    min-height: 70px;
+    padding: 10px;
     box-sizing: border-box;
-    align-items: flex-end;
-    justify-content: center;
     text-align: center;
+    align-items: center;
+    justify-content: center;
 }
 #addHostContainer .host-text {
     animation: none !important;
 }
 #host-grid .host-text {
+    color: var(--theme-text-secondary);
+    display: inline-block;
+    width: 100%;
+    min-width: 100%;
     padding: 0;
-    font-size: 1.45rem;
+    font-size: 1.32rem;
     font-weight: 500;
     line-height: normal;
     letter-spacing: 0.5px;
     overflow: hidden;
     white-space: nowrap;
+    text-align: center;
     text-overflow: ellipsis;
+    will-change: transform;
     transition: transform 0.2s ease-in-out;
 }
 #host-grid .mdl-card.hovered .host-text, #host-grid .mdl-card:hover .host-text,
 #host-grid .mdl-card:focus .host-text, #host-grid .mdl-card:active .host-text {
-    animation: scrollText 10s linear 0.6s infinite;
+    color: var(--theme-text-primary);
     overflow: visible;
     text-overflow: unset;
+    animation: scrollText 10s linear 0.6s infinite;
+}
+#host-grid .host-cell-inactive .host-text {
+    color: var(--theme-white-60);
 }
 .host-menu {
-    background: url('../res/ic_menu_white_48px.svg') center / 20px 20px no-repeat rgba(10, 13, 18, 0.74);
+    background: url('../res/ic_menu_white_48px.svg') center / 28px 28px no-repeat rgba(10, 16, 18, 0.6);
     position: absolute;
     top: 0;
     right: 0;
-    width: 38px;
-    height: 38px;
+    width: 48px;
+    height: 48px;
     padding: 2px;
     z-index: 5;
     border-radius: 0 0 0 12px;
@@ -808,12 +806,12 @@ body {
     will-change: transform;
     transform: none;
     transition: all 0.2s ease-in-out;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 1px 4px var(--theme-black-40);
 }
 .host-menu.hovered, .host-menu:hover, .host-menu:focus, .host-menu:active {
-    background-color: rgba(78, 154, 168, 0.88);
+    background-color: var(--theme-focus-60);
     transform: scale(1.08);
-    box-shadow: 0 0 0 3px rgba(152, 232, 243, 0.18);
+    box-shadow: 0 0 0 3px var(--theme-focus-40);
 }
 .host-center-icon {
     position: absolute;
