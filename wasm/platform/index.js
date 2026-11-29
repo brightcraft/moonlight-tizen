@@ -719,7 +719,7 @@ function filterUnsupportedResolutions() {
     if (resData) {
       var resWidth = parseInt(resData.split(':')[0], 10);
       if (resWidth > maxSupportedWidth) {
-        $(this).addClass('mdl-menu__item--full-bleed-divider unsupported-resolution');
+        $(this).addClass('unsupported-resolution');
         $(this).attr('disabled', 'disabled');
         $(this).text($(this).text() + ' [Unsupported]');
       }

@@ -1279,33 +1279,24 @@ body {
     box-shadow: 0 0 2px 3px var(--theme-disabled-selected) !important;
     cursor: pointer;
 }
-.unsupported-resolution[disabled] {
-	opacity: 0.5 !important;
-	pointer-events: none;
-}
-.unsupported-resolution[disabled].hovered, .unsupported-resolution[disabled]:hover,
-.unsupported-resolution[disabled]:focus, .unsupported-resolution[disabled]:active {
-	color: #dedede !important;
-    background-color: #666875 !important;
-}
 .mdl-menu__outline {
-    color: var(--theme-text);
-    background-color: rgba(21, 26, 30, 0.98);
+    color: var(--theme-text-primary);
+    background-color: var(--theme-surface-elevated);
 }
 .mdl-menu__item {
-    color: var(--theme-text);
+    color: var(--theme-text-primary);
     font-size: 1.25rem;
     letter-spacing: 0.5px;
     text-indent: 40px;
     text-align: left;
 }
 .mdl-menu__item.hovered, .mdl-menu__item:hover, .mdl-menu__item:focus {
-    background-color: rgba(28, 43, 41, 0.96);
+    background-color: var(--theme-focus-40);
 }
 .videoResolutionMenu, .videoFramerateMenu, .videoBitrateMenu,
 .languageMenu, .audioBackendMenu, .audioConfigMenu, .audioJitterMenu,
 .videoCodecMenu, .mdl-menu__container {
-    width: 59.4% !important;
+    width: 58.5% !important;
 }
 .videoResolutionMenu, .videoFramerateMenu, .videoBitrateMenu,
 .languageMenu, .audioBackendMenu, .audioConfigMenu, .audioJitterMenu,
@@ -1314,8 +1305,16 @@ body {
     top: 2.5px !important;
     border-radius: 0 0 8px 8px;
 }
+.unsupported-resolution[disabled] {
+	opacity: 0.5 !important;
+}
+.unsupported-resolution[disabled].hovered, .unsupported-resolution[disabled]:hover,
+.unsupported-resolution[disabled]:focus, .unsupported-resolution[disabled]:active {
+	color: #dedede !important;
+    background-color: var(--theme-disabled) !important;
+}
 .videoBitrateMenu, .audioJitterMenu {
-    background-color: rgba(21, 26, 30, 0.98);
+    background-color: var(--theme-surface-elevated);
     display: flex;
     align-items: center;
 }
