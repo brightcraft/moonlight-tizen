@@ -444,7 +444,7 @@ const Views = {
     view: new ListView(() => document.getElementById('host-grid').children),
     up: function() {
       // If there are more rows behind, then go to the previous row
-      if (this.view.prevCardRow(5)) {
+      if (this.view.prevCardRow(4)) {
         focusElement(this.view.current());
       } else {
         // If there are no more rows, check if the current item is a host
@@ -462,16 +462,16 @@ const Views = {
     },
     down: function() {
       // If there are more rows after, then go to the next row
-      if (this.view.nextCardRow(5)) {
+      if (this.view.nextCardRow(4)) {
         focusElement(this.view.current());
       }
     },
     left: function() {
-      this.view.prevCard(5);
+      this.view.prevCard(4);
       focusElement(this.view.current());
     },
     right: function() {
-      this.view.nextCard(5);
+      this.view.nextCard(4);
       focusElement(this.view.current());
     },
     accept: function() {
@@ -509,7 +509,7 @@ const Views = {
         focusElement(currentItem);
       } else {
         // Scroll to the current Host card row to ensure is visible when switching back from another view
-        this.view.currentCardRow(5);
+        this.view.currentCardRow(4);
         // If the current item has children, set focus on the first child element (the host card)
         const hostCard = currentItem.children ? currentItem.children[0] : null;
         focusElement(hostCard);
@@ -695,12 +695,14 @@ const Views = {
       }
     },
     enter: function() {
+      // Default to IP address text input field/numeric field (index 0)
+      this.view.index = 0;
       mark(this.view.current());
-      setTimeout(() => focusElement(this.view.current()), 100);
+      focusElement(this.view.current());
     },
     leave: function() {
       unmark(this.view.current());
-      setTimeout(() => blurElement(this.view.current()), 100);
+      blurElement(this.view.current());
     },
   },
   PairingDialog: {
@@ -726,17 +728,19 @@ const Views = {
       focusElement(this.view.current());
     },
     enter: function() {
+      // Default to the only visible Cancel button (index 0)
+      this.view.index = 0;
       mark(this.view.current());
-      setTimeout(() => focusElement(this.view.current()), 100);
+      focusElement(this.view.current());
     },
     leave: function() {
       unmark(this.view.current());
-      setTimeout(() => blurElement(this.view.current()), 100);
+      blurElement(this.view.current());
     },
   },
   AutoWolDialog: {
     view: new ListView(() => [
-      'autoWolCheckboxSwitch',
+      'autoWolBtn',
       'cancelAutoWol'
     ]),
     up: function() {
@@ -748,7 +752,7 @@ const Views = {
     },
     down: function() {
       const currentItem = elementId(this.view.current());
-      if (currentItem === 'autoWolCheckboxSwitch') {
+      if (currentItem === 'autoWolBtn') {
         this.view.next();
         focusElement(this.view.current());
       }
@@ -766,12 +770,14 @@ const Views = {
       focusElement(this.view.current());
     },
     enter: function() {
+      // Default to Cancel button (index 1) when both switch and button are visible
+      this.view.index = 1;
       mark(this.view.current());
-      setTimeout(() => focusElement(this.view.current()), 100);
+      focusElement(this.view.current());
     },
     leave: function() {
       unmark(this.view.current());
-      setTimeout(() => blurElement(this.view.current()), 100);
+      blurElement(this.view.current());
     },
   },
   HostMenuDialog: {
@@ -799,12 +805,15 @@ const Views = {
       focusElement(this.view.current());
     },
     enter: function() {
+      // Default to the first button in the menu (index 0)
+      this.view.index = 0;
       mark(this.view.current());
-      setTimeout(() => focusElement(this.view.current()), 100);
+      focusElement(this.view.current());
     },
     leave: function() {
+      // Remove focus right away, since the dialog is removed after closing
       unmark(this.view.current());
-      setTimeout(() => blurElement(this.view.current()), 100);
+      blurElement(this.view.current());
     },
   },
   DeleteHostDialog: {
@@ -833,12 +842,14 @@ const Views = {
       focusElement(this.view.current());
     },
     enter: function() {
+      // Default to Continue button (index 0) when both buttons are visible
+      this.view.index = 0;
       mark(this.view.current());
-      setTimeout(() => focusElement(this.view.current()), 100);
+      focusElement(this.view.current());
     },
     leave: function() {
       unmark(this.view.current());
-      setTimeout(() => blurElement(this.view.current()), 100);
+      blurElement(this.view.current());
     },
   },
   HostDetailsDialog: {
@@ -864,12 +875,15 @@ const Views = {
       focusElement(this.view.current());
     },
     enter: function() {
+      // Default to the only visible Close button (index 0)
+      this.view.index = 0;
       mark(this.view.current());
-      setTimeout(() => focusElement(this.view.current()), 100);
+      focusElement(this.view.current());
     },
     leave: function() {
+      // Remove focus right away, since the dialog is removed after closing
       unmark(this.view.current());
-      setTimeout(() => blurElement(this.view.current()), 100);
+      blurElement(this.view.current());
     },
   },
   MoonlightSupportDialog: {
@@ -895,12 +909,14 @@ const Views = {
       focusElement(this.view.current());
     },
     enter: function() {
+      // Default to the only visible Close button (index 0)
+      this.view.index = 0;
       mark(this.view.current());
-      setTimeout(() => focusElement(this.view.current()), 100);
+      focusElement(this.view.current());
     },
     leave: function() {
       unmark(this.view.current());
-      setTimeout(() => blurElement(this.view.current()), 100);
+      blurElement(this.view.current());
     },
   },
   Settings: {
@@ -1607,12 +1623,14 @@ const Views = {
       focusElement(this.view.current());
     },
     enter: function() {
+      // Default to the only visible Close button (index 0)
+      this.view.index = 0;
       mark(this.view.current());
-      setTimeout(() => focusElement(this.view.current()), 100);
+      focusElement(this.view.current());
     },
     leave: function() {
       unmark(this.view.current());
-      setTimeout(() => blurElement(this.view.current()), 100);
+      blurElement(this.view.current());
     },
   },
   UpdateMoonlightDialog: {
@@ -1638,12 +1656,14 @@ const Views = {
       focusElement(this.view.current());
     },
     enter: function() {
+      // Default to the only visible Close button (index 0)
+      this.view.index = 0;
       mark(this.view.current());
-      setTimeout(() => focusElement(this.view.current()), 100);
+      focusElement(this.view.current());
     },
     leave: function() {
       unmark(this.view.current());
-      setTimeout(() => blurElement(this.view.current()), 100);
+      blurElement(this.view.current());
     },
   },
   RestoreDefaultsDialog: {
@@ -1672,19 +1692,21 @@ const Views = {
       focusElement(this.view.current());
     },
     enter: function() {
+      // Default to Continue button (index 0) when both buttons are visible
+      this.view.index = 0;
       mark(this.view.current());
-      setTimeout(() => focusElement(this.view.current()), 100);
+      focusElement(this.view.current());
     },
     leave: function() {
       unmark(this.view.current());
-      setTimeout(() => blurElement(this.view.current()), 100);
+      blurElement(this.view.current());
     },
   },
   Apps: {
     view: new ListView(() => document.getElementById('game-grid').children),
     up: function() {
       // If there are more rows behind, then go to the previous row
-      if (this.view.prevCardRow(6)) {
+      if (this.view.prevCardRow(5)) {
         focusElement(this.view.current());
       } else {
         // If there are no more rows, navigate to the AppsNav view
@@ -1695,16 +1717,16 @@ const Views = {
     },
     down: function() {
       // If there are more rows after, then go to the next row
-      if (this.view.nextCardRow(6)) {
+      if (this.view.nextCardRow(5)) {
         focusElement(this.view.current());
       }
     },
     left: function() {
-      this.view.prevCard(6);
+      this.view.prevCard(5);
       focusElement(this.view.current());
     },
     right: function() {
-      this.view.nextCard(6);
+      this.view.nextCard(5);
       focusElement(this.view.current());
     },
     accept: function() {
@@ -1715,7 +1737,7 @@ const Views = {
     },
     press: function() {},
     switch: function() {
-      this.view.currentCardRow(6);
+      this.view.currentCardRow(5);
     },
     enter: function() {
       mark(this.view.current());
@@ -1787,12 +1809,14 @@ const Views = {
       focusElement(this.view.current());
     },
     enter: function() {
+      // Default to Continue button (index 0) when both buttons are visible
+      this.view.index = 0;
       mark(this.view.current());
-      setTimeout(() => focusElement(this.view.current()), 100);
+      focusElement(this.view.current());
     },
     leave: function() {
       unmark(this.view.current());
-      setTimeout(() => blurElement(this.view.current()), 100);
+      blurElement(this.view.current());
     },
   },
   WarningDialog: {
@@ -1836,11 +1860,11 @@ const Views = {
       // Otherwise default to the only visible Close button (index 0)
       this.view.index = 0;
       mark(this.view.current());
-      setTimeout(() => focusElement(this.view.current()), 100);
+      focusElement(this.view.current());
     },
     leave: function() {
       unmark(this.view.current());
-      setTimeout(() => blurElement(this.view.current()), 100);
+      blurElement(this.view.current());
     },
   },
   RestartMoonlightDialog: {
@@ -1869,12 +1893,14 @@ const Views = {
       focusElement(this.view.current());
     },
     enter: function() {
+      // Default to Continue button (index 0) when both buttons are visible
+      this.view.index = 0;
       mark(this.view.current());
-      setTimeout(() => focusElement(this.view.current()), 100);
+      focusElement(this.view.current());
     },
     leave: function() {
       unmark(this.view.current());
-      setTimeout(() => blurElement(this.view.current()), 100);
+      blurElement(this.view.current());
     },
   },
   ExitMoonlightDialog: {
@@ -1903,12 +1929,14 @@ const Views = {
       focusElement(this.view.current());
     },
     enter: function() {
+      // Default to Continue button (index 0) when both buttons are visible
+      this.view.index = 0;
       mark(this.view.current());
-      setTimeout(() => focusElement(this.view.current()), 100);
+      focusElement(this.view.current());
     },
     leave: function() {
       unmark(this.view.current());
-      setTimeout(() => blurElement(this.view.current()), 100);
+      blurElement(this.view.current());
     },
   },
   StreamMenuDialog: {
@@ -1935,8 +1963,10 @@ const Views = {
       focusElement(this.view.current());
     },
     enter: function() {
+      // Default to the first button in the menu (index 0)
+      this.view.index = 0;
       mark(this.view.current());
-      setTimeout(() => focusElement(this.view.current()), 100);
+      focusElement(this.view.current());
     },
     leave: function() {
       // Remove focus right away, since the dialog is removed after closing

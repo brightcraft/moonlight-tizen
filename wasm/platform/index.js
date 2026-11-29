@@ -223,6 +223,7 @@ function attachListeners() {
 }
 
 function changeUiModeForWasmLoad() {
+  $('#main-layout').removeClass('hide-container');
   $('#main-header').hide();
   $('#main-header').children().hide();
   $('#main-content').children().not('#listener, #wasmSpinner').hide();
@@ -304,18 +305,26 @@ function updateHostStatusIndicator(host) {
   if (!indicator) {
     return;
   }
+
+  // Remove all status indicator classes before applying the new status
+  indicator.classList.remove('is-unpaired', 'is-online', 'is-offline');
+
   // Set the appropriate status indicator based on the host status
   if (host.online === undefined || host.online === null) {
     indicator.style.display = 'none';
-  } else if (!host.online) {
-    indicator.style.display = 'block';
-    indicator.innerHTML = 'warning';
+    indicator.textContent = '';
   } else if (host.online && !host.paired) {
     indicator.style.display = 'block';
-    indicator.innerHTML = 'lock';
+    indicator.textContent = 'lock';
+    indicator.classList.add('is-unpaired');
+  } else if (host.online) {
+    indicator.style.display = 'block';
+    indicator.textContent = 'wifi';
+    indicator.classList.add('is-online');
   } else {
-    indicator.style.display = 'none';
-    indicator.innerHTML = '';
+    indicator.style.display = 'block';
+    indicator.textContent = 'warning';
+    indicator.classList.add('is-offline');
   }
 }
 
@@ -439,13 +448,14 @@ function snackbarLogLong(...args) {
 // Handle layout elements when displaying the Hosts view
 function showHostsMode() {
   console.log('%c[index.js, showHostsMode]', 'color: green;', 'Entering "Show Hosts" mode.');
-  $('#header-title').html(t('Hosts'));
+  $('#header-title').html(t('Moonlight'));
   $('#header-logo').show();
   $('#main-header').show();
   $('.nav-menu-parent').show();
   $('#updateAppBtn').show();
   $('#settingsBtn').show();
   $('#supportBtn').show();
+  $('#host-intro').show();
   $('#main-content').children().not('#listener, #loadingSpinner, #wasmSpinner').show();
   $('#settings-list').hide();
   $('#game-grid').hide();
@@ -488,7 +498,7 @@ function showHosts() {
 
     // Show the main header after the loading screen is complete
     $('#main-header').children().show();
-    $('#main-header').css({'backgroundColor': '#333846', 'boxShadow': '0 0 4px 0 rgba(0, 0, 0, 1)'});
+    $('#main-header').css({'backgroundColor': 'transparent', 'boxShadow': 'none'});
 
     // Navigate to the Hosts view
     showHostsMode();
@@ -709,7 +719,7 @@ function filterUnsupportedResolutions() {
     if (resData) {
       var resWidth = parseInt(resData.split(':')[0], 10);
       if (resWidth > maxSupportedWidth) {
-        $(this).addClass('mdl-menu__item--full-bleed-divider unsupported-resolution');
+        $(this).addClass('unsupported-resolution');
         $(this).attr('disabled', 'disabled');
         $(this).text($(this).text() + ' [Unsupported]');
       }
@@ -1079,14 +1089,14 @@ function autoWolDialog(host, onSuccess, onCancel) {
 
   // Set the checkbox state based on the host's autoWolEnabled property
   if (host.autoWolEnabled === true) {
-    document.querySelector('#autoWolCheckboxBtn').MaterialSwitch.on();
+    document.querySelector('#autoWolBtn').MaterialSwitch.on();
   } else {
-    document.querySelector('#autoWolCheckboxBtn').MaterialSwitch.off();
+    document.querySelector('#autoWolBtn').MaterialSwitch.off();
   }
 
   // Attach onchange event listener to the Auto WOL checkbox
-  $('#autoWolCheckboxSwitch').off('change');
-  $('#autoWolCheckboxSwitch').on('change', function() {
+  $('#autoWolSwitch').off('change');
+  $('#autoWolSwitch').on('change', function() {
     host.autoWolEnabled = $(this).prop('checked');
     console.log('%c[index.js, autoWolDialog]', 'color: green;', 'Host autoWolEnabled set to: ' + host.autoWolEnabled);
     saveHosts();
@@ -1238,12 +1248,10 @@ function addHostToGrid(host, ismDNSDiscovered) {
   // Append the host text to the host title wrapper
   hostTitle.append(hostText);
 
-  // Handle animation state based on host title text length
-  if (host.hostname.length <= 26) {
-    // For host title text of 26 characters or less, disable scrolling text animation
+  // Keep short titles static and scroll only titles that are likely to overflow
+  if (host.hostname.length <= 32) {
     hostText.addClass('disable-animation');
   } else {
-    // For host title text longer than 26 characters, enable scrolling text animation
     hostText.removeClass('disable-animation');
   }
 
@@ -1690,11 +1698,12 @@ function appSupportDialog() {
 function showSettingsMode() {
   console.log('%c[index.js, showSettingsMode]', 'color: green;', 'Entering "Show Settings" mode.');
   $('#header-title').html(t('Settings'));
-  $('#header-logo').show();
   $('#main-header').show();
   $('#goBackBtn').show();
   $('#restoreDefaultsBtn').show();
   $('#main-content').children().not('#listener, #loadingSpinner, #wasmSpinner').show();
+  $('#header-logo').hide();
+  $('#host-intro').hide();
   $('#host-grid').hide();
   $('#game-grid').hide();
   $('.nav-menu-parent').hide();
@@ -1723,7 +1732,7 @@ function showSettings() {
   // Hide the main header and content before showing a loading screen
   $('#main-header').children().hide();
   $('#main-header').css({'backgroundColor': 'transparent', 'boxShadow': 'none'});
-  $('#host-grid, #game-grid').hide();
+  $('#host-intro, #host-grid, #game-grid').hide();
 
   // Show a spinner while the setting list loads
   $('#wasmSpinner').css('display', 'inline-block');
@@ -1736,7 +1745,7 @@ function showSettings() {
 
     // Show the main header after the loading screen is complete
     $('#main-header').children().show();
-    $('#main-header').css({'backgroundColor': '#333846', 'boxShadow': '0 0 4px 0 rgba(0, 0, 0, 1)'});
+    $('#main-header').css({'backgroundColor': 'transparent', 'boxShadow': 'none'});
 
     // Show the settings list section
     $('#settings-list').removeClass('hide-container');
@@ -2421,11 +2430,12 @@ function sortTitles(list, sortOrder) {
 function showAppsMode() {
   console.log('%c[index.js, showAppsMode]', 'color: green;', 'Entering "Show Apps" mode.');
   $('#header-title').html(t('Apps'));
-  $('#header-logo').show();
   $('#main-header').show();
   $('#goBackBtn').show();
   $('#quitRunningAppBtn').show();
   $('#main-content').children().not('#listener, #loadingSpinner, #wasmSpinner').show();
+  $('#header-logo').hide();
+  $('#host-intro').hide();
   $('#host-grid').hide();
   $('#settings-list').hide();
   $('.nav-menu-parent').hide();
@@ -2438,7 +2448,7 @@ function showAppsMode() {
   $('#main-content').removeClass('fullscreen');
   $('#listener').removeClass('fullscreen');
   $('#loadingSpinner').css('display', 'none');
-  $('body').css('backgroundColor', '#282C38');
+  $('body').css('backgroundColor', 'var(--theme-background)');
   $('#wasm_module').css('display', 'none');
 
   isInGame = false;
@@ -2467,7 +2477,7 @@ function showApps(host) {
     // Hide the main header before showing a loading screen
     $('#main-header').children().hide();
     $('#main-header').css({'backgroundColor': 'transparent', 'boxShadow': 'none'});
-    $('#host-grid, #settings-list').hide();
+    $('#host-intro, #host-grid, #settings-list').hide();
 
     // Show a spinner while the app list loads
     $('#wasmSpinner').css('display', 'inline-block');
@@ -2485,7 +2495,7 @@ function showApps(host) {
 
         // Show the main header after the loading screen is complete
         $('#main-header').children().show();
-        $('#main-header').css({'backgroundColor': '#333846', 'boxShadow': '0 0 4px 0 rgba(0, 0, 0, 1)'});
+        $('#main-header').css({'backgroundColor': 'transparent', 'boxShadow': 'none'});
 
         // Show the game grid section
         $('#game-grid').show();
@@ -2580,12 +2590,10 @@ function showApps(host) {
             // Append the game text to the game title wrapper
             gameTitle.append(gameText);
 
-            // Handle animation state based on game title text length
-            if (app.title.length <= 20) {
-              // For game title text of 20 characters or less, disable scrolling text animation
+            // Keep short titles static and scroll only titles that are likely to overflow
+            if (app.title.length <= 28) {
               gameText.addClass('disable-animation');
             } else {
-              // For game title text longer than 20 characters, enable scrolling text animation
               gameText.removeClass('disable-animation');
             }
 
@@ -2714,7 +2722,7 @@ function showApps(host) {
 
         // Show the main header after the loading screen is complete
         $('#main-header').children().show();
-        $('#main-header').css({'backgroundColor': '#333846', 'boxShadow': '0 0 4px 0 rgba(0, 0, 0, 1)'});
+        $('#main-header').css({'backgroundColor': 'transparent', 'boxShadow': 'none'});
 
         console.error('%c[index.js, showApps]', 'color: green;', 'Error: Failed to get app list from ' + host.hostname + '. Host object: ', host, '\n' + host.toString()); // Logging both object (for console) and toString-ed object (for text logs)
         var errorAppListImg = new Image();

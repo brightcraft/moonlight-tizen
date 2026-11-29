@@ -14,7 +14,7 @@
   <script type="text/javascript" src="platform.js"></script>
 </head>
 <body data-name="moonlight-tizen" data-tools="emscripten" data-configs="Debug Release" data-path="{tc}/{config}">
-  <div class="mdl-layout mdl-js-layout">
+  <div id="main-layout" class="mdl-layout mdl-js-layout hide-container">
     <header id="main-header" class="mdl-layout__header">
       <div class="mdl-layout__header-row">
         <button type="button" id="goBackBtn" class="mdl-button mdl-js-button mdl-button--icon mdl-js-ripple-effect" role="link" aria-label="Go back">
@@ -22,7 +22,7 @@
         </button>
         <div id="goBackTooltip" class="mdl-tooltip" for="goBackBtn" data-i18n="Back">Back</div>
         <!-- Header logo and title -->
-        <img src="static/res/ic_moonlight_logo.svg" id="header-logo">
+        <img src="static/res/ic_moonlight_logo.svg" id="header-logo" alt="">
         <span id="header-title" class="mdl-layout-title" data-i18n="Moonlight">Moonlight</span>
         <!-- Add spacer to align navigation to the right -->
         <div class="mdl-layout-spacer"></div>
@@ -46,8 +46,15 @@
           <div id="quitRunningAppTooltip" class="mdl-tooltip" for="quitRunningAppBtn" data-i18n="Quit Running App">Quit Running App</div>
         </nav>
       </div>
+      <hr id="header-divider">
     </header>
     <main id="main-content" class="mdl-layout__content">
+      <div id="host-intro">
+        <div id="intro-title" data-i18n="Choose a PC">Choose a PC</div>
+        <div id="intro-subtitle" data-i18n="Select a paired host or add a new one to start game streaming.">
+          Select a paired host or add a new one to start game streaming.
+        </div>
+      </div>
       <div id="host-grid">
         <div id="addHostContainer" class="host-add-container mdl-card mdl-shadow--4dp" role="link" tabindex="0" aria-label="Add Host">
           <div id="host-add" class="mdl-card__title mdl-card--expand">
@@ -107,11 +114,11 @@
                 <button type="button" id="selectResolution" class="mdl-button mdl-js-button mdl-js-ripple-effect" data-value="1280:720" data-i18n="1280 x 720 (720p)">1280 x 720 (720p)</button>
               </div>
               <ul class="videoResolutionMenu mdl-menu mdl-menu--bottom-left mdl-js-menu mdl-js-ripple-effect" for="selectResolution">
-                <li class="mdl-menu__item" data-value="854:480" data-i18n="854 x 480 (480p)">854 x 480 (480p)</li>
-                <li class="mdl-menu__item" data-value="1280:720" data-i18n="1280 x 720 (720p)">1280 x 720 (720p)</li>
-                <li class="mdl-menu__item" data-value="1920:1080" data-i18n="1920 x 1080 (1080p)">1920 x 1080 (1080p)</li>
-                <li class="mdl-menu__item" data-value="2560:1440" data-i18n="2560 x 1440 (1440p)">2560 x 1440 (1440p)</li>
-                <li class="mdl-menu__item" data-value="3840:2160" data-i18n="3840 x 2160 (4K)">3840 x 2160 (4K)</li>
+                <li class="mdl-menu__item mdl-menu__item--full-bleed-divider" data-value="854:480" data-i18n="854 x 480 (480p)">854 x 480 (480p)</li>
+                <li class="mdl-menu__item mdl-menu__item--full-bleed-divider" data-value="1280:720" data-i18n="1280 x 720 (720p)">1280 x 720 (720p)</li>
+                <li class="mdl-menu__item mdl-menu__item--full-bleed-divider" data-value="1920:1080" data-i18n="1920 x 1080 (1080p)">1920 x 1080 (1080p)</li>
+                <li class="mdl-menu__item mdl-menu__item--full-bleed-divider" data-value="2560:1440" data-i18n="2560 x 1440 (1440p)">2560 x 1440 (1440p)</li>
+                <li class="mdl-menu__item mdl-menu__item--full-bleed-divider" data-value="3840:2160" data-i18n="3840 x 2160 (4K)">3840 x 2160 (4K)</li>
               </ul>
             </div>
             <div class="setting-option">
@@ -123,8 +130,8 @@
                 <button type="button" id="selectFramerate" class="mdl-button mdl-js-button mdl-js-ripple-effect" data-value="60" data-i18n="60 FPS">60 FPS</button>
               </div>
               <ul class="videoFramerateMenu mdl-menu mdl-menu--bottom-left mdl-js-menu mdl-js-ripple-effect" for="selectFramerate">
-                <li class="mdl-menu__item" data-value="30" data-i18n="30 FPS">30 FPS</li>
-                <li class="mdl-menu__item" data-value="60" data-i18n="60 FPS">60 FPS</li>
+                <li class="mdl-menu__item mdl-menu__item--full-bleed-divider" data-value="30" data-i18n="30 FPS">30 FPS</li>
+                <li class="mdl-menu__item mdl-menu__item--full-bleed-divider" data-value="60" data-i18n="60 FPS">60 FPS</li>
               </ul>
             </div>
             <div class="setting-option">
@@ -310,9 +317,9 @@
                 <button type="button" id="selectAudioBackend" class="mdl-button mdl-js-button mdl-js-ripple-effect" data-value="EMSS" data-i18n="EMSS">EMSS</button>
               </div>
               <ul class="audioBackendMenu mdl-menu mdl-menu--bottom-left mdl-js-menu mdl-js-ripple-effect" for="selectAudioBackend">
-                <li class="mdl-menu__item" data-value="EMSS" data-i18n="EMSS">EMSS</li>
-                <li class="mdl-menu__item" data-value="WebAudio" data-i18n="Web Audio">Web Audio</li>
-                <li class="mdl-menu__item" data-value="Disabled" data-i18n="Disabled">Disabled</li>
+                <li class="mdl-menu__item mdl-menu__item--full-bleed-divider" data-value="EMSS" data-i18n="EMSS">EMSS</li>
+                <li class="mdl-menu__item mdl-menu__item--full-bleed-divider" data-value="WebAudio" data-i18n="Web Audio">Web Audio</li>
+                <li class="mdl-menu__item mdl-menu__item--full-bleed-divider" data-value="Disabled" data-i18n="Disabled">Disabled</li>
               </ul>
             </div>
             <div id="audioConfigOption" class="setting-option">
@@ -326,9 +333,9 @@
                 <button type="button" id="selectAudio" class="mdl-button mdl-js-button mdl-js-ripple-effect" data-value="Stereo" data-i18n="Stereo">Stereo</button>
               </div>
               <ul class="audioConfigMenu mdl-menu mdl-menu mdl-menu--bottom-left mdl-js-menu mdl-js-ripple-effect" for="selectAudio">
-                <li class="mdl-menu__item" data-value="Stereo" data-i18n="Stereo">Stereo</li>
-                <li class="mdl-menu__item" data-value="51Surround" data-i18n="5.1 Surround Sound">5.1 Surround Sound</li>
-                <li class="mdl-menu__item" data-value="71Surround" data-i18n="7.1 Surround Sound">7.1 Surround Sound</li>
+                <li class="mdl-menu__item mdl-menu__item--full-bleed-divider" data-value="Stereo" data-i18n="Stereo">Stereo</li>
+                <li class="mdl-menu__item mdl-menu__item--full-bleed-divider" data-value="51Surround" data-i18n="5.1 Surround Sound">5.1 Surround Sound</li>
+                <li class="mdl-menu__item mdl-menu__item--full-bleed-divider" data-value="71Surround" data-i18n="7.1 Surround Sound">7.1 Surround Sound</li>
               </ul>
             </div>
             <div id="audioSyncOption" class="setting-option">
@@ -399,9 +406,9 @@
                 <button type="button" id="selectCodec" class="mdl-button mdl-js-button mdl-js-ripple-effect" data-value="H264" data-i18n="H.264">H.264</button>
               </div>
               <ul class="videoCodecMenu mdl-menu mdl-menu mdl-menu--bottom-left mdl-js-menu mdl-js-ripple-effect" for="selectCodec">
-                <li id="h264" class="mdl-menu__item" data-value="H264" data-i18n="H.264">H.264</li>
-                <li id="hevc" class="mdl-menu__item" data-value="HEVC" data-i18n="HEVC">HEVC</li>
-                <li id="av1" class="mdl-menu__item" data-value="AV1" data-i18n="AV1">AV1</li>
+                <li id="h264" class="mdl-menu__item mdl-menu__item--full-bleed-divider" data-value="H264" data-i18n="H.264">H.264</li>
+                <li id="hevc" class="mdl-menu__item mdl-menu__item--full-bleed-divider" data-value="HEVC" data-i18n="HEVC">HEVC</li>
+                <li id="av1" class="mdl-menu__item mdl-menu__item--full-bleed-divider" data-value="AV1" data-i18n="AV1">AV1</li>
               </ul>
             </div>
             <div class="setting-option">
@@ -629,11 +636,11 @@
       <h3 id="autoWolDialogTitle" class="mdl-dialog__title" data-i18n="Wake PC">Wake PC</h3>
       <div class="mdl-dialog__content">
         <p id="autoWolDialogText"></p>
-        <div id="autoWolCheckboxContainer">
-          <label id="autoWolCheckboxBtn" class="mdl-switch mdl-js-switch mdl-js-ripple-effect" for="autoWolCheckboxSwitch">
-            <input type="checkbox" id="autoWolCheckboxSwitch" class="mdl-switch__input">
-            <span class="mdl-switch__label" data-i18n="Always wake this PC automatically">
-              Always wake this PC automatically
+        <div id="autoWolContainer">
+          <label id="autoWolBtn" class="mdl-switch mdl-js-switch mdl-js-ripple-effect" for="autoWolSwitch">
+            <input type="checkbox" id="autoWolSwitch" class="mdl-switch__input">
+            <span class="mdl-switch__label" data-i18n="Always wake this host automatically">
+              Always wake this host automatically
             </span>
           </label>
         </div>
