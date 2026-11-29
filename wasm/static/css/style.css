@@ -1147,7 +1147,7 @@ body {
     background: var(--theme-focus-60) !important;
 }
 .mdl-button {
-    color: #fff;
+    color: var(--theme-text-primary);
     border-radius: 8px;
     font-size: 1.15rem;
     font-weight: 500;
@@ -1155,22 +1155,22 @@ body {
     text-transform: none;
 }
 .mdl-button--raised.mdl-button--colored {
-    color: var(--theme-text);
-    background-color: rgba(32, 39, 43, 0.96) !important;
+    color: var(--theme-text-primary);
+    background: var(--theme-accent-80) !important;
 }
 .mdl-button--raised.mdl-button--colored:hover, .mdl-button--raised.mdl-button--colored:focus,
 .mdl-button--raised.mdl-button--colored:active {
-    background-color: rgba(28, 43, 41, 0.98) !important;
-    box-shadow: 0 0 0 3px rgba(155, 231, 196, 0.72);
+    background: var(--theme-accent-40) !important;
+    box-shadow: 0 0 2px 3px var(--theme-focus-80) !important;
 }
 .mdl-button--raised.mdl-button--colored[disabled] {
-	color: #dedede !important;
+	color: var(--theme-text-muted) !important;
+    background: var(--theme-disabled) !important;
     opacity: 0.5 !important;
-	pointer-events: none;
 }
 .mdl-button--raised.mdl-button--colored[disabled].hovered, .mdl-button--raised.mdl-button--colored[disabled]:hover,
 .mdl-button--raised.mdl-button--colored[disabled]:focus, .mdl-button--raised.mdl-button--colored[disabled]:active {
-    box-shadow: 0 0 2px 3px rgba(170, 170, 170, 1) !important;
+    box-shadow: 0 0 2px 3px var(--theme-disabled-selected) !important;
 }
 .mdl-badge {
     margin-right: 30px !important;
@@ -1204,35 +1204,36 @@ body {
     vertical-align: middle;
 }
 .badge-new {
-    color: #76FF7A;
-    background-color: var(--theme-surface-elevated);
-    border: 1px solid #76FA20;
+    color: var(--theme-success-alt);
+    background-color: var(--theme-surface);
+    border: 2px solid #63bd93;
 }
 .badge-preview {
-  color: #E0C3FC;
-  background-color: var(--theme-surface-elevated);
-  border: 1px solid #B388FF;
+    color: var(--theme-info-alt);
+    background-color: var(--theme-surface);
+    border: 2px solid #b388ff;
 }
 .badge-experimental {
-    color: #FFC046;
-    background-color: var(--theme-surface-elevated);
-    border: 1px solid #FFA620;
+    color: var(--theme-warning-alt);
+    background-color: var(--theme-surface);
+    border: 2px solid #ffa620;
 }
 #selectResolution, #selectFramerate, #selectBitrate, #selectLanguage, #removeAllHostsBtn,
 #selectAudioBackend, #selectAudio, #selectAudioJitter, #selectCodec, #navigationGuideBtn,
 #checkUpdatesBtn, #restartAppBtn {
+    margin-bottom: 12px;
     font-size: 1.45rem;
     letter-spacing: 0.5px;
-    text-indent: 36px;
+    text-indent: 30px;
 }
-#selectResolution, #selectFramerate, #selectBitrate, #framePacingBtn, #selectLanguage, #ipAddressFieldModeBtn,
-#sortAppsListBtn, #optimizeGamesBtn, #quitAppAfterBtn, #removeAllHostsBtn, #swapMouseButtonsBtn, #rumbleFeedbackBtn, #mouseEmulationBtn,
-#flipABfaceButtonsBtn, #flipXYfaceButtonsBtn, #selectAudioBackend, #selectAudio, #audioSyncBtn,
-#selectAudioJitter, #playHostAudioBtn, #decryptHostAudioBtn,
+#selectResolution, #selectFramerate, #selectBitrate, #framePacingBtn, #selectLanguage,
+#ipAddressFieldModeBtn, #sortAppsListBtn, #optimizeGamesBtn, #quitAppAfterBtn, #removeAllHostsBtn,
+#swapMouseButtonsBtn, #rumbleFeedbackBtn, #mouseEmulationBtn, #flipABfaceButtonsBtn, #flipXYfaceButtonsBtn,
+#selectAudioBackend, #selectAudio, #audioSyncBtn, #selectAudioJitter, #playHostAudioBtn, #decryptHostAudioBtn,
 #selectCodec, #hdrModeBtn, #fullRangeBtn, #gameModeBtn, #unlockAllFpsBtn, #optimizeBitrateBtn,
 #disableWarningsBtn, #performanceStatsBtn, #navigationGuideBtn, #checkUpdatesBtn, #restartAppBtn {
-    color: var(--theme-text);
-    background-color: var(--theme-surface-elevated);
+    color: var(--theme-text-primary);
+    background-color: var(--theme-surface);
     width: 100%;
     height: 60px;
     border-radius: 8px;
@@ -1241,10 +1242,11 @@ body {
     cursor: pointer;
 }
 #systemInfoBtn {
-    color: var(--theme-text);
-    background-color: var(--theme-surface-elevated);
+    color: var(--theme-text-primary);
+    background-color: var(--theme-surface);
     width: 100%;
     height: 100%;
+    margin-bottom: 12px;
     padding: 15px 50px 20px 50px;
     border-radius: 8px;
     font-size: 1.45rem;
@@ -1254,6 +1256,29 @@ body {
     white-space: pre-line;
     box-sizing: border-box;
 }
+#selectResolution:hover, #selectResolution:focus, #selectFramerate:hover, #selectFramerate:focus, #selectBitrate:hover,
+#selectBitrate:focus, #framePacingBtn:hover, #framePacingBtn:focus, #selectLanguage:hover, #selectLanguage:focus,
+#ipAddressFieldModeBtn:hover, #ipAddressFieldModeBtn:focus, #sortAppsListBtn:hover,
+#sortAppsListBtn:focus, #optimizeGamesBtn:hover, #optimizeGamesBtn:focus, #quitAppAfterBtn:hover, #quitAppAfterBtn:focus,
+#removeAllHostsBtn:hover, #removeAllHostsBtn:focus, #swapMouseButtonsBtn:hover, #swapMouseButtonsBtn:focus, #rumbleFeedbackBtn:hover,
+#rumbleFeedbackBtn:focus, #mouseEmulationBtn:hover, #mouseEmulationBtn:focus, #flipABfaceButtonsBtn:hover, #flipABfaceButtonsBtn:focus,
+#flipXYfaceButtonsBtn:hover, #flipXYfaceButtonsBtn:focus, #selectAudioBackend:hover, #selectAudioBackend:focus, #selectAudio:hover,
+#selectAudio:focus, #audioSyncBtn:hover, #audioSyncBtn:focus, #selectAudioJitter:hover, #selectAudioJitter:focus, #playHostAudioBtn:hover,
+#playHostAudioBtn:focus, #decryptHostAudioBtn:hover, #decryptHostAudioBtn:focus, #selectCodec:hover, #selectCodec:focus, #hdrModeBtn:hover,
+#hdrModeBtn:focus, #fullRangeBtn:hover, #fullRangeBtn:focus, #gameModeBtn:hover, #gameModeBtn:focus, #unlockAllFpsBtn:hover,
+#unlockAllFpsBtn:focus, #optimizeBitrateBtn:hover, #optimizeBitrateBtn:focus, #disableWarningsBtn:hover, #disableWarningsBtn:focus,
+#performanceStatsBtn:hover, #performanceStatsBtn:focus, #systemInfoBtn:hover, #systemInfoBtn:focus, #navigationGuideBtn:hover,
+#navigationGuideBtn:focus, #checkUpdatesBtn:hover, #checkUpdatesBtn:focus, #restartAppBtn:hover, #restartAppBtn:focus {
+    background-color: var(--theme-surface);
+    box-shadow: 0 0 2px 3px var(--theme-focus-80);
+}
+#hdrModeBtn.is-disabled.hovered, #hdrModeBtn.is-disabled:hover,
+#hdrModeBtn.is-disabled:focus, #hdrModeBtn.is-disabled:active,
+#gameModeBtn.is-disabled.hovered, #gameModeBtn.is-disabled:hover,
+#gameModeBtn.is-disabled:focus, #gameModeBtn.is-disabled:active {
+    box-shadow: 0 0 2px 3px var(--theme-disabled-selected) !important;
+    cursor: pointer;
+}
 .unsupported-resolution[disabled] {
 	opacity: 0.5 !important;
 	pointer-events: none;
@@ -1262,13 +1287,6 @@ body {
 .unsupported-resolution[disabled]:focus, .unsupported-resolution[disabled]:active {
 	color: #dedede !important;
     background-color: #666875 !important;
-}
-#hdrModeBtn.is-disabled.hovered, #hdrModeBtn.is-disabled:hover,
-#hdrModeBtn.is-disabled:focus, #hdrModeBtn.is-disabled:active,
-#gameModeBtn.is-disabled.hovered, #gameModeBtn.is-disabled:hover,
-#gameModeBtn.is-disabled:focus, #gameModeBtn.is-disabled:active {
-    box-shadow: 0 0 2px 3px rgba(170, 170, 170, 1) !important;
-    cursor: not-allowed;
 }
 .mdl-menu__outline {
     color: var(--theme-text);
@@ -1346,23 +1364,6 @@ body {
     height: 35px;
     margin: 2px 46px;
     filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.4));
-}
-/* =============================
-   Interactive Elements
-============================= */
-#selectResolution:hover, #selectResolution:focus, #selectFramerate:hover, #selectFramerate:focus, #selectBitrate:hover, #selectBitrate:focus,
-#framePacingBtn:hover, #framePacingBtn:focus, #selectLanguage:hover, #selectLanguage:focus, #ipAddressFieldModeBtn:hover, #ipAddressFieldModeBtn:focus, #sortAppsListBtn:hover,
-#sortAppsListBtn:focus, #optimizeGamesBtn:hover, #optimizeGamesBtn:focus, #quitAppAfterBtn:hover, #quitAppAfterBtn:focus,
-#swapMouseButtonsBtn:hover, #swapMouseButtonsBtn:focus, #rumbleFeedbackBtn:hover, #rumbleFeedbackBtn:focus, #mouseEmulationBtn:hover, #mouseEmulationBtn:focus, #flipABfaceButtonsBtn:hover, #flipABfaceButtonsBtn:focus,
-#flipXYfaceButtonsBtn:hover, #flipXYfaceButtonsBtn:focus, #selectAudioBackend:hover, #selectAudioBackend:focus, #selectAudio:hover,
-#selectAudio:focus, #audioSyncBtn:hover, #audioSyncBtn:focus, #selectAudioJitter:hover, #selectAudioJitter:focus,
-#playHostAudioBtn:hover, #playHostAudioBtn:focus, #decryptHostAudioBtn:hover, #decryptHostAudioBtn:focus, #selectCodec:hover, #selectCodec:focus, #hdrModeBtn:hover, #hdrModeBtn:focus, #fullRangeBtn:hover,
-#fullRangeBtn:focus, #gameModeBtn:hover, #gameModeBtn:focus, #unlockAllFpsBtn:hover, #unlockAllFpsBtn:focus, #optimizeBitrateBtn:hover,
-#optimizeBitrateBtn:focus, #disableWarningsBtn:hover, #disableWarningsBtn:focus, #performanceStatsBtn:hover, #performanceStatsBtn:focus,
-#systemInfoBtn:hover, #systemInfoBtn:focus, #navigationGuideBtn:hover, #navigationGuideBtn:focus, #checkUpdatesBtn:hover, #checkUpdatesBtn:focus,
-#restartAppBtn:hover, #restartAppBtn:focus {
-    background-color: var(--theme-surface-focus);
-    box-shadow: 0 0 0 3px rgba(155, 231, 196, 0.72);
 }
 /* =============================
    Animations and Keyframes
