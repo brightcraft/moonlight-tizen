@@ -1322,50 +1322,87 @@ body {
     height: 20% !important;
 }
 .mdl-slider {
-    width: 74rem;
+    width: 73rem;
+}
+.mdl-slider.is-upgraded::-webkit-slider-thumb {
+    background: var(--theme-text-secondary);
+    width: 22px;
+    height: 22px;
+    box-shadow: 0 1px 4px var(--theme-black-40);
+}
+.mdl-slider.is-upgraded::-moz-range-thumb {
+    background: var(--theme-text-secondary);
+    width: 22px;
+    height: 22px;
+    box-shadow: 0 1px 4px var(--theme-black-40);
+}
+.mdl-slider.is-upgraded:hover::-webkit-slider-thumb, .mdl-slider.is-upgraded:focus::-webkit-slider-thumb {
+    background: var(--theme-text-primary);
+    transform: scale(1.15);
+}
+.mdl-slider.is-upgraded:hover::-moz-range-thumb, .mdl-slider.is-upgraded:focus::-moz-range-thumb {
+    background: var(--theme-text-primary);
+    transform: scale(1.15);
+}
+.mdl-slider.is-upgraded:focus:not(:active)::-webkit-slider-thumb {
+    box-shadow: 0 0 0 50px rgba(63, 128, 181, 0.2);
+}
+.mdl-slider.is-upgraded.is-lowest-value::-webkit-slider-thumb {
+    background: var(--theme-white-60);
+    border: 2px solid var(--theme-black-40);
+}
+.mdl-slider.is-upgraded.is-lowest-value::-moz-range-thumb {
+    background: var(--theme-white-60);
+    border: 2px solid var(--theme-black-40);
 }
 .mdl-slider__background-flex {
-    top: 25%;
-    height: 12px;
+    top: 18%;
+    height: 14px;
     border-radius: 8px;
 }
+.mdl-slider__background-upper {
+    background: var(--theme-black-40) !important;
+}
+.mdl-slider__background-lower {
+    background: var(--theme-accent-60) !important;
+}
 #bitrateLowestValue, #jitterLowestValue {
-    color: #ececec;
+    color: var(--theme-text-secondary);
     margin: 0 -12px 0 14px;
     font-size: 1.45rem;
     letter-spacing: 0.5px;
 }
 #bitrateHighestValue, #jitterHighestValue {
-    color: #ececec;
+    color: var(--theme-text-secondary);
     margin: 0 12px 0 -14px;
     font-size: 1.45rem;
     letter-spacing: 0.5px;
 }
 #bitrateLowestValue.hovered, #bitrateHighestValue.hovered,
 #jitterLowestValue.hovered, #jitterHighestValue.hovered {
-    background-color: rgba(28, 43, 41, 0.96);
+    background-color: transparent;
 }
 .dropdown-items {
     float: right;
-    margin: 5px 28px 5px 28px;
+    margin: 5px 28px;
 }
 #videoResolutionMenu > #selectResolution, #videoFramerateMenu > #selectFramerate,
 #videoBitrateMenu > #selectBitrate, #languageMenu > #selectLanguage,
 #audioBackendMenu > #selectAudioBackend, #audioConfigMenu > #selectAudio,
 #audioJitterMenu > #selectAudioJitter, #videoCodecMenu > #selectCodec {
-    color: var(--theme-text);
-    background: url('../res/ic_arrow_drop_down_48px.svg') 94.8% 50% no-repeat var(--theme-surface-elevated);
+    color: var(--theme-text-primary);
+    background: url('../res/ic_arrow_drop_down_48px.svg') 95.8% 50% no-repeat var(--theme-surface);
 }
 #removeAllHostsIcon, #navigationGuideIcon, #checkUpdatesIcon,
 #restartApplicationIcon {
     float: right;
-    width: 35px;
-    height: 35px;
-    margin: 2px 46px;
-    filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.4));
+    width: 38px;
+    height: 38px;
+    padding: 0 32px;
+    filter: drop-shadow(0 1px 4px var(--theme-black-40));
 }
 /* =============================
-   Animations and Keyframes
+   ANIMATIONS CONFIG
 ============================= */
 @keyframes fadeInOut {
     0%, 100% {
