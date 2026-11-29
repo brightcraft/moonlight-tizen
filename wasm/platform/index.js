@@ -2590,8 +2590,8 @@ function showApps(host) {
             // Append the game text to the game title wrapper
             gameTitle.append(gameText);
 
-            // Keep short titles static and scroll only titles that are likely to overflow.
-            if (app.title.length <= 20) {
+            // Keep short titles static and scroll only titles that are likely to overflow
+            if (app.title.length <= 28) {
               gameText.addClass('disable-animation');
             } else {
               gameText.removeClass('disable-animation');

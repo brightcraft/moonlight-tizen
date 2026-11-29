@@ -1706,7 +1706,7 @@ const Views = {
     view: new ListView(() => document.getElementById('game-grid').children),
     up: function() {
       // If there are more rows behind, then go to the previous row
-      if (this.view.prevCardRow(6)) {
+      if (this.view.prevCardRow(5)) {
         focusElement(this.view.current());
       } else {
         // If there are no more rows, navigate to the AppsNav view
@@ -1717,16 +1717,16 @@ const Views = {
     },
     down: function() {
       // If there are more rows after, then go to the next row
-      if (this.view.nextCardRow(6)) {
+      if (this.view.nextCardRow(5)) {
         focusElement(this.view.current());
       }
     },
     left: function() {
-      this.view.prevCard(6);
+      this.view.prevCard(5);
       focusElement(this.view.current());
     },
     right: function() {
-      this.view.nextCard(6);
+      this.view.nextCard(5);
       focusElement(this.view.current());
     },
     accept: function() {
@@ -1737,7 +1737,7 @@ const Views = {
     },
     press: function() {},
     switch: function() {
-      this.view.currentCardRow(6);
+      this.view.currentCardRow(5);
     },
     enter: function() {
       mark(this.view.current());
