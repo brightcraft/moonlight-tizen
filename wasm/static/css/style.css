@@ -1102,24 +1102,49 @@ body {
     left: 1048px !important;
 }
 /* =============================
-   Switch, Button, Badge, and Menu Styles
+   UI CONTROL STYLES
 ============================= */
-.mdl-switch__input, .mdl-switch__track, .mdl-switch__thumb {
-    margin: 1.2rem 0 1.2rem 74.5rem;
+.mdl-switch {
+    width: 100%;
+    box-sizing: border-box;
+    will-change: box-shadow;
+    transition: box-shadow 0.2s cubic-bezier(0.4, 0, 1, 1), background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.mdl-switch__track {
+    top: 0 !important;
+    width: 50px !important;
+    height: 26px !important;
+    box-shadow: 0 1px 4px var(--theme-black-80) !important;
+}
+.mdl-switch__thumb {
+    background: var(--theme-white-80) !important;
+    top: 3px !important;
+    left: 4px !important;
+    width: 20px !important;
+    height: 20px !important;
+    box-shadow: 0 1px 4px var(--theme-black-60) !important;
 }
 .mdl-switch.is-checked .mdl-switch__track {
-    background: rgba(99, 214, 166, 0.58);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+    background: var(--theme-accent) !important;
+    box-shadow: 0 1px 4px var(--theme-black-40) !important;
 }
 .mdl-switch.is-checked .mdl-switch__thumb {
-    background-color: var(--theme-focus);
+    background: var(--theme-white) !important;
+    left: 27px !important;
+    box-shadow: 0 1px 4px var(--theme-black-40) !important;
 }
 .mdl-switch.is-focused {
-    background-color: var(--theme-surface-elevated);
-    box-shadow: 0 0 0 3px rgba(155, 231, 196, 0.2);
+    background-color: var(--theme-surface) !important;
+    box-shadow: 0 0 2px 3px var(--theme-focus-80) !important;
 }
-.mdl-icon-toggle__label.material-icons {
-    color: #818181;
+.mdl-switch__ripple-container {
+    right: auto !important;
+    width: 36px !important;
+    height: 36px !important;
+    margin: 0 !important;
+}
+.mdl-switch__ripple-container .mdl-ripple {
+    background: var(--theme-focus-60) !important;
 }
 .mdl-button {
     color: #fff;
