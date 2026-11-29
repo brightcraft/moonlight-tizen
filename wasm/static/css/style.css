@@ -951,7 +951,7 @@ body {
     animation: scrollText 10s linear 0.6s infinite;
 }
 /* =============================
-   Streaming Layout
+   STREAMING SECTION
 ============================= */
 .fullscreen {
     position: relative !important;
@@ -962,33 +962,26 @@ body {
     border: none !important;
     overflow: hidden !important;
 }
-#connection-warnings {
-    color: #fff;
+#connection-warnings, #performance-stats {
+    color: var(--theme-text-primary);
     background: transparent;
     position: absolute;
     top: 10px;
-    right: 10px;
     z-index: 3;
     padding: 8px;
     border-radius: 8px;
-    font-size: 1.85rem;
-    font-weight: 600;
     line-height: 1.2;
     white-space: pre-wrap;
 }
+#connection-warnings {
+    right: 10px;
+    font-size: 1.85rem;
+    font-weight: 600;
+}
 #performance-stats {
-    color: #fff;
-    background: transparent;
-    position: absolute;
-    top: 10px;
     left: 10px;
-    z-index: 3;
-    padding: 8px;
-    border-radius: 8px;
     font-size: 1.65rem;
     font-weight: 500;
-    line-height: 1.2;
-    white-space: pre-wrap;
 }
 /* =============================
    Settings Section

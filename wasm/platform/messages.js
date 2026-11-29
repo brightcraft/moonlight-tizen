@@ -383,7 +383,7 @@ function handleMessage(msg) {
     $('#connection-warnings').text('');
   } else if (msg.indexOf('WarningMsg: ') === 0) {
     // Show the connection warnings overlay
-    $('#connection-warnings').css('background', 'rgba(0, 0, 0, 0.5)');
+    $('#connection-warnings').css('background', 'rgba(0, 0, 0, 0.6)');
     $('#connection-warnings').text(translateBackendMessage(msg.replace('WarningMsg: ', '')));
   } else if (msg.indexOf('NoStatMsg: ') === 0) {
     // Toggle the performance stats switch and save the state
@@ -403,7 +403,7 @@ function handleMessage(msg) {
       $('#performance-stats').css('display', 'inline-block');
     }
     // Show the performance statistics overlay
-    $('#performance-stats').css('background', 'rgba(0, 0, 0, 0.5)');
+    $('#performance-stats').css('background', 'rgba(0, 0, 0, 0.6)');
     $('#performance-stats').text(translateBackendMessage(msg.replace('StatMsg: ', '')));
   } else if (msg.indexOf('controllerRumble: ') === 0) {
     const eventData = msg.split(' ')[1].split(',');
