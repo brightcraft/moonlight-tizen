@@ -41,6 +41,46 @@
     --theme-danger: #e0463b;
     --theme-danger-alt: #d66363;
 }
+:root.dark-mode {
+    --theme-background: #1a1c24;
+    --theme-surface: #2f313d;
+    --theme-surface-deep: #202229;
+    --theme-surface-elevated: #2a2b36;
+    --theme-accent: rgba(45, 111, 153, 1);
+    --theme-accent-80: rgba(45, 111, 153, 0.8);
+    --theme-accent-60: rgba(45, 111, 153, 0.6);
+    --theme-accent-40: rgba(45, 111, 153, 0.4);
+    --theme-accent-20: rgba(45, 111, 153, 0.2);
+    --theme-focus: rgba(110, 172, 214, 1);
+    --theme-focus-80: rgba(110, 172, 214, 0.8);
+    --theme-focus-60: rgba(110, 172, 214, 0.6);
+    --theme-focus-40: rgba(110, 172, 214, 0.4);
+    --theme-focus-20: rgba(110, 172, 214, 0.2);
+    --theme-disabled: #666875;
+    --theme-disabled-hover: #5c5e69;
+    --theme-disabled-selected: #aaaaaa;
+    --theme-text-primary: #f4f8f7;
+    --theme-text-secondary: #ececec;
+    --theme-text-muted: #9aa1a7;
+    --theme-white: rgba(255, 255, 255, 1);
+    --theme-white-80: rgba(255, 255, 255, 0.8);
+    --theme-white-60: rgba(255, 255, 255, 0.6);
+    --theme-white-40: rgba(255, 255, 255, 0.4);
+    --theme-white-20: rgba(255, 255, 255, 0.2);
+    --theme-black: rgba(0, 0, 0, 1);
+    --theme-black-80: rgba(0, 0, 0, 0.8);
+    --theme-black-60: rgba(0, 0, 0, 0.6);
+    --theme-black-40: rgba(0, 0, 0, 0.4);
+    --theme-black-20: rgba(0, 0, 0, 0.2);
+    --theme-info: #79a5e8;
+    --theme-info-alt: #e0c3fc;
+    --theme-success: #4ac36e;
+    --theme-success-alt: #63d6a6;
+    --theme-warning: #f0c32e;
+    --theme-warning-alt: #f0bd58;
+    --theme-danger: #e0463b;
+    --theme-danger-alt: #d66363;
+}
 /* =============================
    GLOBAL STYLES
 ============================= */
@@ -1226,7 +1266,7 @@ body {
     letter-spacing: 0.5px;
     text-indent: 30px;
 }
-#selectResolution, #selectFramerate, #selectBitrate, #framePacingBtn, #selectLanguage,
+#selectResolution, #selectFramerate, #selectBitrate, #framePacingBtn, #selectLanguage, #darkModeBtn,
 #ipAddressFieldModeBtn, #sortAppsListBtn, #optimizeGamesBtn, #quitAppAfterBtn, #removeAllHostsBtn,
 #swapMouseButtonsBtn, #rumbleFeedbackBtn, #mouseEmulationBtn, #flipABfaceButtonsBtn, #flipXYfaceButtonsBtn,
 #selectAudioBackend, #selectAudio, #audioSyncBtn, #selectAudioJitter, #playHostAudioBtn, #decryptHostAudioBtn,
@@ -1258,7 +1298,7 @@ body {
 }
 #selectResolution:hover, #selectResolution:focus, #selectFramerate:hover, #selectFramerate:focus, #selectBitrate:hover,
 #selectBitrate:focus, #framePacingBtn:hover, #framePacingBtn:focus, #selectLanguage:hover, #selectLanguage:focus,
-#ipAddressFieldModeBtn:hover, #ipAddressFieldModeBtn:focus, #sortAppsListBtn:hover,
+#darkModeBtn:hover, #darkModeBtn:focus, #ipAddressFieldModeBtn:hover, #ipAddressFieldModeBtn:focus, #sortAppsListBtn:hover,
 #sortAppsListBtn:focus, #optimizeGamesBtn:hover, #optimizeGamesBtn:focus, #quitAppAfterBtn:hover, #quitAppAfterBtn:focus,
 #removeAllHostsBtn:hover, #removeAllHostsBtn:focus, #swapMouseButtonsBtn:hover, #swapMouseButtonsBtn:focus, #rumbleFeedbackBtn:hover,
 #rumbleFeedbackBtn:focus, #mouseEmulationBtn:hover, #mouseEmulationBtn:focus, #flipABfaceButtonsBtn:hover, #flipABfaceButtonsBtn:focus,
