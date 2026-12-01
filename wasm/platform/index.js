@@ -105,6 +105,7 @@ function attachListeners() {
   $('.videoFramerateMenu li').on('click', saveFramerate);
   $('#bitrateSlider').on('input', saveBitrate);
   $('#framePacingSwitch').on('click', saveFramePacing);
+  $('#darkModeSwitch').on('click', saveDarkMode);
   $('#ipAddressFieldModeSwitch').on('click', saveIpAddressFieldMode);
   $('#ipAddressTextInput').on('input', updateIpAddressInputValidationState);
   $('#sortAppsListSwitch').on('click', saveSortAppsList);
@@ -220,6 +221,20 @@ function attachListeners() {
       }
     });
   });
+}
+
+// Handles the change of interface appearance from light to dark theme
+function handleDarkMode() {
+  // Find the dark mode switch element by its ID
+  const darkModeSwitch = document.getElementById('darkModeSwitch');
+
+  // If the dark mode switch is not found, exit the function early
+  if (!darkModeSwitch) {
+    return;
+  }
+
+  // Toggle the colors palette from light to dark mode based on switch state
+  document.documentElement.classList.toggle('dark-mode', darkModeSwitch.checked);
 }
 
 function changeUiModeForWasmLoad() {
@@ -3626,6 +3641,14 @@ function saveLanguagePreference() {
   }
 }
 
+function saveDarkMode() {
+  setTimeout(() => {
+    const chosenDarkMode = $('#darkModeSwitch').parent().hasClass('is-checked');
+    console.log('%c[index.js, saveDarkMode]', 'color: green;', 'Saving dark mode state: ' + chosenDarkMode);
+    storeData('darkMode', chosenDarkMode, null);
+  }, 100);
+}
+
 function saveIpAddressFieldMode() {
   setTimeout(() => {
     const chosenIpAddressFieldMode = $('#ipAddressFieldModeSwitch').parent().hasClass('is-checked');
@@ -4041,6 +4064,10 @@ function restoreDefaultsSettingsValues() {
   document.querySelector('#framePacingBtn').MaterialSwitch.off();
   storeData('framePacing', defaultFramePacing, null);
 
+  const defaultDarkMode = false;
+  document.querySelector('#darkModeBtn').MaterialSwitch.off();
+  storeData('darkMode', defaultDarkMode, null);
+
   const defaultIpAddressFieldMode = true;
   document.querySelector('#ipAddressFieldModeBtn').MaterialSwitch.off();
   storeData('ipAddressFieldMode', defaultIpAddressFieldMode, null);
@@ -4258,6 +4285,19 @@ function loadUserData() {
 }
 
 function loadUserDataCb() {
+  console.log('%c[index.js, loadUserDataCb]', 'color: green;', 'Load stored darkMode preferences.');
+  getData('darkMode', function(previousValue) {
+    if (previousValue.darkMode == null) {
+      document.querySelector('#darkModeBtn').MaterialSwitch.off(); // Set the default state
+    } else if (previousValue.darkMode == false) {
+      document.querySelector('#darkModeBtn').MaterialSwitch.off();
+    } else {
+      document.querySelector('#darkModeBtn').MaterialSwitch.on();
+    }
+    // Handle the interface appearance based on switch state
+    handleDarkMode();
+  });
+
   console.log('%c[index.js, loadUserDataCb]', 'color: green;', 'Load stored resolution preferences.');
   getData('resolution', function(previousValue) {
     if (previousValue.resolution != null) {

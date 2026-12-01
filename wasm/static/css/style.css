@@ -1266,7 +1266,7 @@ body {
     letter-spacing: 0.5px;
     text-indent: 30px;
 }
-#selectResolution, #selectFramerate, #selectBitrate, #framePacingBtn, #selectLanguage,
+#selectResolution, #selectFramerate, #selectBitrate, #framePacingBtn, #selectLanguage, #darkModeBtn,
 #ipAddressFieldModeBtn, #sortAppsListBtn, #optimizeGamesBtn, #quitAppAfterBtn, #removeAllHostsBtn,
 #swapMouseButtonsBtn, #rumbleFeedbackBtn, #mouseEmulationBtn, #flipABfaceButtonsBtn, #flipXYfaceButtonsBtn,
 #selectAudioBackend, #selectAudio, #audioSyncBtn, #selectAudioJitter, #playHostAudioBtn, #decryptHostAudioBtn,
@@ -1298,7 +1298,7 @@ body {
 }
 #selectResolution:hover, #selectResolution:focus, #selectFramerate:hover, #selectFramerate:focus, #selectBitrate:hover,
 #selectBitrate:focus, #framePacingBtn:hover, #framePacingBtn:focus, #selectLanguage:hover, #selectLanguage:focus,
-#ipAddressFieldModeBtn:hover, #ipAddressFieldModeBtn:focus, #sortAppsListBtn:hover,
+#darkModeBtn:hover, #darkModeBtn:focus, #ipAddressFieldModeBtn:hover, #ipAddressFieldModeBtn:focus, #sortAppsListBtn:hover,
 #sortAppsListBtn:focus, #optimizeGamesBtn:hover, #optimizeGamesBtn:focus, #quitAppAfterBtn:hover, #quitAppAfterBtn:focus,
 #removeAllHostsBtn:hover, #removeAllHostsBtn:focus, #swapMouseButtonsBtn:hover, #swapMouseButtonsBtn:focus, #rumbleFeedbackBtn:hover,
 #rumbleFeedbackBtn:focus, #mouseEmulationBtn:hover, #mouseEmulationBtn:focus, #flipABfaceButtonsBtn:hover, #flipABfaceButtonsBtn:focus,
