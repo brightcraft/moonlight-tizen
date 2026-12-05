@@ -137,6 +137,8 @@ int find_nal_unit(uint8_t* buf, int size, int* nal_start, int* nal_end)
     // find start
     *nal_start = 0;
     *nal_end = 0;
+
+    if (size < 4) { return 0; } // too small for nal start
     
     i = 0;
     while (   //( next_bits( 24 ) != 0x000001 && next_bits( 32 ) != 0x00000001 )
@@ -157,6 +159,8 @@ int find_nal_unit(uint8_t* buf, int size, int* nal_start, int* nal_end)
     i+= 3;
     *nal_start = i;
     
+    if (i+3 >= size) { *nal_end = size; return -1; } // did not find nal end, stream ended first
+
     while (   //( next_bits( 24 ) != 0x000000 && next_bits( 24 ) != 0x000001 )
         (buf[i] != 0 || buf[i+1] != 0 || buf[i+2] != 0) && 
         (buf[i] != 0 || buf[i+1] != 0 || buf[i+2] != 0x01) 

@@ -83,10 +83,10 @@ void read_sei_scalability_info( h264_stream_t* h, bs_t* b )
     sei_svc->temporal_id_nesting_flag = bs_read_u1(b);
     sei_svc->priority_layer_info_present_flag = bs_read_u1(b);
     sei_svc->priority_id_setting_flag = bs_read_u1(b);
-    sei_svc->num_layers_minus1 = bs_read_ue(b);
+    sei_svc->num_layers_minus1 = bs_read_ue(b, 63);
     
     for( int i = 0; i <= sei_svc->num_layers_minus1; i++ ) {
-        sei_svc->layers[i].layer_id = bs_read_ue(b);
+        sei_svc->layers[i].layer_id = bs_read_ue(b, 63);
         sei_svc->layers[i].priority_id = bs_read_u(b, 6);
         sei_svc->layers[i].discardable_flag = bs_read_u1(b);
         sei_svc->layers[i].dependency_id = bs_read_u(b, 3);
@@ -129,12 +129,12 @@ void read_sei_scalability_info( h264_stream_t* h, bs_t* b )
         if( sei_svc->layers[i].frm_size_info_present_flag ||
             sei_svc->layers[i].iroi_division_info_present_flag )
         {
-            sei_svc->layers[i].frm_width_in_mbs_minus1 = bs_read_ue(b);
-            sei_svc->layers[i].frm_height_in_mbs_minus1 = bs_read_ue(b);
+            sei_svc->layers[i].frm_width_in_mbs_minus1 = bs_read_ue(b, 0);
+            sei_svc->layers[i].frm_height_in_mbs_minus1 = bs_read_ue(b, 0);
         }
         if( sei_svc->layers[i].sub_region_layer_flag )
         {
-            sei_svc->layers[i].base_region_layer_id = bs_read_ue(b);
+            sei_svc->layers[i].base_region_layer_id = bs_read_ue(b, 63);
             sei_svc->layers[i].dynamic_rect_flag = bs_read_u1(b);
             if( sei_svc->layers[i].dynamic_rect_flag )
             {
@@ -146,75 +146,75 @@ void read_sei_scalability_info( h264_stream_t* h, bs_t* b )
         }
         if( sei_svc->layers[i].sub_pic_layer_flag )
         {
-            sei_svc->layers[i].roi_id = bs_read_ue(b);
+            sei_svc->layers[i].roi_id = bs_read_ue(b, 0);
         }
         if( sei_svc->layers[i].iroi_division_info_present_flag )
         {
             sei_svc->layers[i].iroi_grid_flag = bs_read_u1(b);
             if( sei_svc->layers[i].iroi_grid_flag )
             {
-                sei_svc->layers[i].grid_width_in_mbs_minus1 = bs_read_ue(b);
-                sei_svc->layers[i].grid_height_in_mbs_minus1 = bs_read_ue(b);
+                sei_svc->layers[i].grid_width_in_mbs_minus1 = bs_read_ue(b, 0);
+                sei_svc->layers[i].grid_height_in_mbs_minus1 = bs_read_ue(b, 0);
             }
             else
             {
-                sei_svc->layers[i].num_rois_minus1 = bs_read_ue(b);
+                sei_svc->layers[i].num_rois_minus1 = bs_read_ue(b, 63);
                 
                 for( int j = 0; j <= sei_svc->layers[i].num_rois_minus1; j++ )
                 {
-                    sei_svc->layers[i].roi[j].first_mb_in_roi = bs_read_ue(b);
-                    sei_svc->layers[i].roi[j].roi_width_in_mbs_minus1 = bs_read_ue(b);
-                    sei_svc->layers[i].roi[j].roi_height_in_mbs_minus1 = bs_read_ue(b);
+                    sei_svc->layers[i].roi[j].first_mb_in_roi = bs_read_ue(b, 0);
+                    sei_svc->layers[i].roi[j].roi_width_in_mbs_minus1 = bs_read_ue(b, 0);
+                    sei_svc->layers[i].roi[j].roi_height_in_mbs_minus1 = bs_read_ue(b, 0);
                 }
             }
         }
         if( sei_svc->layers[i].layer_dependency_info_present_flag )
         {
-            sei_svc->layers[i].num_directly_dependent_layers = bs_read_ue(b);
+            sei_svc->layers[i].num_directly_dependent_layers = bs_read_ue(b, MAX_J);
             for( int j = 0; j < sei_svc->layers[i].num_directly_dependent_layers; j++ )
             {
-                sei_svc->layers[i].directly_dependent_layer_id_delta_minus1[j] = bs_read_ue(b);
+                sei_svc->layers[i].directly_dependent_layer_id_delta_minus1[j] = bs_read_ue(b, 0);
             }
         }
         else
         {
-            sei_svc->layers[i].layer_dependency_info_src_layer_id_delta = bs_read_ue(b);
+            sei_svc->layers[i].layer_dependency_info_src_layer_id_delta = bs_read_ue(b, 0);
         }
         if( sei_svc->layers[i].parameter_sets_info_present_flag )
         {
-            sei_svc->layers[i].num_seq_parameter_sets = bs_read_ue(b);
+            sei_svc->layers[i].num_seq_parameter_sets = bs_read_ue(b, 32);
             for( int j = 0; j < sei_svc->layers[i].num_seq_parameter_sets; j++ )
             {
-                sei_svc->layers[i].seq_parameter_set_id_delta[j] = bs_read_ue(b);
+                sei_svc->layers[i].seq_parameter_set_id_delta[j] = bs_read_ue(b, 0);
             }
-            sei_svc->layers[i].num_subset_seq_parameter_sets = bs_read_ue(b);
+            sei_svc->layers[i].num_subset_seq_parameter_sets = bs_read_ue(b, 32);
             for( int j = 0; j < sei_svc->layers[i].num_subset_seq_parameter_sets; j++ )
             {
-                sei_svc->layers[i].subset_seq_parameter_set_id_delta[j] = bs_read_ue(b);
+                sei_svc->layers[i].subset_seq_parameter_set_id_delta[j] = bs_read_ue(b, 0);
             }
-            sei_svc->layers[i].num_pic_parameter_sets_minus1 = bs_read_ue(b);
+            sei_svc->layers[i].num_pic_parameter_sets_minus1 = bs_read_ue(b, MAX_J - 1);
             for( int j = 0; j < sei_svc->layers[i].num_pic_parameter_sets_minus1; j++ )
             {
-                sei_svc->layers[i].pic_parameter_set_id_delta[j] = bs_read_ue(b);
+                sei_svc->layers[i].pic_parameter_set_id_delta[j] = bs_read_ue(b, 0);
             }
         }
         else
         {
-            sei_svc->layers[i].parameter_sets_info_src_layer_id_delta = bs_read_ue(b);
+            sei_svc->layers[i].parameter_sets_info_src_layer_id_delta = bs_read_ue(b, 0);
         }
         if( sei_svc->layers[i].bitstream_restriction_info_present_flag )
         {
             sei_svc->layers[i].motion_vectors_over_pic_boundaries_flag = bs_read_u1(b);
-            sei_svc->layers[i].max_bytes_per_pic_denom = bs_read_ue(b);
-            sei_svc->layers[i].max_bits_per_mb_denom = bs_read_ue(b);
-            sei_svc->layers[i].log2_max_mv_length_horizontal = bs_read_ue(b);
-            sei_svc->layers[i].log2_max_mv_length_vertical = bs_read_ue(b);
-            sei_svc->layers[i].max_num_reorder_frames = bs_read_ue(b);
-            sei_svc->layers[i].max_dec_frame_buffering = bs_read_ue(b);
+            sei_svc->layers[i].max_bytes_per_pic_denom = bs_read_ue(b, 16);
+            sei_svc->layers[i].max_bits_per_mb_denom = bs_read_ue(b, 16);
+            sei_svc->layers[i].log2_max_mv_length_horizontal = bs_read_ue(b, 16);
+            sei_svc->layers[i].log2_max_mv_length_vertical = bs_read_ue(b, 16);
+            sei_svc->layers[i].max_num_reorder_frames = bs_read_ue(b, 0);
+            sei_svc->layers[i].max_dec_frame_buffering = bs_read_ue(b, 16);
         }
         if( sei_svc->layers[i].layer_conversion_flag )
         {
-            sei_svc->layers[i].conversion_type_idc = bs_read_ue(b);
+            sei_svc->layers[i].conversion_type_idc = bs_read_ue(b, 3);
             for( int j = 0; j < 2; j++ )
             {
                 sei_svc->layers[i].rewriting_info_flag[j] = bs_read_u(b, 1);
@@ -230,14 +230,14 @@ void read_sei_scalability_info( h264_stream_t* h, bs_t* b )
 
     if( sei_svc->priority_layer_info_present_flag )
     {
-        sei_svc->pr_num_dIds_minus1 = bs_read_ue(b);
+        sei_svc->pr_num_dIds_minus1 = bs_read_ue(b, 7);
         
         for( int i = 0; i <= sei_svc->pr_num_dIds_minus1; i++ ) {
             sei_svc->pr[i].pr_dependency_id = bs_read_u(b, 3);
-            sei_svc->pr[i].pr_num_minus1 = bs_read_ue(b);
+            sei_svc->pr[i].pr_num_minus1 = bs_read_ue(b, 7);
             for( int j = 0; j <= sei_svc->pr[i].pr_num_minus1; j++ )
             {
-                sei_svc->pr[i].pr_info[j].pr_id = bs_read_ue(b);
+                sei_svc->pr[i].pr_info[j].pr_id = bs_read_ue(b, 0);
                 sei_svc->pr[i].pr_info[j].pr_profile_level_idc = bs_read_u(b, 24);
                 sei_svc->pr[i].pr_info[j].pr_avg_bitrate = bs_read_u(b, 16);
                 sei_svc->pr[i].pr_info[j].pr_max_bitrate = bs_read_u(b, 16);
@@ -497,10 +497,10 @@ void read_debug_sei_scalability_info( h264_stream_t* h, bs_t* b )
     printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->temporal_id_nesting_flag = bs_read_u1(b); printf("sei_svc->temporal_id_nesting_flag: %d \n", sei_svc->temporal_id_nesting_flag); 
     printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->priority_layer_info_present_flag = bs_read_u1(b); printf("sei_svc->priority_layer_info_present_flag: %d \n", sei_svc->priority_layer_info_present_flag); 
     printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->priority_id_setting_flag = bs_read_u1(b); printf("sei_svc->priority_id_setting_flag: %d \n", sei_svc->priority_id_setting_flag); 
-    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->num_layers_minus1 = bs_read_ue(b); printf("sei_svc->num_layers_minus1: %d \n", sei_svc->num_layers_minus1); 
+    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->num_layers_minus1 = bs_read_ue(b, 63); printf("sei_svc->num_layers_minus1: %d \n", sei_svc->num_layers_minus1); 
     
     for( int i = 0; i <= sei_svc->num_layers_minus1; i++ ) {
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].layer_id = bs_read_ue(b); printf("sei_svc->layers[i].layer_id: %d \n", sei_svc->layers[i].layer_id); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].layer_id = bs_read_ue(b, 63); printf("sei_svc->layers[i].layer_id: %d \n", sei_svc->layers[i].layer_id); 
         printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].priority_id = bs_read_u(b, 6); printf("sei_svc->layers[i].priority_id: %d \n", sei_svc->layers[i].priority_id); 
         printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].discardable_flag = bs_read_u1(b); printf("sei_svc->layers[i].discardable_flag: %d \n", sei_svc->layers[i].discardable_flag); 
         printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].dependency_id = bs_read_u(b, 3); printf("sei_svc->layers[i].dependency_id: %d \n", sei_svc->layers[i].dependency_id); 
@@ -543,12 +543,12 @@ void read_debug_sei_scalability_info( h264_stream_t* h, bs_t* b )
         if( sei_svc->layers[i].frm_size_info_present_flag ||
             sei_svc->layers[i].iroi_division_info_present_flag )
         {
-            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].frm_width_in_mbs_minus1 = bs_read_ue(b); printf("sei_svc->layers[i].frm_width_in_mbs_minus1: %d \n", sei_svc->layers[i].frm_width_in_mbs_minus1); 
-            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].frm_height_in_mbs_minus1 = bs_read_ue(b); printf("sei_svc->layers[i].frm_height_in_mbs_minus1: %d \n", sei_svc->layers[i].frm_height_in_mbs_minus1); 
+            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].frm_width_in_mbs_minus1 = bs_read_ue(b, 0); printf("sei_svc->layers[i].frm_width_in_mbs_minus1: %d \n", sei_svc->layers[i].frm_width_in_mbs_minus1); 
+            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].frm_height_in_mbs_minus1 = bs_read_ue(b, 0); printf("sei_svc->layers[i].frm_height_in_mbs_minus1: %d \n", sei_svc->layers[i].frm_height_in_mbs_minus1); 
         }
         if( sei_svc->layers[i].sub_region_layer_flag )
         {
-            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].base_region_layer_id = bs_read_ue(b); printf("sei_svc->layers[i].base_region_layer_id: %d \n", sei_svc->layers[i].base_region_layer_id); 
+            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].base_region_layer_id = bs_read_ue(b, 63); printf("sei_svc->layers[i].base_region_layer_id: %d \n", sei_svc->layers[i].base_region_layer_id); 
             printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].dynamic_rect_flag = bs_read_u1(b); printf("sei_svc->layers[i].dynamic_rect_flag: %d \n", sei_svc->layers[i].dynamic_rect_flag); 
             if( sei_svc->layers[i].dynamic_rect_flag )
             {
@@ -560,75 +560,75 @@ void read_debug_sei_scalability_info( h264_stream_t* h, bs_t* b )
         }
         if( sei_svc->layers[i].sub_pic_layer_flag )
         {
-            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].roi_id = bs_read_ue(b); printf("sei_svc->layers[i].roi_id: %d \n", sei_svc->layers[i].roi_id); 
+            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].roi_id = bs_read_ue(b, 0); printf("sei_svc->layers[i].roi_id: %d \n", sei_svc->layers[i].roi_id); 
         }
         if( sei_svc->layers[i].iroi_division_info_present_flag )
         {
             printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].iroi_grid_flag = bs_read_u1(b); printf("sei_svc->layers[i].iroi_grid_flag: %d \n", sei_svc->layers[i].iroi_grid_flag); 
             if( sei_svc->layers[i].iroi_grid_flag )
             {
-                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].grid_width_in_mbs_minus1 = bs_read_ue(b); printf("sei_svc->layers[i].grid_width_in_mbs_minus1: %d \n", sei_svc->layers[i].grid_width_in_mbs_minus1); 
-                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].grid_height_in_mbs_minus1 = bs_read_ue(b); printf("sei_svc->layers[i].grid_height_in_mbs_minus1: %d \n", sei_svc->layers[i].grid_height_in_mbs_minus1); 
+                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].grid_width_in_mbs_minus1 = bs_read_ue(b, 0); printf("sei_svc->layers[i].grid_width_in_mbs_minus1: %d \n", sei_svc->layers[i].grid_width_in_mbs_minus1); 
+                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].grid_height_in_mbs_minus1 = bs_read_ue(b, 0); printf("sei_svc->layers[i].grid_height_in_mbs_minus1: %d \n", sei_svc->layers[i].grid_height_in_mbs_minus1); 
             }
             else
             {
-                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].num_rois_minus1 = bs_read_ue(b); printf("sei_svc->layers[i].num_rois_minus1: %d \n", sei_svc->layers[i].num_rois_minus1); 
+                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].num_rois_minus1 = bs_read_ue(b, 63); printf("sei_svc->layers[i].num_rois_minus1: %d \n", sei_svc->layers[i].num_rois_minus1); 
                 
                 for( int j = 0; j <= sei_svc->layers[i].num_rois_minus1; j++ )
                 {
-                    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].roi[j].first_mb_in_roi = bs_read_ue(b); printf("sei_svc->layers[i].roi[j].first_mb_in_roi: %d \n", sei_svc->layers[i].roi[j].first_mb_in_roi); 
-                    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].roi[j].roi_width_in_mbs_minus1 = bs_read_ue(b); printf("sei_svc->layers[i].roi[j].roi_width_in_mbs_minus1: %d \n", sei_svc->layers[i].roi[j].roi_width_in_mbs_minus1); 
-                    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].roi[j].roi_height_in_mbs_minus1 = bs_read_ue(b); printf("sei_svc->layers[i].roi[j].roi_height_in_mbs_minus1: %d \n", sei_svc->layers[i].roi[j].roi_height_in_mbs_minus1); 
+                    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].roi[j].first_mb_in_roi = bs_read_ue(b, 0); printf("sei_svc->layers[i].roi[j].first_mb_in_roi: %d \n", sei_svc->layers[i].roi[j].first_mb_in_roi); 
+                    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].roi[j].roi_width_in_mbs_minus1 = bs_read_ue(b, 0); printf("sei_svc->layers[i].roi[j].roi_width_in_mbs_minus1: %d \n", sei_svc->layers[i].roi[j].roi_width_in_mbs_minus1); 
+                    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].roi[j].roi_height_in_mbs_minus1 = bs_read_ue(b, 0); printf("sei_svc->layers[i].roi[j].roi_height_in_mbs_minus1: %d \n", sei_svc->layers[i].roi[j].roi_height_in_mbs_minus1); 
                 }
             }
         }
         if( sei_svc->layers[i].layer_dependency_info_present_flag )
         {
-            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].num_directly_dependent_layers = bs_read_ue(b); printf("sei_svc->layers[i].num_directly_dependent_layers: %d \n", sei_svc->layers[i].num_directly_dependent_layers); 
+            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].num_directly_dependent_layers = bs_read_ue(b, MAX_J); printf("sei_svc->layers[i].num_directly_dependent_layers: %d \n", sei_svc->layers[i].num_directly_dependent_layers); 
             for( int j = 0; j < sei_svc->layers[i].num_directly_dependent_layers; j++ )
             {
-                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].directly_dependent_layer_id_delta_minus1[j] = bs_read_ue(b); printf("sei_svc->layers[i].directly_dependent_layer_id_delta_minus1[j]: %d \n", sei_svc->layers[i].directly_dependent_layer_id_delta_minus1[j]); 
+                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].directly_dependent_layer_id_delta_minus1[j] = bs_read_ue(b, 0); printf("sei_svc->layers[i].directly_dependent_layer_id_delta_minus1[j]: %d \n", sei_svc->layers[i].directly_dependent_layer_id_delta_minus1[j]); 
             }
         }
         else
         {
-            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].layer_dependency_info_src_layer_id_delta = bs_read_ue(b); printf("sei_svc->layers[i].layer_dependency_info_src_layer_id_delta: %d \n", sei_svc->layers[i].layer_dependency_info_src_layer_id_delta); 
+            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].layer_dependency_info_src_layer_id_delta = bs_read_ue(b, 0); printf("sei_svc->layers[i].layer_dependency_info_src_layer_id_delta: %d \n", sei_svc->layers[i].layer_dependency_info_src_layer_id_delta); 
         }
         if( sei_svc->layers[i].parameter_sets_info_present_flag )
         {
-            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].num_seq_parameter_sets = bs_read_ue(b); printf("sei_svc->layers[i].num_seq_parameter_sets: %d \n", sei_svc->layers[i].num_seq_parameter_sets); 
+            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].num_seq_parameter_sets = bs_read_ue(b, 32); printf("sei_svc->layers[i].num_seq_parameter_sets: %d \n", sei_svc->layers[i].num_seq_parameter_sets); 
             for( int j = 0; j < sei_svc->layers[i].num_seq_parameter_sets; j++ )
             {
-                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].seq_parameter_set_id_delta[j] = bs_read_ue(b); printf("sei_svc->layers[i].seq_parameter_set_id_delta[j]: %d \n", sei_svc->layers[i].seq_parameter_set_id_delta[j]); 
+                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].seq_parameter_set_id_delta[j] = bs_read_ue(b, 0); printf("sei_svc->layers[i].seq_parameter_set_id_delta[j]: %d \n", sei_svc->layers[i].seq_parameter_set_id_delta[j]); 
             }
-            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].num_subset_seq_parameter_sets = bs_read_ue(b); printf("sei_svc->layers[i].num_subset_seq_parameter_sets: %d \n", sei_svc->layers[i].num_subset_seq_parameter_sets); 
+            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].num_subset_seq_parameter_sets = bs_read_ue(b, 32); printf("sei_svc->layers[i].num_subset_seq_parameter_sets: %d \n", sei_svc->layers[i].num_subset_seq_parameter_sets); 
             for( int j = 0; j < sei_svc->layers[i].num_subset_seq_parameter_sets; j++ )
             {
-                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].subset_seq_parameter_set_id_delta[j] = bs_read_ue(b); printf("sei_svc->layers[i].subset_seq_parameter_set_id_delta[j]: %d \n", sei_svc->layers[i].subset_seq_parameter_set_id_delta[j]); 
+                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].subset_seq_parameter_set_id_delta[j] = bs_read_ue(b, 0); printf("sei_svc->layers[i].subset_seq_parameter_set_id_delta[j]: %d \n", sei_svc->layers[i].subset_seq_parameter_set_id_delta[j]); 
             }
-            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].num_pic_parameter_sets_minus1 = bs_read_ue(b); printf("sei_svc->layers[i].num_pic_parameter_sets_minus1: %d \n", sei_svc->layers[i].num_pic_parameter_sets_minus1); 
+            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].num_pic_parameter_sets_minus1 = bs_read_ue(b, MAX_J - 1); printf("sei_svc->layers[i].num_pic_parameter_sets_minus1: %d \n", sei_svc->layers[i].num_pic_parameter_sets_minus1); 
             for( int j = 0; j < sei_svc->layers[i].num_pic_parameter_sets_minus1; j++ )
             {
-                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].pic_parameter_set_id_delta[j] = bs_read_ue(b); printf("sei_svc->layers[i].pic_parameter_set_id_delta[j]: %d \n", sei_svc->layers[i].pic_parameter_set_id_delta[j]); 
+                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].pic_parameter_set_id_delta[j] = bs_read_ue(b, 0); printf("sei_svc->layers[i].pic_parameter_set_id_delta[j]: %d \n", sei_svc->layers[i].pic_parameter_set_id_delta[j]); 
             }
         }
         else
         {
-            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].parameter_sets_info_src_layer_id_delta = bs_read_ue(b); printf("sei_svc->layers[i].parameter_sets_info_src_layer_id_delta: %d \n", sei_svc->layers[i].parameter_sets_info_src_layer_id_delta); 
+            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].parameter_sets_info_src_layer_id_delta = bs_read_ue(b, 0); printf("sei_svc->layers[i].parameter_sets_info_src_layer_id_delta: %d \n", sei_svc->layers[i].parameter_sets_info_src_layer_id_delta); 
         }
         if( sei_svc->layers[i].bitstream_restriction_info_present_flag )
         {
             printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].motion_vectors_over_pic_boundaries_flag = bs_read_u1(b); printf("sei_svc->layers[i].motion_vectors_over_pic_boundaries_flag: %d \n", sei_svc->layers[i].motion_vectors_over_pic_boundaries_flag); 
-            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].max_bytes_per_pic_denom = bs_read_ue(b); printf("sei_svc->layers[i].max_bytes_per_pic_denom: %d \n", sei_svc->layers[i].max_bytes_per_pic_denom); 
-            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].max_bits_per_mb_denom = bs_read_ue(b); printf("sei_svc->layers[i].max_bits_per_mb_denom: %d \n", sei_svc->layers[i].max_bits_per_mb_denom); 
-            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].log2_max_mv_length_horizontal = bs_read_ue(b); printf("sei_svc->layers[i].log2_max_mv_length_horizontal: %d \n", sei_svc->layers[i].log2_max_mv_length_horizontal); 
-            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].log2_max_mv_length_vertical = bs_read_ue(b); printf("sei_svc->layers[i].log2_max_mv_length_vertical: %d \n", sei_svc->layers[i].log2_max_mv_length_vertical); 
-            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].max_num_reorder_frames = bs_read_ue(b); printf("sei_svc->layers[i].max_num_reorder_frames: %d \n", sei_svc->layers[i].max_num_reorder_frames); 
-            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].max_dec_frame_buffering = bs_read_ue(b); printf("sei_svc->layers[i].max_dec_frame_buffering: %d \n", sei_svc->layers[i].max_dec_frame_buffering); 
+            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].max_bytes_per_pic_denom = bs_read_ue(b, 16); printf("sei_svc->layers[i].max_bytes_per_pic_denom: %d \n", sei_svc->layers[i].max_bytes_per_pic_denom); 
+            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].max_bits_per_mb_denom = bs_read_ue(b, 16); printf("sei_svc->layers[i].max_bits_per_mb_denom: %d \n", sei_svc->layers[i].max_bits_per_mb_denom); 
+            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].log2_max_mv_length_horizontal = bs_read_ue(b, 16); printf("sei_svc->layers[i].log2_max_mv_length_horizontal: %d \n", sei_svc->layers[i].log2_max_mv_length_horizontal); 
+            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].log2_max_mv_length_vertical = bs_read_ue(b, 16); printf("sei_svc->layers[i].log2_max_mv_length_vertical: %d \n", sei_svc->layers[i].log2_max_mv_length_vertical); 
+            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].max_num_reorder_frames = bs_read_ue(b, 0); printf("sei_svc->layers[i].max_num_reorder_frames: %d \n", sei_svc->layers[i].max_num_reorder_frames); 
+            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].max_dec_frame_buffering = bs_read_ue(b, 16); printf("sei_svc->layers[i].max_dec_frame_buffering: %d \n", sei_svc->layers[i].max_dec_frame_buffering); 
         }
         if( sei_svc->layers[i].layer_conversion_flag )
         {
-            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].conversion_type_idc = bs_read_ue(b); printf("sei_svc->layers[i].conversion_type_idc: %d \n", sei_svc->layers[i].conversion_type_idc); 
+            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].conversion_type_idc = bs_read_ue(b, 3); printf("sei_svc->layers[i].conversion_type_idc: %d \n", sei_svc->layers[i].conversion_type_idc); 
             for( int j = 0; j < 2; j++ )
             {
                 printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->layers[i].rewriting_info_flag[j] = bs_read_u(b, 1); printf("sei_svc->layers[i].rewriting_info_flag[j]: %d \n", sei_svc->layers[i].rewriting_info_flag[j]); 
@@ -644,14 +644,14 @@ void read_debug_sei_scalability_info( h264_stream_t* h, bs_t* b )
 
     if( sei_svc->priority_layer_info_present_flag )
     {
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->pr_num_dIds_minus1 = bs_read_ue(b); printf("sei_svc->pr_num_dIds_minus1: %d \n", sei_svc->pr_num_dIds_minus1); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->pr_num_dIds_minus1 = bs_read_ue(b, 7); printf("sei_svc->pr_num_dIds_minus1: %d \n", sei_svc->pr_num_dIds_minus1); 
         
         for( int i = 0; i <= sei_svc->pr_num_dIds_minus1; i++ ) {
             printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->pr[i].pr_dependency_id = bs_read_u(b, 3); printf("sei_svc->pr[i].pr_dependency_id: %d \n", sei_svc->pr[i].pr_dependency_id); 
-            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->pr[i].pr_num_minus1 = bs_read_ue(b); printf("sei_svc->pr[i].pr_num_minus1: %d \n", sei_svc->pr[i].pr_num_minus1); 
+            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->pr[i].pr_num_minus1 = bs_read_ue(b, 7); printf("sei_svc->pr[i].pr_num_minus1: %d \n", sei_svc->pr[i].pr_num_minus1); 
             for( int j = 0; j <= sei_svc->pr[i].pr_num_minus1; j++ )
             {
-                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->pr[i].pr_info[j].pr_id = bs_read_ue(b); printf("sei_svc->pr[i].pr_info[j].pr_id: %d \n", sei_svc->pr[i].pr_info[j].pr_id); 
+                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->pr[i].pr_info[j].pr_id = bs_read_ue(b, 0); printf("sei_svc->pr[i].pr_info[j].pr_id: %d \n", sei_svc->pr[i].pr_info[j].pr_id); 
                 printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->pr[i].pr_info[j].pr_profile_level_idc = bs_read_u(b, 24); printf("sei_svc->pr[i].pr_info[j].pr_profile_level_idc: %d \n", sei_svc->pr[i].pr_info[j].pr_profile_level_idc); 
                 printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->pr[i].pr_info[j].pr_avg_bitrate = bs_read_u(b, 16); printf("sei_svc->pr[i].pr_info[j].pr_avg_bitrate: %d \n", sei_svc->pr[i].pr_info[j].pr_avg_bitrate); 
                 printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sei_svc->pr[i].pr_info[j].pr_max_bitrate = bs_read_u(b, 16); printf("sei_svc->pr[i].pr_info[j].pr_max_bitrate: %d \n", sei_svc->pr[i].pr_info[j].pr_max_bitrate); 
@@ -685,9 +685,7 @@ void read_debug_sei_payload( h264_stream_t* h, bs_t* b )
             
             for ( i = 0; i < s->payloadSize; i++ )
             {
-                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left);
-                s->data[i] = bs_read_u8(b);
-                printf("s->data[i]: %d \n", s->data[i]); 
+                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); s->data[i] = bs_read_u8(b); printf("s->data[i]: %d \n", s->data[i]); 
             }
     }
     

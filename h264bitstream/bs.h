@@ -62,7 +62,7 @@ static uint32_t bs_read_u1(bs_t* b);
 static uint32_t bs_read_u(bs_t* b, int n);
 static uint32_t bs_read_f(bs_t* b, int n);
 static uint32_t bs_read_u8(bs_t* b);
-static uint32_t bs_read_ue(bs_t* b);
+static uint32_t bs_read_ue(bs_t* b, uint32_t max_val);
 static int32_t  bs_read_se(bs_t* b);
 
 static void bs_write_u1(bs_t* b, uint32_t v);
@@ -190,23 +190,32 @@ static inline uint32_t bs_read_u8(bs_t* b)
     return bs_read_u(b, 8);
 }
 
-static inline uint32_t bs_read_ue(bs_t* b)
+static inline uint32_t bs_read_ue(bs_t* b, uint32_t max_val)
 {
-    int32_t r = 0;
     int i = 0;
 
     while( (bs_read_u1(b) == 0) && (i < 32) && (!bs_eof(b)) )
     {
         i++;
     }
-    r = bs_read_u(b, i);
-    r += (1 << i) - 1;
-    return r;
+
+    if (i >= 32)
+    {
+        return (max_val > 0) ? max_val : UINT32_MAX;
+    }
+
+    uint64_t r = bs_read_u(b, i);
+    r += (1ULL << i) - 1;
+    if (max_val > 0 && r > max_val)
+    {
+        r = max_val;
+    }
+    return (uint32_t)r;
 }
 
 static inline int32_t bs_read_se(bs_t* b) 
 {
-    int32_t r = bs_read_ue(b);
+    int32_t r = bs_read_ue(b, 0);
     if (r & 0x01)
     {
         r = (r+1)/2;
