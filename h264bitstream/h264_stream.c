@@ -374,7 +374,7 @@ void read_seq_parameter_set_rbsp(sps_t* sps, bs_t* b)
     sps->constraint_set5_flag = bs_read_u1(b);
     /* reserved_zero_2bits */ bs_skip_u(b, 2);
     sps->level_idc = bs_read_u8(b);
-    sps->seq_parameter_set_id = bs_read_ue(b);
+    sps->seq_parameter_set_id = bs_read_ue(b, 31);
 
     if( sps->profile_idc == 100 || sps->profile_idc == 110 ||
         sps->profile_idc == 122 || sps->profile_idc == 244 ||
@@ -384,13 +384,13 @@ void read_seq_parameter_set_rbsp(sps_t* sps, bs_t* b)
         sps->profile_idc == 139 || sps->profile_idc == 134
        )
     {
-        sps->chroma_format_idc = bs_read_ue(b);
+        sps->chroma_format_idc = bs_read_ue(b, 3);
         if( sps->chroma_format_idc == 3 )
         {
             sps->residual_colour_transform_flag = bs_read_u1(b);
         }
-        sps->bit_depth_luma_minus8 = bs_read_ue(b);
-        sps->bit_depth_chroma_minus8 = bs_read_ue(b);
+        sps->bit_depth_luma_minus8 = bs_read_ue(b, 6);
+        sps->bit_depth_chroma_minus8 = bs_read_ue(b, 6);
         sps->qpprime_y_zero_transform_bypass_flag = bs_read_u1(b);
         sps->seq_scaling_matrix_present_flag = bs_read_u1(b);
         if( sps->seq_scaling_matrix_present_flag )
@@ -414,27 +414,27 @@ void read_seq_parameter_set_rbsp(sps_t* sps, bs_t* b)
             }
         }
     }
-    sps->log2_max_frame_num_minus4 = bs_read_ue(b);
-    sps->pic_order_cnt_type = bs_read_ue(b);
+    sps->log2_max_frame_num_minus4 = bs_read_ue(b, 12);
+    sps->pic_order_cnt_type = bs_read_ue(b, 2);
     if( sps->pic_order_cnt_type == 0 )
     {
-        sps->log2_max_pic_order_cnt_lsb_minus4 = bs_read_ue(b);
+        sps->log2_max_pic_order_cnt_lsb_minus4 = bs_read_ue(b, 12);
     }
     else if( sps->pic_order_cnt_type == 1 )
     {
         sps->delta_pic_order_always_zero_flag = bs_read_u1(b);
         sps->offset_for_non_ref_pic = bs_read_se(b);
         sps->offset_for_top_to_bottom_field = bs_read_se(b);
-        sps->num_ref_frames_in_pic_order_cnt_cycle = bs_read_ue(b);
+        sps->num_ref_frames_in_pic_order_cnt_cycle = bs_read_ue(b, 255);
         for( i = 0; i < sps->num_ref_frames_in_pic_order_cnt_cycle; i++ )
         {
             sps->offset_for_ref_frame[ i ] = bs_read_se(b);
         }
     }
-    sps->num_ref_frames = bs_read_ue(b);
+    sps->num_ref_frames = bs_read_ue(b, 16);
     sps->gaps_in_frame_num_value_allowed_flag = bs_read_u1(b);
-    sps->pic_width_in_mbs_minus1 = bs_read_ue(b);
-    sps->pic_height_in_map_units_minus1 = bs_read_ue(b);
+    sps->pic_width_in_mbs_minus1 = bs_read_ue(b, 0);
+    sps->pic_height_in_map_units_minus1 = bs_read_ue(b, 0);
     sps->frame_mbs_only_flag = bs_read_u1(b);
     if( !sps->frame_mbs_only_flag )
     {
@@ -444,10 +444,10 @@ void read_seq_parameter_set_rbsp(sps_t* sps, bs_t* b)
     sps->frame_cropping_flag = bs_read_u1(b);
     if( sps->frame_cropping_flag )
     {
-        sps->frame_crop_left_offset = bs_read_ue(b);
-        sps->frame_crop_right_offset = bs_read_ue(b);
-        sps->frame_crop_top_offset = bs_read_ue(b);
-        sps->frame_crop_bottom_offset = bs_read_ue(b);
+        sps->frame_crop_left_offset = bs_read_ue(b, 0);
+        sps->frame_crop_right_offset = bs_read_ue(b, 0);
+        sps->frame_crop_top_offset = bs_read_ue(b, 0);
+        sps->frame_crop_bottom_offset = bs_read_ue(b, 0);
     }
     sps->vui_parameters_present_flag = bs_read_u1(b);
     if( sps->vui_parameters_present_flag )
@@ -560,7 +560,7 @@ void read_seq_parameter_set_svc_extension(sps_subset_t* sps_subset, bs_t* b)
 //Appendix G.14.1 SVC VUI parameters extension syntax
 void read_svc_vui_parameters_extension(sps_svc_ext_t* sps_svc_ext, bs_t* b)
 {
-    sps_svc_ext->vui.vui_ext_num_entries_minus1 = bs_read_ue(b);
+    sps_svc_ext->vui.vui_ext_num_entries_minus1 = bs_read_ue(b, MAX_J - 1);
     for( int i = 0; i <= sps_svc_ext->vui.vui_ext_num_entries_minus1; i++ )
     {
         sps_svc_ext->vui.vui_ext_dependency_id[i] = bs_read_u(b, 3);
@@ -628,8 +628,8 @@ void read_vui_parameters(sps_t* sps, bs_t* b)
     sps->vui.chroma_loc_info_present_flag = bs_read_u1(b);
     if( sps->vui.chroma_loc_info_present_flag )
     {
-        sps->vui.chroma_sample_loc_type_top_field = bs_read_ue(b);
-        sps->vui.chroma_sample_loc_type_bottom_field = bs_read_ue(b);
+        sps->vui.chroma_sample_loc_type_top_field = bs_read_ue(b, 5);
+        sps->vui.chroma_sample_loc_type_bottom_field = bs_read_ue(b, 5);
     }
     sps->vui.timing_info_present_flag = bs_read_u1(b);
     if( sps->vui.timing_info_present_flag )
@@ -657,12 +657,12 @@ void read_vui_parameters(sps_t* sps, bs_t* b)
     if( sps->vui.bitstream_restriction_flag )
     {
         sps->vui.motion_vectors_over_pic_boundaries_flag = bs_read_u1(b);
-        sps->vui.max_bytes_per_pic_denom = bs_read_ue(b);
-        sps->vui.max_bits_per_mb_denom = bs_read_ue(b);
-        sps->vui.log2_max_mv_length_horizontal = bs_read_ue(b);
-        sps->vui.log2_max_mv_length_vertical = bs_read_ue(b);
-        sps->vui.num_reorder_frames = bs_read_ue(b);
-        sps->vui.max_dec_frame_buffering = bs_read_ue(b);
+        sps->vui.max_bytes_per_pic_denom = bs_read_ue(b, 16);
+        sps->vui.max_bits_per_mb_denom = bs_read_ue(b, 16);
+        sps->vui.log2_max_mv_length_horizontal = bs_read_ue(b, 16);
+        sps->vui.log2_max_mv_length_vertical = bs_read_ue(b, 16);
+        sps->vui.num_reorder_frames = bs_read_ue(b, 16);
+        sps->vui.max_dec_frame_buffering = bs_read_ue(b, 16);
     }
 }
 
@@ -670,13 +670,13 @@ void read_vui_parameters(sps_t* sps, bs_t* b)
 //Appendix E.1.2 HRD parameters syntax
 void read_hrd_parameters(hrd_t* hrd, bs_t* b)
 {
-    hrd->cpb_cnt_minus1 = bs_read_ue(b);
+    hrd->cpb_cnt_minus1 = bs_read_ue(b, 31);
     hrd->bit_rate_scale = bs_read_u(b, 4);
     hrd->cpb_size_scale = bs_read_u(b, 4);
     for( int SchedSelIdx = 0; SchedSelIdx <= hrd->cpb_cnt_minus1; SchedSelIdx++ )
     {
-        hrd->bit_rate_value_minus1[ SchedSelIdx ] = bs_read_ue(b);
-        hrd->cpb_size_value_minus1[ SchedSelIdx ] = bs_read_ue(b);
+        hrd->bit_rate_value_minus1[ SchedSelIdx ] = bs_read_ue(b, 0);
+        hrd->cpb_size_value_minus1[ SchedSelIdx ] = bs_read_ue(b, 0);
         hrd->cbr_flag[ SchedSelIdx ] = bs_read_u1(b);
     }
     hrd->initial_cpb_removal_delay_length_minus1 = bs_read_u(b, 5);
@@ -690,10 +690,10 @@ void read_hrd_parameters(hrd_t* hrd, bs_t* b)
 UNIMPLEMENTED
 //7.3.2.1.2 Sequence parameter set extension RBSP syntax
 int read_seq_parameter_set_extension_rbsp(bs_t* b, sps_ext_t* sps_ext) {
-    seq_parameter_set_id = bs_read_ue(b);
-    aux_format_idc = bs_read_ue(b);
+    seq_parameter_set_id = bs_read_ue(b, 31);
+    aux_format_idc = bs_read_ue(b, 3);
     if( aux_format_idc != 0 ) {
-        bit_depth_aux_minus8 = bs_read_ue(b);
+        bit_depth_aux_minus8 = bs_read_ue(b, 4);
         alpha_incr_flag = bs_read_u1(b);
         alpha_opaque_value = bs_read_u(v);
         alpha_transparent_value = bs_read_u(v);
@@ -712,28 +712,28 @@ void read_pic_parameter_set_rbsp(h264_stream_t* h, bs_t* b)
         memset(pps, 0, sizeof(pps_t));
     }
 
-    pps->pic_parameter_set_id = bs_read_ue(b);
-    pps->seq_parameter_set_id = bs_read_ue(b);
+    pps->pic_parameter_set_id = bs_read_ue(b, 255);
+    pps->seq_parameter_set_id = bs_read_ue(b, 31);
     pps->entropy_coding_mode_flag = bs_read_u1(b);
     pps->pic_order_present_flag = bs_read_u1(b);
-    pps->num_slice_groups_minus1 = bs_read_ue(b);
+    pps->num_slice_groups_minus1 = bs_read_ue(b, 7);
 
     if( pps->num_slice_groups_minus1 > 0 )
     {
-        pps->slice_group_map_type = bs_read_ue(b);
+        pps->slice_group_map_type = bs_read_ue(b, 6);
         if( pps->slice_group_map_type == 0 )
         {
             for( int i_group = 0; i_group <= pps->num_slice_groups_minus1; i_group++ )
             {
-                pps->run_length_minus1[ i_group ] = bs_read_ue(b);
+                pps->run_length_minus1[ i_group ] = bs_read_ue(b, 0);
             }
         }
         else if( pps->slice_group_map_type == 2 )
         {
             for( int i_group = 0; i_group < pps->num_slice_groups_minus1; i_group++ )
             {
-                pps->top_left[ i_group ] = bs_read_ue(b);
-                pps->bottom_right[ i_group ] = bs_read_ue(b);
+                pps->top_left[ i_group ] = bs_read_ue(b, 0);
+                pps->bottom_right[ i_group ] = bs_read_ue(b, 0);
             }
         }
         else if( pps->slice_group_map_type == 3 ||
@@ -741,11 +741,11 @@ void read_pic_parameter_set_rbsp(h264_stream_t* h, bs_t* b)
                  pps->slice_group_map_type == 5 )
         {
             pps->slice_group_change_direction_flag = bs_read_u1(b);
-            pps->slice_group_change_rate_minus1 = bs_read_ue(b);
+            pps->slice_group_change_rate_minus1 = bs_read_ue(b, 0);
         }
         else if( pps->slice_group_map_type == 6 )
         {
-            pps->pic_size_in_map_units_minus1 = bs_read_ue(b);
+            pps->pic_size_in_map_units_minus1 = bs_read_ue(b, 0);
             for( int i = 0; i <= pps->pic_size_in_map_units_minus1; i++ )
             {
                 int v = intlog2( pps->num_slice_groups_minus1 + 1 );
@@ -753,8 +753,8 @@ void read_pic_parameter_set_rbsp(h264_stream_t* h, bs_t* b)
             }
         }
     }
-    pps->num_ref_idx_l0_active_minus1 = bs_read_ue(b);
-    pps->num_ref_idx_l1_active_minus1 = bs_read_ue(b);
+    pps->num_ref_idx_l0_active_minus1 = bs_read_ue(b, 31);
+    pps->num_ref_idx_l1_active_minus1 = bs_read_ue(b, 31);
     pps->weighted_pred_flag = bs_read_u1(b);
     pps->weighted_bipred_idc = bs_read_u(b, 2);
     pps->pic_init_qp_minus26 = bs_read_se(b);
@@ -910,25 +910,25 @@ void read_slice_layer_rbsp(h264_stream_t* h,  bs_t* b)
 //7.3.2.9.1 Slice data partition A RBSP syntax
 slice_data_partition_a_layer_rbsp( ) {
     read_slice_header( );             // only category 2
-    slice_id = bs_read_ue(b)
+    slice_id = bs_read_ue(b, 0)
     read_slice_data( );               // only category 2
     read_rbsp_slice_trailing_bits( ); // only category 2
 }
 
 //7.3.2.9.2 Slice data partition B RBSP syntax
 slice_data_partition_b_layer_rbsp( ) {
-    slice_id = bs_read_ue(b);    // only category 3
+    slice_id = bs_read_ue(b, 0);    // only category 3
     if( redundant_pic_cnt_present_flag )
-        redundant_pic_cnt = bs_read_ue(b);
+        redundant_pic_cnt = bs_read_ue(b, 127);
     read_slice_data( );               // only category 3
     read_rbsp_slice_trailing_bits( ); // only category 3
 }
 
 //7.3.2.9.3 Slice data partition C RBSP syntax
 slice_data_partition_c_layer_rbsp( ) {
-    slice_id = bs_read_ue(b);    // only category 4
+    slice_id = bs_read_ue(b, 0);    // only category 4
     if( redundant_pic_cnt_present_flag )
-        redundant_pic_cnt = bs_read_ue(b);
+        redundant_pic_cnt = bs_read_ue(b, 127);
     read_slice_data( );               // only category 4
     rbsp_slice_trailing_bits( ); // only category 4
 }
@@ -969,9 +969,9 @@ void read_slice_header(h264_stream_t* h, bs_t* b)
 
     nal_t* nal = h->nal;
 
-    sh->first_mb_in_slice = bs_read_ue(b);
-    sh->slice_type = bs_read_ue(b);
-    sh->pic_parameter_set_id = bs_read_ue(b);
+    sh->first_mb_in_slice = bs_read_ue(b, 0);
+    sh->slice_type = bs_read_ue(b, 9);
+    sh->pic_parameter_set_id = bs_read_ue(b, 255);
 
     // TODO check existence, otherwise fail
     pps_t* pps = h->pps;
@@ -995,7 +995,7 @@ void read_slice_header(h264_stream_t* h, bs_t* b)
     }
     if( nal->nal_unit_type == 5 )
     {
-        sh->idr_pic_id = bs_read_ue(b);
+        sh->idr_pic_id = bs_read_ue(b, 65535);
     }
     if( sps->pic_order_cnt_type == 0 )
     {
@@ -1015,7 +1015,7 @@ void read_slice_header(h264_stream_t* h, bs_t* b)
     }
     if( pps->redundant_pic_cnt_present_flag )
     {
-        sh->redundant_pic_cnt = bs_read_ue(b);
+        sh->redundant_pic_cnt = bs_read_ue(b, 127);
     }
     if( is_slice_type( sh->slice_type, SH_SLICE_TYPE_B ) )
     {
@@ -1026,10 +1026,10 @@ void read_slice_header(h264_stream_t* h, bs_t* b)
         sh->num_ref_idx_active_override_flag = bs_read_u1(b);
         if( sh->num_ref_idx_active_override_flag )
         {
-            sh->num_ref_idx_l0_active_minus1 = bs_read_ue(b); // FIXME does this modify the pps?
+            sh->num_ref_idx_l0_active_minus1 = bs_read_ue(b, 31); // FIXME does this modify the pps?
             if( is_slice_type( sh->slice_type, SH_SLICE_TYPE_B ) )
             {
-                sh->num_ref_idx_l1_active_minus1 = bs_read_ue(b);
+                sh->num_ref_idx_l1_active_minus1 = bs_read_ue(b, 31);
             }
         }
     }
@@ -1045,7 +1045,7 @@ void read_slice_header(h264_stream_t* h, bs_t* b)
     }
     if( pps->entropy_coding_mode_flag && ! is_slice_type( sh->slice_type, SH_SLICE_TYPE_I ) && ! is_slice_type( sh->slice_type, SH_SLICE_TYPE_SI ) )
     {
-        sh->cabac_init_idc = bs_read_ue(b);
+        sh->cabac_init_idc = bs_read_ue(b, 2);
     }
     sh->slice_qp_delta = bs_read_se(b);
     if( is_slice_type( sh->slice_type, SH_SLICE_TYPE_SP ) || is_slice_type( sh->slice_type, SH_SLICE_TYPE_SI ) )
@@ -1058,7 +1058,7 @@ void read_slice_header(h264_stream_t* h, bs_t* b)
     }
     if( pps->deblocking_filter_control_present_flag )
     {
-        sh->disable_deblocking_filter_idc = bs_read_ue(b);
+        sh->disable_deblocking_filter_idc = bs_read_ue(b, 2);
         if( sh->disable_deblocking_filter_idc != 1 )
         {
             sh->slice_alpha_c0_offset_div2 = bs_read_se(b);
@@ -1088,17 +1088,17 @@ void read_ref_pic_list_reordering(h264_stream_t* h, bs_t* b)
             do
             {
                 n++;
-                sh->rplr.reorder_l0.reordering_of_pic_nums_idc[ n ] = bs_read_ue(b);
+                sh->rplr.reorder_l0.reordering_of_pic_nums_idc[ n ] = bs_read_ue(b, 5);
                 if( sh->rplr.reorder_l0.reordering_of_pic_nums_idc[ n ] == 0 ||
                     sh->rplr.reorder_l0.reordering_of_pic_nums_idc[ n ] == 1 )
                 {
-                    sh->rplr.reorder_l0.abs_diff_pic_num_minus1[ n ] = bs_read_ue(b);
+                    sh->rplr.reorder_l0.abs_diff_pic_num_minus1[ n ] = bs_read_ue(b, 0);
                 }
                 else if( sh->rplr.reorder_l0.reordering_of_pic_nums_idc[ n ] == 2 )
                 {
-                    sh->rplr.reorder_l0.long_term_pic_num[ n ] = bs_read_ue(b);
+                    sh->rplr.reorder_l0.long_term_pic_num[ n ] = bs_read_ue(b, 0);
                 }
-            } while( sh->rplr.reorder_l0.reordering_of_pic_nums_idc[ n ] != 3 && ! bs_eof(b) );
+            } while( n < 63 && sh->rplr.reorder_l0.reordering_of_pic_nums_idc[ n ] != 3 && ! bs_eof(b) );
         }
     }
     if( is_slice_type( sh->slice_type, SH_SLICE_TYPE_B ) )
@@ -1110,15 +1110,15 @@ void read_ref_pic_list_reordering(h264_stream_t* h, bs_t* b)
             do
             {
                 n++;
-                sh->rplr.reorder_l1.reordering_of_pic_nums_idc[ n ] = bs_read_ue(b);
+                sh->rplr.reorder_l1.reordering_of_pic_nums_idc[ n ] = bs_read_ue(b, 5);
                 if( sh->rplr.reorder_l1.reordering_of_pic_nums_idc[ n ] == 0 ||
                     sh->rplr.reorder_l1.reordering_of_pic_nums_idc[ n ] == 1 )
                 {
-                    sh->rplr.reorder_l1.abs_diff_pic_num_minus1[ n ] = bs_read_ue(b);
+                    sh->rplr.reorder_l1.abs_diff_pic_num_minus1[ n ] = bs_read_ue(b, 0);
                 }
                 else if( sh->rplr.reorder_l1.reordering_of_pic_nums_idc[ n ] == 2 )
                 {
-                    sh->rplr.reorder_l1.long_term_pic_num[ n ] = bs_read_ue(b);
+                    sh->rplr.reorder_l1.long_term_pic_num[ n ] = bs_read_ue(b, 0);
                 }
             } while( sh->rplr.reorder_l1.reordering_of_pic_nums_idc[ n ] != 3 && ! bs_eof(b) );
         }
@@ -1134,10 +1134,10 @@ void read_pred_weight_table(h264_stream_t* h, bs_t* b)
 
     int i, j;
 
-    sh->pwt.luma_log2_weight_denom = bs_read_ue(b);
+    sh->pwt.luma_log2_weight_denom = bs_read_ue(b, 7);
     if( sps->chroma_format_idc != 0 )
     {
-        sh->pwt.chroma_log2_weight_denom = bs_read_ue(b);
+        sh->pwt.chroma_log2_weight_denom = bs_read_ue(b, 7);
     }
     for( i = 0; i <= pps->num_ref_idx_l0_active_minus1; i++ )
     {
@@ -1206,26 +1206,26 @@ void read_dec_ref_pic_marking(h264_stream_t* h, bs_t* b)
             do
             {
                 n++;
-                sh->drpm.memory_management_control_operation[ n ] = bs_read_ue(b);
+                sh->drpm.memory_management_control_operation[ n ] = bs_read_ue(b, 6);
                 if( sh->drpm.memory_management_control_operation[ n ] == 1 ||
                     sh->drpm.memory_management_control_operation[ n ] == 3 )
                 {
-                    sh->drpm.difference_of_pic_nums_minus1[ n ] = bs_read_ue(b);
+                    sh->drpm.difference_of_pic_nums_minus1[ n ] = bs_read_ue(b, 0);
                 }
                 if(sh->drpm.memory_management_control_operation[ n ] == 2 )
                 {
-                    sh->drpm.long_term_pic_num[ n ] = bs_read_ue(b);
+                    sh->drpm.long_term_pic_num[ n ] = bs_read_ue(b, 0);
                 }
                 if( sh->drpm.memory_management_control_operation[ n ] == 3 ||
                     sh->drpm.memory_management_control_operation[ n ] == 6 )
                 {
-                    sh->drpm.long_term_frame_idx[ n ] = bs_read_ue(b);
+                    sh->drpm.long_term_frame_idx[ n ] = bs_read_ue(b, 0);
                 }
                 if( sh->drpm.memory_management_control_operation[ n ] == 4 )
                 {
-                    sh->drpm.max_long_term_frame_idx_plus1[ n ] = bs_read_ue(b);
+                    sh->drpm.max_long_term_frame_idx_plus1[ n ] = bs_read_ue(b, 16);
                 }
-            } while( sh->drpm.memory_management_control_operation[ n ] != 0 && ! bs_eof(b) );
+            } while( n < 63 && sh->drpm.memory_management_control_operation[ n ] != 0 && ! bs_eof(b) );
         }
     }
 }
@@ -1243,9 +1243,9 @@ void read_slice_header_in_scalable_extension(h264_stream_t* h, bs_t* b)
     
     nal_t* nal = h->nal;
     
-    sh->first_mb_in_slice = bs_read_ue(b);
-    sh->slice_type = bs_read_ue(b);
-    sh->pic_parameter_set_id = bs_read_ue(b);
+    sh->first_mb_in_slice = bs_read_ue(b, 0);
+    sh->slice_type = bs_read_ue(b, 9);
+    sh->pic_parameter_set_id = bs_read_ue(b, 255);
     
     // TODO check existence, otherwise fail
     pps_t* pps = h->pps;
@@ -1271,7 +1271,7 @@ void read_slice_header_in_scalable_extension(h264_stream_t* h, bs_t* b)
     }
     if( nal->nal_unit_type == 5 )
     {
-        sh->idr_pic_id = bs_read_ue(b);
+        sh->idr_pic_id = bs_read_ue(b, 65535);
     }
     if( sps_subset->sps->pic_order_cnt_type == 0 )
     {
@@ -1291,7 +1291,7 @@ void read_slice_header_in_scalable_extension(h264_stream_t* h, bs_t* b)
     }
     if( pps->redundant_pic_cnt_present_flag )
     {
-        sh->redundant_pic_cnt = bs_read_ue(b);
+        sh->redundant_pic_cnt = bs_read_ue(b, 127);
     }
     if( nal->nal_svc_ext->quality_id == 0)
     {
@@ -1305,10 +1305,10 @@ void read_slice_header_in_scalable_extension(h264_stream_t* h, bs_t* b)
             sh->num_ref_idx_active_override_flag = bs_read_u1(b);
             if( sh->num_ref_idx_active_override_flag )
             {
-                sh->num_ref_idx_l0_active_minus1 = bs_read_ue(b); // FIXME does this modify the pps?
+                sh->num_ref_idx_l0_active_minus1 = bs_read_ue(b, 31); // FIXME does this modify the pps?
                 if( is_slice_type( sh->slice_type, SH_SLICE_TYPE_EB ) )
                 {
-                    sh->num_ref_idx_l1_active_minus1 = bs_read_ue(b);
+                    sh->num_ref_idx_l1_active_minus1 = bs_read_ue(b, 31);
                 }
             }
         }
@@ -1345,12 +1345,12 @@ void read_slice_header_in_scalable_extension(h264_stream_t* h, bs_t* b)
     
     if( pps->entropy_coding_mode_flag && ! is_slice_type( sh->slice_type, SH_SLICE_TYPE_EI ) )
     {
-        sh->cabac_init_idc = bs_read_ue(b);
+        sh->cabac_init_idc = bs_read_ue(b, 2);
     }
     sh->slice_qp_delta = bs_read_se(b);
     if( pps->deblocking_filter_control_present_flag )
     {
-        sh->disable_deblocking_filter_idc = bs_read_ue(b);
+        sh->disable_deblocking_filter_idc = bs_read_ue(b, 2);
         if( sh->disable_deblocking_filter_idc != 1 )
         {
             sh->slice_alpha_c0_offset_div2 = bs_read_se(b);
@@ -1367,10 +1367,10 @@ void read_slice_header_in_scalable_extension(h264_stream_t* h, bs_t* b)
     //svc specific
     if( !nal->nal_svc_ext->no_inter_layer_pred_flag && nal->nal_svc_ext->quality_id == 0 )
     {
-        sh_svc_ext->ref_layer_dq_id = bs_read_ue(b);
+        sh_svc_ext->ref_layer_dq_id = bs_read_ue(b, 0);
         if( sps_subset->sps_svc_ext->inter_layer_deblocking_filter_control_present_flag )
         {
-            sh_svc_ext->disable_inter_layer_deblocking_filter_idc = bs_read_ue(b);
+            sh_svc_ext->disable_inter_layer_deblocking_filter_idc = bs_read_ue(b, 2);
             if( sh_svc_ext->disable_inter_layer_deblocking_filter_idc != 1 )
             {
                 sh_svc_ext->inter_layer_slice_alpha_c0_offset_div2 = bs_read_se(b);
@@ -1399,7 +1399,7 @@ void read_slice_header_in_scalable_extension(h264_stream_t* h, bs_t* b)
         sh_svc_ext->slice_skip_flag = bs_read_u1(b);
         if( sh_svc_ext->slice_skip_flag )
         {
-            sh_svc_ext->num_mbs_in_slice_minus1 = bs_read_ue(b);
+            sh_svc_ext->num_mbs_in_slice_minus1 = bs_read_ue(b, 0);
         }
         else
         {
@@ -1442,17 +1442,17 @@ void read_dec_ref_base_pic_marking(nal_t* nal, bs_t* b)
     if( nal->prefix_nal_svc->adaptive_ref_base_pic_marking_mode_flag )
     {
         do {
-            nal->prefix_nal_svc->memory_management_base_control_operation = bs_read_ue(b);
+            nal->prefix_nal_svc->memory_management_base_control_operation = bs_read_ue(b, 6);
             
             if( nal->prefix_nal_svc->memory_management_base_control_operation == 1 )
             {
-                nal->prefix_nal_svc->difference_of_base_pic_nums_minus1 = bs_read_ue(b);
+                nal->prefix_nal_svc->difference_of_base_pic_nums_minus1 = bs_read_ue(b, 0);
             }
             if( nal->prefix_nal_svc->memory_management_base_control_operation == 2 )
             {
-                nal->prefix_nal_svc->long_term_base_pic_num = bs_read_ue(b);
+                nal->prefix_nal_svc->long_term_base_pic_num = bs_read_ue(b, 0);
             }
-        } while( nal->prefix_nal_svc->memory_management_base_control_operation != 0 );
+        } while( nal->prefix_nal_svc->memory_management_base_control_operation != 0 && ! bs_eof(b) );
     }
 }
 
@@ -2427,7 +2427,7 @@ void write_ref_pic_list_reordering(h264_stream_t* h, bs_t* b)
                 {
                     bs_write_ue(b, sh->rplr.reorder_l0.long_term_pic_num[ n ]);
                 }
-            } while( sh->rplr.reorder_l0.reordering_of_pic_nums_idc[ n ] != 3 && ! bs_eof(b) );
+            } while( n < 63 && sh->rplr.reorder_l0.reordering_of_pic_nums_idc[ n ] != 3 && ! bs_eof(b) );
         }
     }
     if( is_slice_type( sh->slice_type, SH_SLICE_TYPE_B ) )
@@ -2449,7 +2449,7 @@ void write_ref_pic_list_reordering(h264_stream_t* h, bs_t* b)
                 {
                     bs_write_ue(b, sh->rplr.reorder_l1.long_term_pic_num[ n ]);
                 }
-            } while( sh->rplr.reorder_l1.reordering_of_pic_nums_idc[ n ] != 3 && ! bs_eof(b) );
+            } while( n < 63 && sh->rplr.reorder_l1.reordering_of_pic_nums_idc[ n ] != 3 && ! bs_eof(b) );
         }
     }
 }
@@ -2554,7 +2554,7 @@ void write_dec_ref_pic_marking(h264_stream_t* h, bs_t* b)
                 {
                     bs_write_ue(b, sh->drpm.max_long_term_frame_idx_plus1[ n ]);
                 }
-            } while( sh->drpm.memory_management_control_operation[ n ] != 0 && ! bs_eof(b) );
+            } while( n < 63 && sh->drpm.memory_management_control_operation[ n ] != 0 && ! bs_eof(b) );
         }
     }
 }
@@ -2781,7 +2781,7 @@ void write_dec_ref_base_pic_marking(nal_t* nal, bs_t* b)
             {
                 bs_write_ue(b, nal->prefix_nal_svc->long_term_base_pic_num);
             }
-        } while( nal->prefix_nal_svc->memory_management_base_control_operation != 0 );
+        } while( nal->prefix_nal_svc->memory_management_base_control_operation != 0 && ! bs_eof(b) );
     }
 }
 
@@ -3032,7 +3032,7 @@ void read_debug_seq_parameter_set_rbsp(sps_t* sps, bs_t* b)
     printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->constraint_set5_flag = bs_read_u1(b); printf("sps->constraint_set5_flag: %d \n", sps->constraint_set5_flag); 
     printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); int reserved_zero_2bits = bs_read_u(b, 2); printf("reserved_zero_2bits: %d \n", reserved_zero_2bits); 
     printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->level_idc = bs_read_u8(b); printf("sps->level_idc: %d \n", sps->level_idc); 
-    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->seq_parameter_set_id = bs_read_ue(b); printf("sps->seq_parameter_set_id: %d \n", sps->seq_parameter_set_id); 
+    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->seq_parameter_set_id = bs_read_ue(b, 31); printf("sps->seq_parameter_set_id: %d \n", sps->seq_parameter_set_id); 
 
     if( sps->profile_idc == 100 || sps->profile_idc == 110 ||
         sps->profile_idc == 122 || sps->profile_idc == 244 ||
@@ -3042,13 +3042,13 @@ void read_debug_seq_parameter_set_rbsp(sps_t* sps, bs_t* b)
         sps->profile_idc == 139 || sps->profile_idc == 134
        )
     {
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->chroma_format_idc = bs_read_ue(b); printf("sps->chroma_format_idc: %d \n", sps->chroma_format_idc); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->chroma_format_idc = bs_read_ue(b, 3); printf("sps->chroma_format_idc: %d \n", sps->chroma_format_idc); 
         if( sps->chroma_format_idc == 3 )
         {
             printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->residual_colour_transform_flag = bs_read_u1(b); printf("sps->residual_colour_transform_flag: %d \n", sps->residual_colour_transform_flag); 
         }
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->bit_depth_luma_minus8 = bs_read_ue(b); printf("sps->bit_depth_luma_minus8: %d \n", sps->bit_depth_luma_minus8); 
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->bit_depth_chroma_minus8 = bs_read_ue(b); printf("sps->bit_depth_chroma_minus8: %d \n", sps->bit_depth_chroma_minus8); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->bit_depth_luma_minus8 = bs_read_ue(b, 6); printf("sps->bit_depth_luma_minus8: %d \n", sps->bit_depth_luma_minus8); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->bit_depth_chroma_minus8 = bs_read_ue(b, 6); printf("sps->bit_depth_chroma_minus8: %d \n", sps->bit_depth_chroma_minus8); 
         printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->qpprime_y_zero_transform_bypass_flag = bs_read_u1(b); printf("sps->qpprime_y_zero_transform_bypass_flag: %d \n", sps->qpprime_y_zero_transform_bypass_flag); 
         printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->seq_scaling_matrix_present_flag = bs_read_u1(b); printf("sps->seq_scaling_matrix_present_flag: %d \n", sps->seq_scaling_matrix_present_flag); 
         if( sps->seq_scaling_matrix_present_flag )
@@ -3072,27 +3072,27 @@ void read_debug_seq_parameter_set_rbsp(sps_t* sps, bs_t* b)
             }
         }
     }
-    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->log2_max_frame_num_minus4 = bs_read_ue(b); printf("sps->log2_max_frame_num_minus4: %d \n", sps->log2_max_frame_num_minus4); 
-    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->pic_order_cnt_type = bs_read_ue(b); printf("sps->pic_order_cnt_type: %d \n", sps->pic_order_cnt_type); 
+    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->log2_max_frame_num_minus4 = bs_read_ue(b, 12); printf("sps->log2_max_frame_num_minus4: %d \n", sps->log2_max_frame_num_minus4); 
+    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->pic_order_cnt_type = bs_read_ue(b, 2); printf("sps->pic_order_cnt_type: %d \n", sps->pic_order_cnt_type); 
     if( sps->pic_order_cnt_type == 0 )
     {
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->log2_max_pic_order_cnt_lsb_minus4 = bs_read_ue(b); printf("sps->log2_max_pic_order_cnt_lsb_minus4: %d \n", sps->log2_max_pic_order_cnt_lsb_minus4); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->log2_max_pic_order_cnt_lsb_minus4 = bs_read_ue(b, 12); printf("sps->log2_max_pic_order_cnt_lsb_minus4: %d \n", sps->log2_max_pic_order_cnt_lsb_minus4); 
     }
     else if( sps->pic_order_cnt_type == 1 )
     {
         printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->delta_pic_order_always_zero_flag = bs_read_u1(b); printf("sps->delta_pic_order_always_zero_flag: %d \n", sps->delta_pic_order_always_zero_flag); 
         printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->offset_for_non_ref_pic = bs_read_se(b); printf("sps->offset_for_non_ref_pic: %d \n", sps->offset_for_non_ref_pic); 
         printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->offset_for_top_to_bottom_field = bs_read_se(b); printf("sps->offset_for_top_to_bottom_field: %d \n", sps->offset_for_top_to_bottom_field); 
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->num_ref_frames_in_pic_order_cnt_cycle = bs_read_ue(b); printf("sps->num_ref_frames_in_pic_order_cnt_cycle: %d \n", sps->num_ref_frames_in_pic_order_cnt_cycle); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->num_ref_frames_in_pic_order_cnt_cycle = bs_read_ue(b, 255); printf("sps->num_ref_frames_in_pic_order_cnt_cycle: %d \n", sps->num_ref_frames_in_pic_order_cnt_cycle); 
         for( i = 0; i < sps->num_ref_frames_in_pic_order_cnt_cycle; i++ )
         {
             printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->offset_for_ref_frame[ i ] = bs_read_se(b); printf("sps->offset_for_ref_frame[ i ]: %d \n", sps->offset_for_ref_frame[ i ]); 
         }
     }
-    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->num_ref_frames = bs_read_ue(b); printf("sps->num_ref_frames: %d \n", sps->num_ref_frames); 
+    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->num_ref_frames = bs_read_ue(b, 16); printf("sps->num_ref_frames: %d \n", sps->num_ref_frames); 
     printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->gaps_in_frame_num_value_allowed_flag = bs_read_u1(b); printf("sps->gaps_in_frame_num_value_allowed_flag: %d \n", sps->gaps_in_frame_num_value_allowed_flag); 
-    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->pic_width_in_mbs_minus1 = bs_read_ue(b); printf("sps->pic_width_in_mbs_minus1: %d \n", sps->pic_width_in_mbs_minus1); 
-    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->pic_height_in_map_units_minus1 = bs_read_ue(b); printf("sps->pic_height_in_map_units_minus1: %d \n", sps->pic_height_in_map_units_minus1); 
+    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->pic_width_in_mbs_minus1 = bs_read_ue(b, 0); printf("sps->pic_width_in_mbs_minus1: %d \n", sps->pic_width_in_mbs_minus1); 
+    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->pic_height_in_map_units_minus1 = bs_read_ue(b, 0); printf("sps->pic_height_in_map_units_minus1: %d \n", sps->pic_height_in_map_units_minus1); 
     printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->frame_mbs_only_flag = bs_read_u1(b); printf("sps->frame_mbs_only_flag: %d \n", sps->frame_mbs_only_flag); 
     if( !sps->frame_mbs_only_flag )
     {
@@ -3102,10 +3102,10 @@ void read_debug_seq_parameter_set_rbsp(sps_t* sps, bs_t* b)
     printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->frame_cropping_flag = bs_read_u1(b); printf("sps->frame_cropping_flag: %d \n", sps->frame_cropping_flag); 
     if( sps->frame_cropping_flag )
     {
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->frame_crop_left_offset = bs_read_ue(b); printf("sps->frame_crop_left_offset: %d \n", sps->frame_crop_left_offset); 
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->frame_crop_right_offset = bs_read_ue(b); printf("sps->frame_crop_right_offset: %d \n", sps->frame_crop_right_offset); 
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->frame_crop_top_offset = bs_read_ue(b); printf("sps->frame_crop_top_offset: %d \n", sps->frame_crop_top_offset); 
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->frame_crop_bottom_offset = bs_read_ue(b); printf("sps->frame_crop_bottom_offset: %d \n", sps->frame_crop_bottom_offset); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->frame_crop_left_offset = bs_read_ue(b, 0); printf("sps->frame_crop_left_offset: %d \n", sps->frame_crop_left_offset); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->frame_crop_right_offset = bs_read_ue(b, 0); printf("sps->frame_crop_right_offset: %d \n", sps->frame_crop_right_offset); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->frame_crop_top_offset = bs_read_ue(b, 0); printf("sps->frame_crop_top_offset: %d \n", sps->frame_crop_top_offset); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->frame_crop_bottom_offset = bs_read_ue(b, 0); printf("sps->frame_crop_bottom_offset: %d \n", sps->frame_crop_bottom_offset); 
     }
     printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->vui_parameters_present_flag = bs_read_u1(b); printf("sps->vui_parameters_present_flag: %d \n", sps->vui_parameters_present_flag); 
     if( sps->vui_parameters_present_flag )
@@ -3218,7 +3218,7 @@ void read_debug_seq_parameter_set_svc_extension(sps_subset_t* sps_subset, bs_t* 
 //Appendix G.14.1 SVC VUI parameters extension syntax
 void read_debug_svc_vui_parameters_extension(sps_svc_ext_t* sps_svc_ext, bs_t* b)
 {
-    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps_svc_ext->vui.vui_ext_num_entries_minus1 = bs_read_ue(b); printf("sps_svc_ext->vui.vui_ext_num_entries_minus1: %d \n", sps_svc_ext->vui.vui_ext_num_entries_minus1); 
+    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps_svc_ext->vui.vui_ext_num_entries_minus1 = bs_read_ue(b, 0); printf("sps_svc_ext->vui.vui_ext_num_entries_minus1: %d \n", sps_svc_ext->vui.vui_ext_num_entries_minus1); 
     for( int i = 0; i <= sps_svc_ext->vui.vui_ext_num_entries_minus1; i++ )
     {
         printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps_svc_ext->vui.vui_ext_dependency_id[i] = bs_read_u(b, 3); printf("sps_svc_ext->vui.vui_ext_dependency_id[i]: %d \n", sps_svc_ext->vui.vui_ext_dependency_id[i]); 
@@ -3286,8 +3286,8 @@ void read_debug_vui_parameters(sps_t* sps, bs_t* b)
     printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->vui.chroma_loc_info_present_flag = bs_read_u1(b); printf("sps->vui.chroma_loc_info_present_flag: %d \n", sps->vui.chroma_loc_info_present_flag); 
     if( sps->vui.chroma_loc_info_present_flag )
     {
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->vui.chroma_sample_loc_type_top_field = bs_read_ue(b); printf("sps->vui.chroma_sample_loc_type_top_field: %d \n", sps->vui.chroma_sample_loc_type_top_field); 
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->vui.chroma_sample_loc_type_bottom_field = bs_read_ue(b); printf("sps->vui.chroma_sample_loc_type_bottom_field: %d \n", sps->vui.chroma_sample_loc_type_bottom_field); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->vui.chroma_sample_loc_type_top_field = bs_read_ue(b, 5); printf("sps->vui.chroma_sample_loc_type_top_field: %d \n", sps->vui.chroma_sample_loc_type_top_field); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->vui.chroma_sample_loc_type_bottom_field = bs_read_ue(b, 5); printf("sps->vui.chroma_sample_loc_type_bottom_field: %d \n", sps->vui.chroma_sample_loc_type_bottom_field); 
     }
     printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->vui.timing_info_present_flag = bs_read_u1(b); printf("sps->vui.timing_info_present_flag: %d \n", sps->vui.timing_info_present_flag); 
     if( sps->vui.timing_info_present_flag )
@@ -3315,12 +3315,12 @@ void read_debug_vui_parameters(sps_t* sps, bs_t* b)
     if( sps->vui.bitstream_restriction_flag )
     {
         printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->vui.motion_vectors_over_pic_boundaries_flag = bs_read_u1(b); printf("sps->vui.motion_vectors_over_pic_boundaries_flag: %d \n", sps->vui.motion_vectors_over_pic_boundaries_flag); 
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->vui.max_bytes_per_pic_denom = bs_read_ue(b); printf("sps->vui.max_bytes_per_pic_denom: %d \n", sps->vui.max_bytes_per_pic_denom); 
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->vui.max_bits_per_mb_denom = bs_read_ue(b); printf("sps->vui.max_bits_per_mb_denom: %d \n", sps->vui.max_bits_per_mb_denom); 
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->vui.log2_max_mv_length_horizontal = bs_read_ue(b); printf("sps->vui.log2_max_mv_length_horizontal: %d \n", sps->vui.log2_max_mv_length_horizontal); 
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->vui.log2_max_mv_length_vertical = bs_read_ue(b); printf("sps->vui.log2_max_mv_length_vertical: %d \n", sps->vui.log2_max_mv_length_vertical); 
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->vui.num_reorder_frames = bs_read_ue(b); printf("sps->vui.num_reorder_frames: %d \n", sps->vui.num_reorder_frames); 
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->vui.max_dec_frame_buffering = bs_read_ue(b); printf("sps->vui.max_dec_frame_buffering: %d \n", sps->vui.max_dec_frame_buffering); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->vui.max_bytes_per_pic_denom = bs_read_ue(b, 16); printf("sps->vui.max_bytes_per_pic_denom: %d \n", sps->vui.max_bytes_per_pic_denom); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->vui.max_bits_per_mb_denom = bs_read_ue(b, 16); printf("sps->vui.max_bits_per_mb_denom: %d \n", sps->vui.max_bits_per_mb_denom); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->vui.log2_max_mv_length_horizontal = bs_read_ue(b, 16); printf("sps->vui.log2_max_mv_length_horizontal: %d \n", sps->vui.log2_max_mv_length_horizontal); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->vui.log2_max_mv_length_vertical = bs_read_ue(b, 16); printf("sps->vui.log2_max_mv_length_vertical: %d \n", sps->vui.log2_max_mv_length_vertical); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->vui.num_reorder_frames = bs_read_ue(b, 16); printf("sps->vui.num_reorder_frames: %d \n", sps->vui.num_reorder_frames); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sps->vui.max_dec_frame_buffering = bs_read_ue(b, 16); printf("sps->vui.max_dec_frame_buffering: %d \n", sps->vui.max_dec_frame_buffering); 
     }
 }
 
@@ -3328,13 +3328,13 @@ void read_debug_vui_parameters(sps_t* sps, bs_t* b)
 //Appendix E.1.2 HRD parameters syntax
 void read_debug_hrd_parameters(hrd_t* hrd, bs_t* b)
 {
-    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); hrd->cpb_cnt_minus1 = bs_read_ue(b); printf("hrd->cpb_cnt_minus1: %d \n", hrd->cpb_cnt_minus1); 
+    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); hrd->cpb_cnt_minus1 = bs_read_ue(b, 31); printf("hrd->cpb_cnt_minus1: %d \n", hrd->cpb_cnt_minus1); 
     printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); hrd->bit_rate_scale = bs_read_u(b, 4); printf("hrd->bit_rate_scale: %d \n", hrd->bit_rate_scale); 
     printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); hrd->cpb_size_scale = bs_read_u(b, 4); printf("hrd->cpb_size_scale: %d \n", hrd->cpb_size_scale); 
     for( int SchedSelIdx = 0; SchedSelIdx <= hrd->cpb_cnt_minus1; SchedSelIdx++ )
     {
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); hrd->bit_rate_value_minus1[ SchedSelIdx ] = bs_read_ue(b); printf("hrd->bit_rate_value_minus1[ SchedSelIdx ]: %d \n", hrd->bit_rate_value_minus1[ SchedSelIdx ]); 
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); hrd->cpb_size_value_minus1[ SchedSelIdx ] = bs_read_ue(b); printf("hrd->cpb_size_value_minus1[ SchedSelIdx ]: %d \n", hrd->cpb_size_value_minus1[ SchedSelIdx ]); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); hrd->bit_rate_value_minus1[ SchedSelIdx ] = bs_read_ue(b, 0); printf("hrd->bit_rate_value_minus1[ SchedSelIdx ]: %d \n", hrd->bit_rate_value_minus1[ SchedSelIdx ]); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); hrd->cpb_size_value_minus1[ SchedSelIdx ] = bs_read_ue(b, 0); printf("hrd->cpb_size_value_minus1[ SchedSelIdx ]: %d \n", hrd->cpb_size_value_minus1[ SchedSelIdx ]); 
         printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); hrd->cbr_flag[ SchedSelIdx ] = bs_read_u1(b); printf("hrd->cbr_flag[ SchedSelIdx ]: %d \n", hrd->cbr_flag[ SchedSelIdx ]); 
     }
     printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); hrd->initial_cpb_removal_delay_length_minus1 = bs_read_u(b, 5); printf("hrd->initial_cpb_removal_delay_length_minus1: %d \n", hrd->initial_cpb_removal_delay_length_minus1); 
@@ -3348,10 +3348,10 @@ void read_debug_hrd_parameters(hrd_t* hrd, bs_t* b)
 UNIMPLEMENTED
 //7.3.2.1.2 Sequence parameter set extension RBSP syntax
 int read_debug_seq_parameter_set_extension_rbsp(bs_t* b, sps_ext_t* sps_ext) {
-    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); seq_parameter_set_id = bs_read_ue(b); printf("seq_parameter_set_id: %d \n", seq_parameter_set_id); 
-    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); aux_format_idc = bs_read_ue(b); printf("aux_format_idc: %d \n", aux_format_idc); 
+    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); seq_parameter_set_id = bs_read_ue(b, 31); printf("seq_parameter_set_id: %d \n", seq_parameter_set_id); 
+    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); aux_format_idc = bs_read_ue(b, 3); printf("aux_format_idc: %d \n", aux_format_idc); 
     if( aux_format_idc != 0 ) {
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); bit_depth_aux_minus8 = bs_read_ue(b); printf("bit_depth_aux_minus8: %d \n", bit_depth_aux_minus8); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); bit_depth_aux_minus8 = bs_read_ue(b, 4); printf("bit_depth_aux_minus8: %d \n", bit_depth_aux_minus8); 
         printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); alpha_incr_flag = bs_read_u1(b); printf("alpha_incr_flag: %d \n", alpha_incr_flag); 
         alpha_opaque_value = bs_read_debug_u(v);
         alpha_transparent_value = bs_read_debug_u(v);
@@ -3370,28 +3370,28 @@ void read_debug_pic_parameter_set_rbsp(h264_stream_t* h, bs_t* b)
         memset(pps, 0, sizeof(pps_t));
     }
 
-    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); pps->pic_parameter_set_id = bs_read_ue(b); printf("pps->pic_parameter_set_id: %d \n", pps->pic_parameter_set_id); 
-    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); pps->seq_parameter_set_id = bs_read_ue(b); printf("pps->seq_parameter_set_id: %d \n", pps->seq_parameter_set_id); 
+    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); pps->pic_parameter_set_id = bs_read_ue(b, 255); printf("pps->pic_parameter_set_id: %d \n", pps->pic_parameter_set_id); 
+    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); pps->seq_parameter_set_id = bs_read_ue(b, 31); printf("pps->seq_parameter_set_id: %d \n", pps->seq_parameter_set_id); 
     printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); pps->entropy_coding_mode_flag = bs_read_u1(b); printf("pps->entropy_coding_mode_flag: %d \n", pps->entropy_coding_mode_flag); 
     printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); pps->pic_order_present_flag = bs_read_u1(b); printf("pps->pic_order_present_flag: %d \n", pps->pic_order_present_flag); 
-    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); pps->num_slice_groups_minus1 = bs_read_ue(b); printf("pps->num_slice_groups_minus1: %d \n", pps->num_slice_groups_minus1); 
+    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); pps->num_slice_groups_minus1 = bs_read_ue(b, 7); printf("pps->num_slice_groups_minus1: %d \n", pps->num_slice_groups_minus1); 
 
     if( pps->num_slice_groups_minus1 > 0 )
     {
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); pps->slice_group_map_type = bs_read_ue(b); printf("pps->slice_group_map_type: %d \n", pps->slice_group_map_type); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); pps->slice_group_map_type = bs_read_ue(b, 6); printf("pps->slice_group_map_type: %d \n", pps->slice_group_map_type); 
         if( pps->slice_group_map_type == 0 )
         {
             for( int i_group = 0; i_group <= pps->num_slice_groups_minus1; i_group++ )
             {
-                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); pps->run_length_minus1[ i_group ] = bs_read_ue(b); printf("pps->run_length_minus1[ i_group ]: %d \n", pps->run_length_minus1[ i_group ]); 
+                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); pps->run_length_minus1[ i_group ] = bs_read_ue(b, 0); printf("pps->run_length_minus1[ i_group ]: %d \n", pps->run_length_minus1[ i_group ]); 
             }
         }
         else if( pps->slice_group_map_type == 2 )
         {
             for( int i_group = 0; i_group < pps->num_slice_groups_minus1; i_group++ )
             {
-                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); pps->top_left[ i_group ] = bs_read_ue(b); printf("pps->top_left[ i_group ]: %d \n", pps->top_left[ i_group ]); 
-                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); pps->bottom_right[ i_group ] = bs_read_ue(b); printf("pps->bottom_right[ i_group ]: %d \n", pps->bottom_right[ i_group ]); 
+                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); pps->top_left[ i_group ] = bs_read_ue(b, 0); printf("pps->top_left[ i_group ]: %d \n", pps->top_left[ i_group ]); 
+                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); pps->bottom_right[ i_group ] = bs_read_ue(b, 0); printf("pps->bottom_right[ i_group ]: %d \n", pps->bottom_right[ i_group ]); 
             }
         }
         else if( pps->slice_group_map_type == 3 ||
@@ -3399,11 +3399,11 @@ void read_debug_pic_parameter_set_rbsp(h264_stream_t* h, bs_t* b)
                  pps->slice_group_map_type == 5 )
         {
             printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); pps->slice_group_change_direction_flag = bs_read_u1(b); printf("pps->slice_group_change_direction_flag: %d \n", pps->slice_group_change_direction_flag); 
-            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); pps->slice_group_change_rate_minus1 = bs_read_ue(b); printf("pps->slice_group_change_rate_minus1: %d \n", pps->slice_group_change_rate_minus1); 
+            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); pps->slice_group_change_rate_minus1 = bs_read_ue(b, 0); printf("pps->slice_group_change_rate_minus1: %d \n", pps->slice_group_change_rate_minus1); 
         }
         else if( pps->slice_group_map_type == 6 )
         {
-            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); pps->pic_size_in_map_units_minus1 = bs_read_ue(b); printf("pps->pic_size_in_map_units_minus1: %d \n", pps->pic_size_in_map_units_minus1); 
+            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); pps->pic_size_in_map_units_minus1 = bs_read_ue(b, 0); printf("pps->pic_size_in_map_units_minus1: %d \n", pps->pic_size_in_map_units_minus1); 
             for( int i = 0; i <= pps->pic_size_in_map_units_minus1; i++ )
             {
                 int v = intlog2( pps->num_slice_groups_minus1 + 1 );
@@ -3411,8 +3411,8 @@ void read_debug_pic_parameter_set_rbsp(h264_stream_t* h, bs_t* b)
             }
         }
     }
-    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); pps->num_ref_idx_l0_active_minus1 = bs_read_ue(b); printf("pps->num_ref_idx_l0_active_minus1: %d \n", pps->num_ref_idx_l0_active_minus1); 
-    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); pps->num_ref_idx_l1_active_minus1 = bs_read_ue(b); printf("pps->num_ref_idx_l1_active_minus1: %d \n", pps->num_ref_idx_l1_active_minus1); 
+    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); pps->num_ref_idx_l0_active_minus1 = bs_read_ue(b, 31); printf("pps->num_ref_idx_l0_active_minus1: %d \n", pps->num_ref_idx_l0_active_minus1); 
+    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); pps->num_ref_idx_l1_active_minus1 = bs_read_ue(b, 31); printf("pps->num_ref_idx_l1_active_minus1: %d \n", pps->num_ref_idx_l1_active_minus1); 
     printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); pps->weighted_pred_flag = bs_read_u1(b); printf("pps->weighted_pred_flag: %d \n", pps->weighted_pred_flag); 
     printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); pps->weighted_bipred_idc = bs_read_u(b, 2); printf("pps->weighted_bipred_idc: %d \n", pps->weighted_bipred_idc); 
     printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); pps->pic_init_qp_minus26 = bs_read_se(b); printf("pps->pic_init_qp_minus26: %d \n", pps->pic_init_qp_minus26); 
@@ -3583,18 +3583,18 @@ slice_data_partition_a_layer_rbsp( ) {
 
 //7.3.2.9.2 Slice data partition B RBSP syntax
 slice_data_partition_b_layer_rbsp( ) {
-    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); slice_id = bs_read_ue(b); printf("slice_id: %d \n", slice_id);     // only category 3
+    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); slice_id = bs_read_ue(b, 0); printf("slice_id: %d \n", slice_id);     // only category 3
     if( redundant_pic_cnt_present_flag )
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); redundant_pic_cnt = bs_read_ue(b); printf("redundant_pic_cnt: %d \n", redundant_pic_cnt); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); redundant_pic_cnt = bs_read_ue(b, 127); printf("redundant_pic_cnt: %d \n", redundant_pic_cnt); 
     read_debug_slice_data( );               // only category 3
     read_debug_rbsp_slice_trailing_bits( ); // only category 3
 }
 
 //7.3.2.9.3 Slice data partition C RBSP syntax
 slice_data_partition_c_layer_rbsp( ) {
-    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); slice_id = bs_read_ue(b); printf("slice_id: %d \n", slice_id);     // only category 4
+    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); slice_id = bs_read_ue(b, 0); printf("slice_id: %d \n", slice_id);     // only category 4
     if( redundant_pic_cnt_present_flag )
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); redundant_pic_cnt = bs_read_ue(b); printf("redundant_pic_cnt: %d \n", redundant_pic_cnt); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); redundant_pic_cnt = bs_read_ue(b, 127); printf("redundant_pic_cnt: %d \n", redundant_pic_cnt); 
     read_debug_slice_data( );               // only category 4
     rbsp_slice_trailing_bits( ); // only category 4
 }
@@ -3635,9 +3635,9 @@ void read_debug_slice_header(h264_stream_t* h, bs_t* b)
 
     nal_t* nal = h->nal;
 
-    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->first_mb_in_slice = bs_read_ue(b); printf("sh->first_mb_in_slice: %d \n", sh->first_mb_in_slice); 
-    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->slice_type = bs_read_ue(b); printf("sh->slice_type: %d \n", sh->slice_type); 
-    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->pic_parameter_set_id = bs_read_ue(b); printf("sh->pic_parameter_set_id: %d \n", sh->pic_parameter_set_id); 
+    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->first_mb_in_slice = bs_read_ue(b, 0); printf("sh->first_mb_in_slice: %d \n", sh->first_mb_in_slice); 
+    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->slice_type = bs_read_ue(b, 9); printf("sh->slice_type: %d \n", sh->slice_type); 
+    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->pic_parameter_set_id = bs_read_ue(b, 255); printf("sh->pic_parameter_set_id: %d \n", sh->pic_parameter_set_id); 
 
     // TODO check existence, otherwise fail
     pps_t* pps = h->pps;
@@ -3661,7 +3661,7 @@ void read_debug_slice_header(h264_stream_t* h, bs_t* b)
     }
     if( nal->nal_unit_type == 5 )
     {
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->idr_pic_id = bs_read_ue(b); printf("sh->idr_pic_id: %d \n", sh->idr_pic_id); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->idr_pic_id = bs_read_ue(b, 65535); printf("sh->idr_pic_id: %d \n", sh->idr_pic_id); 
     }
     if( sps->pic_order_cnt_type == 0 )
     {
@@ -3681,7 +3681,7 @@ void read_debug_slice_header(h264_stream_t* h, bs_t* b)
     }
     if( pps->redundant_pic_cnt_present_flag )
     {
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->redundant_pic_cnt = bs_read_ue(b); printf("sh->redundant_pic_cnt: %d \n", sh->redundant_pic_cnt); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->redundant_pic_cnt = bs_read_ue(b, 127); printf("sh->redundant_pic_cnt: %d \n", sh->redundant_pic_cnt); 
     }
     if( is_slice_type( sh->slice_type, SH_SLICE_TYPE_B ) )
     {
@@ -3692,10 +3692,10 @@ void read_debug_slice_header(h264_stream_t* h, bs_t* b)
         printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->num_ref_idx_active_override_flag = bs_read_u1(b); printf("sh->num_ref_idx_active_override_flag: %d \n", sh->num_ref_idx_active_override_flag); 
         if( sh->num_ref_idx_active_override_flag )
         {
-            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->num_ref_idx_l0_active_minus1 = bs_read_ue(b); printf("sh->num_ref_idx_l0_active_minus1: %d \n", sh->num_ref_idx_l0_active_minus1);  // FIXME does this modify the pps?
+            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->num_ref_idx_l0_active_minus1 = bs_read_ue(b, 31); printf("sh->num_ref_idx_l0_active_minus1: %d \n", sh->num_ref_idx_l0_active_minus1);  // FIXME does this modify the pps?
             if( is_slice_type( sh->slice_type, SH_SLICE_TYPE_B ) )
             {
-                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->num_ref_idx_l1_active_minus1 = bs_read_ue(b); printf("sh->num_ref_idx_l1_active_minus1: %d \n", sh->num_ref_idx_l1_active_minus1); 
+                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->num_ref_idx_l1_active_minus1 = bs_read_ue(b, 31); printf("sh->num_ref_idx_l1_active_minus1: %d \n", sh->num_ref_idx_l1_active_minus1); 
             }
         }
     }
@@ -3711,7 +3711,7 @@ void read_debug_slice_header(h264_stream_t* h, bs_t* b)
     }
     if( pps->entropy_coding_mode_flag && ! is_slice_type( sh->slice_type, SH_SLICE_TYPE_I ) && ! is_slice_type( sh->slice_type, SH_SLICE_TYPE_SI ) )
     {
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->cabac_init_idc = bs_read_ue(b); printf("sh->cabac_init_idc: %d \n", sh->cabac_init_idc); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->cabac_init_idc = bs_read_ue(b, 2); printf("sh->cabac_init_idc: %d \n", sh->cabac_init_idc); 
     }
     printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->slice_qp_delta = bs_read_se(b); printf("sh->slice_qp_delta: %d \n", sh->slice_qp_delta); 
     if( is_slice_type( sh->slice_type, SH_SLICE_TYPE_SP ) || is_slice_type( sh->slice_type, SH_SLICE_TYPE_SI ) )
@@ -3724,7 +3724,7 @@ void read_debug_slice_header(h264_stream_t* h, bs_t* b)
     }
     if( pps->deblocking_filter_control_present_flag )
     {
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->disable_deblocking_filter_idc = bs_read_ue(b); printf("sh->disable_deblocking_filter_idc: %d \n", sh->disable_deblocking_filter_idc); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->disable_deblocking_filter_idc = bs_read_ue(b, 2); printf("sh->disable_deblocking_filter_idc: %d \n", sh->disable_deblocking_filter_idc); 
         if( sh->disable_deblocking_filter_idc != 1 )
         {
             printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->slice_alpha_c0_offset_div2 = bs_read_se(b); printf("sh->slice_alpha_c0_offset_div2: %d \n", sh->slice_alpha_c0_offset_div2); 
@@ -3754,17 +3754,17 @@ void read_debug_ref_pic_list_reordering(h264_stream_t* h, bs_t* b)
             do
             {
                 n++;
-                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->rplr.reorder_l0.reordering_of_pic_nums_idc[ n ] = bs_read_ue(b); printf("sh->rplr.reorder_l0.reordering_of_pic_nums_idc[ n ]: %d \n", sh->rplr.reorder_l0.reordering_of_pic_nums_idc[ n ]); 
+                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->rplr.reorder_l0.reordering_of_pic_nums_idc[ n ] = bs_read_ue(b, 5); printf("sh->rplr.reorder_l0.reordering_of_pic_nums_idc[ n ]: %d \n", sh->rplr.reorder_l0.reordering_of_pic_nums_idc[ n ]); 
                 if( sh->rplr.reorder_l0.reordering_of_pic_nums_idc[ n ] == 0 ||
                     sh->rplr.reorder_l0.reordering_of_pic_nums_idc[ n ] == 1 )
                 {
-                    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->rplr.reorder_l0.abs_diff_pic_num_minus1[ n ] = bs_read_ue(b); printf("sh->rplr.reorder_l0.abs_diff_pic_num_minus1[ n ]: %d \n", sh->rplr.reorder_l0.abs_diff_pic_num_minus1[ n ]); 
+                    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->rplr.reorder_l0.abs_diff_pic_num_minus1[ n ] = bs_read_ue(b, 0); printf("sh->rplr.reorder_l0.abs_diff_pic_num_minus1[ n ]: %d \n", sh->rplr.reorder_l0.abs_diff_pic_num_minus1[ n ]); 
                 }
                 else if( sh->rplr.reorder_l0.reordering_of_pic_nums_idc[ n ] == 2 )
                 {
-                    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->rplr.reorder_l0.long_term_pic_num[ n ] = bs_read_ue(b); printf("sh->rplr.reorder_l0.long_term_pic_num[ n ]: %d \n", sh->rplr.reorder_l0.long_term_pic_num[ n ]); 
+                    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->rplr.reorder_l0.long_term_pic_num[ n ] = bs_read_ue(b, 0); printf("sh->rplr.reorder_l0.long_term_pic_num[ n ]: %d \n", sh->rplr.reorder_l0.long_term_pic_num[ n ]); 
                 }
-            } while( sh->rplr.reorder_l0.reordering_of_pic_nums_idc[ n ] != 3 && ! bs_eof(b) );
+            } while( n < 63 && sh->rplr.reorder_l0.reordering_of_pic_nums_idc[ n ] != 3 && ! bs_eof(b) );
         }
     }
     if( is_slice_type( sh->slice_type, SH_SLICE_TYPE_B ) )
@@ -3776,17 +3776,17 @@ void read_debug_ref_pic_list_reordering(h264_stream_t* h, bs_t* b)
             do
             {
                 n++;
-                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->rplr.reorder_l1.reordering_of_pic_nums_idc[ n ] = bs_read_ue(b); printf("sh->rplr.reorder_l1.reordering_of_pic_nums_idc[ n ]: %d \n", sh->rplr.reorder_l1.reordering_of_pic_nums_idc[ n ]); 
+                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->rplr.reorder_l1.reordering_of_pic_nums_idc[ n ] = bs_read_ue(b, 5); printf("sh->rplr.reorder_l1.reordering_of_pic_nums_idc[ n ]: %d \n", sh->rplr.reorder_l1.reordering_of_pic_nums_idc[ n ]); 
                 if( sh->rplr.reorder_l1.reordering_of_pic_nums_idc[ n ] == 0 ||
                     sh->rplr.reorder_l1.reordering_of_pic_nums_idc[ n ] == 1 )
                 {
-                    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->rplr.reorder_l1.abs_diff_pic_num_minus1[ n ] = bs_read_ue(b); printf("sh->rplr.reorder_l1.abs_diff_pic_num_minus1[ n ]: %d \n", sh->rplr.reorder_l1.abs_diff_pic_num_minus1[ n ]); 
+                    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->rplr.reorder_l1.abs_diff_pic_num_minus1[ n ] = bs_read_ue(b, 0); printf("sh->rplr.reorder_l1.abs_diff_pic_num_minus1[ n ]: %d \n", sh->rplr.reorder_l1.abs_diff_pic_num_minus1[ n ]); 
                 }
                 else if( sh->rplr.reorder_l1.reordering_of_pic_nums_idc[ n ] == 2 )
                 {
-                    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->rplr.reorder_l1.long_term_pic_num[ n ] = bs_read_ue(b); printf("sh->rplr.reorder_l1.long_term_pic_num[ n ]: %d \n", sh->rplr.reorder_l1.long_term_pic_num[ n ]); 
+                    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->rplr.reorder_l1.long_term_pic_num[ n ] = bs_read_ue(b, 0); printf("sh->rplr.reorder_l1.long_term_pic_num[ n ]: %d \n", sh->rplr.reorder_l1.long_term_pic_num[ n ]); 
                 }
-            } while( sh->rplr.reorder_l1.reordering_of_pic_nums_idc[ n ] != 3 && ! bs_eof(b) );
+            } while( n < 63 && sh->rplr.reorder_l1.reordering_of_pic_nums_idc[ n ] != 3 && ! bs_eof(b) );
         }
     }
 }
@@ -3800,10 +3800,10 @@ void read_debug_pred_weight_table(h264_stream_t* h, bs_t* b)
 
     int i, j;
 
-    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->pwt.luma_log2_weight_denom = bs_read_ue(b); printf("sh->pwt.luma_log2_weight_denom: %d \n", sh->pwt.luma_log2_weight_denom); 
+    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->pwt.luma_log2_weight_denom = bs_read_ue(b, 7); printf("sh->pwt.luma_log2_weight_denom: %d \n", sh->pwt.luma_log2_weight_denom); 
     if( sps->chroma_format_idc != 0 ) //FIXME ChromaArrayType may differ from chroma_format_idc
     {
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->pwt.chroma_log2_weight_denom = bs_read_ue(b); printf("sh->pwt.chroma_log2_weight_denom: %d \n", sh->pwt.chroma_log2_weight_denom); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->pwt.chroma_log2_weight_denom = bs_read_ue(b, 7); printf("sh->pwt.chroma_log2_weight_denom: %d \n", sh->pwt.chroma_log2_weight_denom); 
     }
     for( i = 0; i <= pps->num_ref_idx_l0_active_minus1; i++ )
     {
@@ -3872,26 +3872,26 @@ void read_debug_dec_ref_pic_marking(h264_stream_t* h, bs_t* b)
             do
             {
                 n++;
-                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->drpm.memory_management_control_operation[ n ] = bs_read_ue(b); printf("sh->drpm.memory_management_control_operation[ n ]: %d \n", sh->drpm.memory_management_control_operation[ n ]); 
+                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->drpm.memory_management_control_operation[ n ] = bs_read_ue(b, 6); printf("sh->drpm.memory_management_control_operation[ n ]: %d \n", sh->drpm.memory_management_control_operation[ n ]); 
                 if( sh->drpm.memory_management_control_operation[ n ] == 1 ||
                     sh->drpm.memory_management_control_operation[ n ] == 3 )
                 {
-                    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->drpm.difference_of_pic_nums_minus1[ n ] = bs_read_ue(b); printf("sh->drpm.difference_of_pic_nums_minus1[ n ]: %d \n", sh->drpm.difference_of_pic_nums_minus1[ n ]); 
+                    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->drpm.difference_of_pic_nums_minus1[ n ] = bs_read_ue(b, 0); printf("sh->drpm.difference_of_pic_nums_minus1[ n ]: %d \n", sh->drpm.difference_of_pic_nums_minus1[ n ]); 
                 }
                 if(sh->drpm.memory_management_control_operation[ n ] == 2 )
                 {
-                    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->drpm.long_term_pic_num[ n ] = bs_read_ue(b); printf("sh->drpm.long_term_pic_num[ n ]: %d \n", sh->drpm.long_term_pic_num[ n ]); 
+                    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->drpm.long_term_pic_num[ n ] = bs_read_ue(b, 0); printf("sh->drpm.long_term_pic_num[ n ]: %d \n", sh->drpm.long_term_pic_num[ n ]); 
                 }
                 if( sh->drpm.memory_management_control_operation[ n ] == 3 ||
                     sh->drpm.memory_management_control_operation[ n ] == 6 )
                 {
-                    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->drpm.long_term_frame_idx[ n ] = bs_read_ue(b); printf("sh->drpm.long_term_frame_idx[ n ]: %d \n", sh->drpm.long_term_frame_idx[ n ]); 
+                    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->drpm.long_term_frame_idx[ n ] = bs_read_ue(b, 0); printf("sh->drpm.long_term_frame_idx[ n ]: %d \n", sh->drpm.long_term_frame_idx[ n ]); 
                 }
                 if( sh->drpm.memory_management_control_operation[ n ] == 4 )
                 {
-                    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->drpm.max_long_term_frame_idx_plus1[ n ] = bs_read_ue(b); printf("sh->drpm.max_long_term_frame_idx_plus1[ n ]: %d \n", sh->drpm.max_long_term_frame_idx_plus1[ n ]); 
+                    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->drpm.max_long_term_frame_idx_plus1[ n ] = bs_read_ue(b, 16); printf("sh->drpm.max_long_term_frame_idx_plus1[ n ]: %d \n", sh->drpm.max_long_term_frame_idx_plus1[ n ]); 
                 }
-            } while( sh->drpm.memory_management_control_operation[ n ] != 0 && ! bs_eof(b) );
+            } while( n < 63 && sh->drpm.memory_management_control_operation[ n ] != 0 && ! bs_eof(b) );
         }
     }
 }
@@ -3909,9 +3909,9 @@ void read_debug_slice_header_in_scalable_extension(h264_stream_t* h, bs_t* b)
     
     nal_t* nal = h->nal;
     
-    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->first_mb_in_slice = bs_read_ue(b); printf("sh->first_mb_in_slice: %d \n", sh->first_mb_in_slice); 
-    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->slice_type = bs_read_ue(b); printf("sh->slice_type: %d \n", sh->slice_type); 
-    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->pic_parameter_set_id = bs_read_ue(b); printf("sh->pic_parameter_set_id: %d \n", sh->pic_parameter_set_id); 
+    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->first_mb_in_slice = bs_read_ue(b, 0); printf("sh->first_mb_in_slice: %d \n", sh->first_mb_in_slice); 
+    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->slice_type = bs_read_ue(b, 9); printf("sh->slice_type: %d \n", sh->slice_type); 
+    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->pic_parameter_set_id = bs_read_ue(b, 255); printf("sh->pic_parameter_set_id: %d \n", sh->pic_parameter_set_id); 
     
     // TODO check existence, otherwise fail
     pps_t* pps = h->pps;
@@ -3937,7 +3937,7 @@ void read_debug_slice_header_in_scalable_extension(h264_stream_t* h, bs_t* b)
     }
     if( nal->nal_unit_type == 5 )
     {
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->idr_pic_id = bs_read_ue(b); printf("sh->idr_pic_id: %d \n", sh->idr_pic_id); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->idr_pic_id = bs_read_ue(b, 65535); printf("sh->idr_pic_id: %d \n", sh->idr_pic_id); 
     }
     if( sps_subset->sps->pic_order_cnt_type == 0 )
     {
@@ -3957,7 +3957,7 @@ void read_debug_slice_header_in_scalable_extension(h264_stream_t* h, bs_t* b)
     }
     if( pps->redundant_pic_cnt_present_flag )
     {
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->redundant_pic_cnt = bs_read_ue(b); printf("sh->redundant_pic_cnt: %d \n", sh->redundant_pic_cnt); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->redundant_pic_cnt = bs_read_ue(b, 127); printf("sh->redundant_pic_cnt: %d \n", sh->redundant_pic_cnt); 
     }
     if( nal->nal_svc_ext->quality_id == 0)
     {
@@ -3971,10 +3971,10 @@ void read_debug_slice_header_in_scalable_extension(h264_stream_t* h, bs_t* b)
             printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->num_ref_idx_active_override_flag = bs_read_u1(b); printf("sh->num_ref_idx_active_override_flag: %d \n", sh->num_ref_idx_active_override_flag); 
             if( sh->num_ref_idx_active_override_flag )
             {
-                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->num_ref_idx_l0_active_minus1 = bs_read_ue(b); printf("sh->num_ref_idx_l0_active_minus1: %d \n", sh->num_ref_idx_l0_active_minus1);  // FIXME does this modify the pps?
+                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->num_ref_idx_l0_active_minus1 = bs_read_ue(b, 31); printf("sh->num_ref_idx_l0_active_minus1: %d \n", sh->num_ref_idx_l0_active_minus1);  // FIXME does this modify the pps?
                 if( is_slice_type( sh->slice_type, SH_SLICE_TYPE_EB ) )
                 {
-                    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->num_ref_idx_l1_active_minus1 = bs_read_ue(b); printf("sh->num_ref_idx_l1_active_minus1: %d \n", sh->num_ref_idx_l1_active_minus1); 
+                    printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->num_ref_idx_l1_active_minus1 = bs_read_ue(b, 31); printf("sh->num_ref_idx_l1_active_minus1: %d \n", sh->num_ref_idx_l1_active_minus1); 
                 }
             }
         }
@@ -4011,12 +4011,12 @@ void read_debug_slice_header_in_scalable_extension(h264_stream_t* h, bs_t* b)
     
     if( pps->entropy_coding_mode_flag && ! is_slice_type( sh->slice_type, SH_SLICE_TYPE_EI ) )
     {
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->cabac_init_idc = bs_read_ue(b); printf("sh->cabac_init_idc: %d \n", sh->cabac_init_idc); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->cabac_init_idc = bs_read_ue(b, 2); printf("sh->cabac_init_idc: %d \n", sh->cabac_init_idc); 
     }
     printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->slice_qp_delta = bs_read_se(b); printf("sh->slice_qp_delta: %d \n", sh->slice_qp_delta); 
     if( pps->deblocking_filter_control_present_flag )
     {
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->disable_deblocking_filter_idc = bs_read_ue(b); printf("sh->disable_deblocking_filter_idc: %d \n", sh->disable_deblocking_filter_idc); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->disable_deblocking_filter_idc = bs_read_ue(b, 2); printf("sh->disable_deblocking_filter_idc: %d \n", sh->disable_deblocking_filter_idc); 
         if( sh->disable_deblocking_filter_idc != 1 )
         {
             printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh->slice_alpha_c0_offset_div2 = bs_read_se(b); printf("sh->slice_alpha_c0_offset_div2: %d \n", sh->slice_alpha_c0_offset_div2); 
@@ -4033,10 +4033,10 @@ void read_debug_slice_header_in_scalable_extension(h264_stream_t* h, bs_t* b)
     //svc specific
     if( !nal->nal_svc_ext->no_inter_layer_pred_flag && nal->nal_svc_ext->quality_id == 0 )
     {
-        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh_svc_ext->ref_layer_dq_id = bs_read_ue(b); printf("sh_svc_ext->ref_layer_dq_id: %d \n", sh_svc_ext->ref_layer_dq_id); 
+        printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh_svc_ext->ref_layer_dq_id = bs_read_ue(b, 0); printf("sh_svc_ext->ref_layer_dq_id: %d \n", sh_svc_ext->ref_layer_dq_id); 
         if( sps_subset->sps_svc_ext->inter_layer_deblocking_filter_control_present_flag )
         {
-            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh_svc_ext->disable_inter_layer_deblocking_filter_idc = bs_read_ue(b); printf("sh_svc_ext->disable_inter_layer_deblocking_filter_idc: %d \n", sh_svc_ext->disable_inter_layer_deblocking_filter_idc); 
+            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh_svc_ext->disable_inter_layer_deblocking_filter_idc = bs_read_ue(b, 2); printf("sh_svc_ext->disable_inter_layer_deblocking_filter_idc: %d \n", sh_svc_ext->disable_inter_layer_deblocking_filter_idc); 
             if( sh_svc_ext->disable_inter_layer_deblocking_filter_idc != 1 )
             {
                 printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh_svc_ext->inter_layer_slice_alpha_c0_offset_div2 = bs_read_se(b); printf("sh_svc_ext->inter_layer_slice_alpha_c0_offset_div2: %d \n", sh_svc_ext->inter_layer_slice_alpha_c0_offset_div2); 
@@ -4065,7 +4065,7 @@ void read_debug_slice_header_in_scalable_extension(h264_stream_t* h, bs_t* b)
         printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh_svc_ext->slice_skip_flag = bs_read_u1(b); printf("sh_svc_ext->slice_skip_flag: %d \n", sh_svc_ext->slice_skip_flag); 
         if( sh_svc_ext->slice_skip_flag )
         {
-            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh_svc_ext->num_mbs_in_slice_minus1 = bs_read_ue(b); printf("sh_svc_ext->num_mbs_in_slice_minus1: %d \n", sh_svc_ext->num_mbs_in_slice_minus1); 
+            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); sh_svc_ext->num_mbs_in_slice_minus1 = bs_read_ue(b, 0); printf("sh_svc_ext->num_mbs_in_slice_minus1: %d \n", sh_svc_ext->num_mbs_in_slice_minus1); 
         }
         else
         {
@@ -4108,17 +4108,17 @@ void read_debug_dec_ref_base_pic_marking(nal_t* nal, bs_t* b)
     if( nal->prefix_nal_svc->adaptive_ref_base_pic_marking_mode_flag )
     {
         do {
-            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); nal->prefix_nal_svc->memory_management_base_control_operation = bs_read_ue(b); printf("nal->prefix_nal_svc->memory_management_base_control_operation: %d \n", nal->prefix_nal_svc->memory_management_base_control_operation); 
+            printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); nal->prefix_nal_svc->memory_management_base_control_operation = bs_read_ue(b, 6); printf("nal->prefix_nal_svc->memory_management_base_control_operation: %d \n", nal->prefix_nal_svc->memory_management_base_control_operation); 
             
             if( nal->prefix_nal_svc->memory_management_base_control_operation == 1 )
             {
-                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); nal->prefix_nal_svc->difference_of_base_pic_nums_minus1 = bs_read_ue(b); printf("nal->prefix_nal_svc->difference_of_base_pic_nums_minus1: %d \n", nal->prefix_nal_svc->difference_of_base_pic_nums_minus1); 
+                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); nal->prefix_nal_svc->difference_of_base_pic_nums_minus1 = bs_read_ue(b, 0); printf("nal->prefix_nal_svc->difference_of_base_pic_nums_minus1: %d \n", nal->prefix_nal_svc->difference_of_base_pic_nums_minus1); 
             }
             if( nal->prefix_nal_svc->memory_management_base_control_operation == 2 )
             {
-                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); nal->prefix_nal_svc->long_term_base_pic_num = bs_read_ue(b); printf("nal->prefix_nal_svc->long_term_base_pic_num: %d \n", nal->prefix_nal_svc->long_term_base_pic_num); 
+                printf("%ld.%d: ", (long int)(b->p - b->start), b->bits_left); nal->prefix_nal_svc->long_term_base_pic_num = bs_read_ue(b, 0); printf("nal->prefix_nal_svc->long_term_base_pic_num: %d \n", nal->prefix_nal_svc->long_term_base_pic_num); 
             }
-        } while( nal->prefix_nal_svc->memory_management_base_control_operation != 0 );
+        } while( nal->prefix_nal_svc->memory_management_base_control_operation != 0 && ! bs_eof(b) );
     }
 }
 

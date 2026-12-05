@@ -1,3 +1,4 @@
+h264bitstream @ 223bfe6
 moonlight-common-c @ 8599b60
 enet @ bbf7185
 opus @ ddbe483 | v1.5.2
