@@ -100,6 +100,7 @@ add_library(opus STATIC
     opus/celt/laplace.c
     opus/celt/mathops.c
     opus/celt/mdct.c
+    opus/celt/mini_kfft.c
     opus/celt/modes.c
     opus/celt/pitch.c
     opus/celt/quant_bands.c
@@ -206,6 +207,8 @@ add_library(opus STATIC
     opus/silk/fixed/vector_ops_FIX.c
     opus/silk/fixed/warped_autocorrelation_FIX.c
     opus/src/analysis.c
+    opus/src/extensions.c
+    opus/src/mapping_matrix.c
     opus/src/mlp.c
     opus/src/mlp_data.c
     opus/src/opus.c
@@ -214,6 +217,9 @@ add_library(opus STATIC
     opus/src/opus_multistream.c
     opus/src/opus_multistream_decoder.c
     opus/src/opus_multistream_encoder.c
+    opus/src/opus_projection_encoder.c
+    opus/src/opus_projection_decoder.c
+    opus/src/qext_compare.c
     opus/src/repacketizer.c
 )
 target_include_directories(opus PUBLIC
