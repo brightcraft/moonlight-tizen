@@ -4,11 +4,15 @@ project(MoonlightWasm VERSION 1.0)
 
 add_compile_options(-w -s WASM=1 -fno-ident -Os -flto -DSAMSUNG_WRT -DOS_WASM -DNDEBUG)
 
-add_library(moonlight-rs STATIC
-    moonlight-common-c/reedsolomon/rs.c)
-target_include_directories(moonlight-rs PUBLIC
-    moonlight-common-c/reedsolomon)
-target_compile_features(moonlight-rs PUBLIC c_std_99)
+add_library(moonlight-nanors STATIC
+    moonlight-common-c/nanors/rs.c
+    moonlight-common-c/nanors/deps/obl/oblas_common.c
+    moonlight-common-c/nanors/deps/obl/oblas_lite.c)
+target_include_directories(moonlight-nanors PUBLIC
+    moonlight-common-c/nanors
+    moonlight-common-c/nanors/deps
+    moonlight-common-c/nanors/deps/obl)
+target_compile_features(moonlight-nanors PUBLIC c_std_99)
 
 add_library(moonlight-enet STATIC
     moonlight-common-c/enet/callbacks.c
@@ -51,6 +55,7 @@ add_library(moonlight-common-c STATIC
     moonlight-common-c/src/SdpGenerator.c
     moonlight-common-c/src/SimpleStun.c
     moonlight-common-c/src/VideoDepacketizer.c
+    moonlight-common-c/src/VideoFormats.c
     moonlight-common-c/src/VideoStream.c
 )
 target_compile_definitions(moonlight-common-c PUBLIC
@@ -58,8 +63,10 @@ target_compile_definitions(moonlight-common-c PUBLIC
 target_include_directories(moonlight-common-c PUBLIC
     moonlight-common-c/src
     moonlight-common-c/enet/include
-    moonlight-common-c/reedsolomon)
-target_compile_features(moonlight-common-c PUBLIC c_std_99)
+    moonlight-common-c/nanors
+    moonlight-common-c/nanors/deps
+    moonlight-common-c/nanors/deps/obl)
+target_compile_features(moonlight-common-c PUBLIC c_std_11)
 set_target_properties(moonlight-common-c
     PROPERTIES
         COMPILE_FLAGS
@@ -251,7 +258,9 @@ target_include_directories(moonlight-wasm PUBLIC
     wasm/dispatcher
     moonlight-common-c/src
     moonlight-common-c/enet/include
-    moonlight-common-c/reedsolomon
+    moonlight-common-c/nanors
+    moonlight-common-c/nanors/deps
+    moonlight-common-c/nanors/deps/obl
     libgamestream
     h264bitstream
     opus/include
@@ -288,7 +297,7 @@ target_link_libraries(moonlight-wasm PUBLIC
     opus
     moonlight-common-c
     moonlight-enet
-    moonlight-rs
+    moonlight-nanors
 )
 
 set(EMSCRIPTEN_OUTPUT_FILES
