@@ -100,23 +100,33 @@ If new strings are introduced, they should first be added to `en-US.json`, which
 
 ## Third-Party Dependencies
 
-This repository includes several third-party dependencies required for application functionality. The following rules apply to each dependency:
+This project relies on several third-party dependencies sourced from their respective upstream repositories. These dependencies are maintained separately from the main project, and their updates are manually incorporated into the corresponding dependency files by the maintainer.
 
-- `libgamestream` — modifications are allowed when required for project functionality or new features.
-- `h264bitstream` — **manual modifications are not allowed**; updates should only come from the official [upstream repository](https://github.com/cgutman/h264bitstream) and be performed by the maintainer.
-- `moonlight-common-c` — updates should generally come from the official [upstream repository](https://github.com/moonlight-stream/moonlight-common-c). However, some project-specific changes may be required to maintain Tizen compatibility. Any upstream updates and project-specific changes should only be performed by the maintainer.
+Unless explicitly stated otherwise, manual modifications to third-party dependencies are not permitted, and updates must follow the policies outlined below:
+
+- `material` — The [upstream repository](https://github.com/google/material-design-lite) is no longer actively maintained, and no further upstream updates are expected. Any changes, if ever required, should only be performed by the maintainer.
+- `material-icons` — The [upstream repository](https://github.com/material-icons/material-icons-font) is no longer actively maintained, and no further upstream updates are expected. Any changes, if ever required, should only be performed by the maintainer.
+- `libgamestream` — The [upstream source](https://github.com/moonlight-stream/moonlight-embedded/tree/master/libgamestream) is part of the `moonlight-embedded` repository, but the exact upstream revision currently incorporated into this project is not tracked. Modifications may be considered when required to support additional application functionality, implement new features, or provide other improvements. Any proposed changes must be discussed with the maintainer beforehand and are subject to approval.
+- `h264bitstream` — Updates should only come from the [upstream repository](https://github.com/cgutman/h264bitstream) and be incorporated by the maintainer.
+- `moonlight-common-c` — Updates should only come from the [upstream repository](https://github.com/moonlight-stream/moonlight-common-c). However, some project-specific changes are required to maintain Tizen compatibility. Both upstream updates and project-specific modifications should only be performed by the maintainer.
 
   The following files currently require manual updates to preserve Tizen-specific functionality:
   - `moonlight-common-c/.gitmodules`
   - `moonlight-common-c/src/Platform.h`
   - `moonlight-common-c/src/PlatformSockets.c`
 
-- `enet` (submodule of `moonlight-common-c`) — updates should generally come from the official [upstream repository](https://github.com/cgutman/enet). The same update policy and Tizen-specific exceptions described for `moonlight-common-c` also apply here.
+- `enet` (submodule of `moonlight-common-c`) — Updates should only come from the [upstream repository](https://github.com/cgutman/enet). The same update policy and Tizen-specific exceptions described for `moonlight-common-c` also apply here.
 
   The following file currently requires manual updates to preserve Tizen-specific functionality:
   - `moonlight-common-c/enet/unix.c`
-- `opus` — **manual modifications are not allowed**; updates should only come from the official [upstream repository](https://github.com/xiph/opus) and be performed by the maintainer.
-- `ports` — **manual modifications are not allowed**; there is no dedicated upstream repository. Updates, if ever required, should only be performed by the maintainer.
+
+- `nanors` (submodule of `moonlight-common-c`) — Updates should only come from the [upstream repository](https://github.com/ursoid-tech/nanors). The same update policy described for `moonlight-common-c` also applies here.
+- `opus` — Updates should only come from the [upstream repository](https://github.com/xiph/opus) and be incorporated by the maintainer.
+- `ports` — There is no dedicated upstream repository and no further updates are expected. Any changes, if ever required, should only be performed by the maintainer.
+
+**IMPORTANT:** Pull requests involving unauthorized manual modifications to third-party dependencies may be rejected. Please take these restrictions into account before proposing changes that require modifying such dependencies.
+
+For more information about the upstream repositories and the exact revisions currently used by the project, see the [DEPENDENCIES](https://github.com/brightcraft/moonlight-tizen/blob/master/DEPENDENCIES.md) file.
 
 ### Dependency Guidelines
 
