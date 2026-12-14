@@ -190,7 +190,7 @@ var sendMessage = function(method, params) {
             timeoutId = setTimeout(function() {
               if (!isFinished) {
                 isFinished = true;
-                console.warn('%c[messages.js, sendMessage]', 'color: gray;', 'Warning: HTTPS request timed out, canceling C++ HTTP request for URL:', url);
+                console.warn('%c[messages.js, sendMessage]', 'color: orange;', 'Warning: HTTPS request timed out, canceling C++ HTTP request for URL:', url);
                 SyncFunctions['cancelRequest']();
                 reject(-1); // GS_FAILED
                 innerResolve(); // Unlock the JS queue!
@@ -282,42 +282,57 @@ var handlePromiseMessage = function(callbackId, type, msg) {
  * @return {void}
  */
 function handleMessage(msg) {
-  console.log('%c[messages.js, handleMessage]', 'color: gray;', 'Message data: ', msg);
+  console.log('%c[messages.js, handleMessage]', 'color: green;', 'Message data: ', msg);
   // If it's a recognized event, notify the appropriate function
   if (msg.indexOf('streamTerminated: ') === 0) {
-    // Close the Stream Menu if it is open
-    closeStreamMenuDialog(false);
-    // Release the audio scheduler of the Web Audio backend, which is a no-op for the EMSS backend
-    stopAudioScheduler();
-    // Remove the on-screen overlays
-    $('#connection-warnings, #performance-stats').css('display', 'none');
-    // Remove the video stream now
-    $('#listener').removeClass('fullscreen');
-    $('#loadingSpinner').css('display', 'none');
-    $('body').css('backgroundColor', 'var(--theme-background)');
-    $('#wasm_module').css('display', 'none');
-    // Show a termination snackbar message if the termination was unexpected
+    // Prepare the transition to leave the stream view and show the app list afterwards
+    leaveStreamView();
+    // Show a termination message for each known error code
     var errorCode = parseInt(msg.replace('streamTerminated: ', ''));
     switch (errorCode) {
       case 0: // ML_ERROR_GRACEFUL_TERMINATION
         break;
       case -100: // ML_ERROR_NO_VIDEO_TRAFFIC
-        snackbarLogLong('No video received from host. Check the host PC\'s firewall and port forwarding rules.');
+        setTimeout(() => {
+          warningDialog(t('Connection Error'),
+            t('No video received from host. Check the host PC\'s firewall and port forwarding rules.')
+          );
+        }, 1200);
         break;
       case -101: // ML_ERROR_NO_VIDEO_FRAME
-        snackbarLogLong('Your network connection isn\'t performing well. Reduce your video bitrate setting or try a faster connection.');
+        setTimeout(() => {
+          warningDialog(t('Connection Error'),
+            t('Your network connection isn\'t performing well. Reduce your video bitrate setting or try a faster connection.')
+          );
+        }, 1200);
         break;
       case -102: // ML_ERROR_UNEXPECTED_EARLY_TERMINATION
-        snackbarLogLong('Something went wrong on your host PC when starting the stream. Restart your host PC and try again.');
+        setTimeout(() => {
+          warningDialog(t('Connection Error'),
+            t('Something went wrong on your host PC when starting the stream. Restart your host PC and try again.')
+          );
+        }, 1200);
         break;
       case -103: // ML_ERROR_PROTECTED_CONTENT
-        snackbarLogLong('An issue occurred on your host PC while starting the stream. Make sure you don\'t have any DRM-protected content open on your host PC.');
+        setTimeout(() => {
+          warningDialog(t('Connection Error'),
+            t('An issue occurred on your host PC while starting the stream. Make sure you don\'t have any DRM-protected content open on your host PC.')
+          );
+        }, 1200);
         break;
       case -104: // ML_ERROR_FRAME_CONVERSION
-        snackbarLogLong('The host PC reported a fatal video encoding error. Try disabling HDR mode, changing the streaming resolution, or changing your host PC\'s display resolution.');
+        setTimeout(() => {
+          warningDialog(t('Connection Error'),
+            t('The host PC reported a fatal video encoding error. Try disabling HDR mode, changing the streaming resolution, or changing your host PC\'s display resolution.')
+          );
+        }, 1200);
         break;
       case -200: // ERROR_VIDEO_SETUP_FAILED
-        snackbarLogLong('The TV was unable to start the streaming with the selected video settings. Try reducing the resolution or frame rate and consider changing the codec.');
+        setTimeout(() => {
+          warningDialog(t('Connection Error'),
+            t('The TV was unable to start the streaming with the selected video settings. Try reducing the resolution or frame rate and consider changing the codec.')
+          );
+        }, 1200);
         break;
       default:
         snackbarLogLong('Connection terminated');
@@ -327,36 +342,17 @@ function handleMessage(msg) {
     if (errorCode === 0 && $('#quitAppAfterSwitch').prop('checked')) {
       // Quit running app after the stream session ends and return to the app list with no current game
       stopGame(api, function() {
-        // Scroll to the current game row
-        Navigation.switch();
-        // Switch to Apps view
-        if (!window.isDialogOpen) {
-          Navigation.change(Views.Apps);
-        }
+        navigateToAppsView();
       });
     } else {
       // Refresh the server info to update the current game and app list
       api.refreshServerInfo().then(function(ret) {
         // Return to the app list with new current game
-        showApps(api).then(() => {
-          // Scroll to the current game row
-          Navigation.switch();
-          // Switch to Apps view
-          if (!window.isDialogOpen) {
-            Navigation.change(Views.Apps);
-          }
-        });
+        showApps(api).then(() => navigateToAppsView());
       }, function(failedRefreshInfo) {
         console.error('%c[messages.js, handleMessage]', 'color: red;', 'Error: Failed to refresh server info! Returned error was: ' + failedRefreshInfo + '!');
         // Return to the app list anyway
-        showApps(api).then(() => {
-          // Scroll to the current game row
-          Navigation.switch();
-          // Switch to Apps view
-          if (!window.isDialogOpen) {
-            Navigation.change(Views.Apps);
-          }
-        });
+        showApps(api).then(() => navigateToAppsView());
       });
     }
   } else if (msg === 'Connection Established') {
@@ -372,8 +368,16 @@ function handleMessage(msg) {
     // Show transient message as notification
     snackbarLogLong(translateBackendMessage(msg.replace('TransientMsg: ', '')));
   } else if (msg.indexOf('DialogMsg: ') === 0) {
-    // Show dialog message using the warning dialog
-    warningDialog(t('Connection Error'), translateBackendMessage(msg.replace('DialogMsg: ', '')));
+    // Prepare the transition to leave the stream view and show the app list afterwards
+    leaveStreamView();
+    // Show a termination message for any unexpected error code
+    setTimeout(() => {
+      warningDialog(t('Connection Error'),
+        translateBackendMessage(msg.replace('DialogMsg: ', ''))
+      );
+    }, 1200);
+    // Return to the app list and push the Apps view
+    showApps(api).then(() => navigateToAppsView());
   } else if (msg === 'displayVideo') {
     // Show the video stream now
     $('#listener').addClass('fullscreen');
@@ -410,19 +414,20 @@ function handleMessage(msg) {
     const gamepadIdx = parseInt(eventData[0]);
     const weakMagnitude = parseFloat(eventData[1]);
     const strongMagnitude = parseFloat(eventData[2]);
-    const gamepads = navigator.getGamepads();
-    const gamepad = gamepads[gamepadIdx];
-    // Check if the gamepad exists and if it has a vibrationActuator associated with it
-    if (gamepad && gamepad.vibrationActuator) {
-      console.log('%c[messages.js, handleMessage]', 'color: gray;', 'Playing rumble on gamepad ' + gamepadIdx + ' with weak magnitude ' + weakMagnitude + ' and strong magnitude ' + strongMagnitude + '...');
-      gamepad.vibrationActuator.playEffect('dual-rumble', {
+    const activeGamepads = navigator.getGamepads();
+    const currentGamepad = activeGamepads[gamepadIdx];
+    // Check if the gamepad supports the vibration feature
+    if (currentGamepad && currentGamepad.vibrationActuator) {
+      console.log('%c[messages.js, handleMessage]', 'color: green;', 'Playing rumble on gamepad ' + gamepadIdx + ' with weak magnitude ' + weakMagnitude + ' and strong magnitude ' + strongMagnitude + '...');
+      // Play the rumble effect on the specified gamepad
+      currentGamepad.vibrationActuator.playEffect('dual-rumble', {
         startDelay: 0,
         duration: 5000, // Moonlight should be sending another rumble event when stopping
         weakMagnitude: weakMagnitude,
         strongMagnitude: strongMagnitude,
       });
     } else {
-      console.warn('%c[messages.js, handleMessage]', 'color: gray;', 'Warning: Gamepad ' + gamepadIdx + ' does not support the rumble feature!');
+      console.warn('%c[messages.js, handleMessage]', 'color: orange;', 'Warning: Gamepad ' + gamepadIdx + ' does not support the rumble feature!');
     }
   } else if (msg.indexOf('mouseEmulationOn') === 0) {
     // Show mouse emulation enable status as a notification

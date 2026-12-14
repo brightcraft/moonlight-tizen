@@ -10,7 +10,7 @@ var common = (function() {
   function createWASMModule() {
     Module = {
       onRuntimeInitialized: () => {
-        console.log('%c[common.js, createWASMModule]', 'color: gray;', 'WASM runtime initialized.');
+        console.log('%c[common.js, createWASMModule]', 'color: green;', 'WASM runtime initialized.');
         updateStatus('RUNNING');
 
         if (typeof window.moduleDidLoad !== 'undefined') {
@@ -18,10 +18,10 @@ var common = (function() {
         }
       },
       onAbort: () => {
-        console.warn('%c[common.js, createWASMModule]', 'color: gray;', 'Warning: WASM abort called!');
+        console.warn('%c[common.js, createWASMModule]', 'color: orange;', 'Warning: WASM abort called!');
       },
       onExit: (status) => {
-        console.log('%c[common.js, createWASMModule]', 'color: gray;', 'WASM exit called. Status: ' + status + '.');
+        console.log('%c[common.js, createWASMModule]', 'color: green;', 'WASM exit called. Status: ' + status + '.');
       },
     }; // Module
 
@@ -84,7 +84,7 @@ var common = (function() {
     if (typeof window.handleMessage !== 'undefined') {
       window.handleMessage(message_event);
     } else {
-      console.log('%c[common.js, handleMessage]', 'color: gray;', 'Unhandled message: ' + message_event.data);
+      console.warn('%c[common.js, handleMessage]', 'color: orange;', 'Unhandled message: ' + message_event.data);
     }
   }
 
@@ -101,7 +101,7 @@ var common = (function() {
    * @param {Object} attrs Optional dictionary of additional attributes.
    */
   function domContentLoaded(name, tool, path, width, height, attrs) {
-    // If the page loads before the Native Client module loads, then set the
+    // If the page loads before the WebAssembly module loads, then set the
     // status message indicating that the module is still loading.  Otherwise,
     // do not change the status message.
     updateStatus('Page loaded.');
@@ -123,7 +123,7 @@ var common = (function() {
   function updateStatus(opt_message) {
     if (opt_message) {
       statusText = opt_message;
-      console.log('%c[common.js, updateStatus]', 'color: gray;', 'Update status: ' + statusText);
+      console.log('%c[common.js, updateStatus]', 'color: green;', 'Update status: ' + statusText);
     }
     var statusField = document.getElementById('statusField');
     if (statusField) {

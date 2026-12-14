@@ -7,11 +7,13 @@ add_compile_options(-w -s WASM=1 -fno-ident -Os -flto -DSAMSUNG_WRT -DOS_WASM -D
 add_library(moonlight-nanors STATIC
     moonlight-common-c/nanors/rs.c
     moonlight-common-c/nanors/deps/obl/oblas_common.c
-    moonlight-common-c/nanors/deps/obl/oblas_lite.c)
+    moonlight-common-c/nanors/deps/obl/oblas_lite.c
+)
 target_include_directories(moonlight-nanors PUBLIC
     moonlight-common-c/nanors
     moonlight-common-c/nanors/deps
-    moonlight-common-c/nanors/deps/obl)
+    moonlight-common-c/nanors/deps/obl
+)
 target_compile_features(moonlight-nanors PUBLIC c_std_99)
 
 add_library(moonlight-enet STATIC
@@ -30,9 +32,11 @@ target_compile_definitions(moonlight-enet PUBLIC
     HAS_SOCKLEN_T=1
     HAS_FCNTL=1
     NO_MSGAPI=1
-    HAS_SOCKLEN_T=1)
+    HAS_SOCKLEN_T=1
+)
 target_include_directories(moonlight-enet PUBLIC
-    moonlight-common-c/enet/include)
+    moonlight-common-c/enet/include
+)
 
 add_library(moonlight-common-c STATIC
     moonlight-common-c/src/AudioStream.c
@@ -59,18 +63,21 @@ add_library(moonlight-common-c STATIC
     moonlight-common-c/src/VideoStream.c
 )
 target_compile_definitions(moonlight-common-c PUBLIC
-    LC_CHROME)
+    LC_CHROME
+)
 target_include_directories(moonlight-common-c PUBLIC
     moonlight-common-c/src
     moonlight-common-c/enet/include
     moonlight-common-c/nanors
     moonlight-common-c/nanors/deps
-    moonlight-common-c/nanors/deps/obl)
+    moonlight-common-c/nanors/deps/obl
+)
 target_compile_features(moonlight-common-c PUBLIC c_std_11)
 set_target_properties(moonlight-common-c
     PROPERTIES
         COMPILE_FLAGS
-            "-s USE_CRYPTO=1 -s USE_SSL=1")
+            "-s USE_CRYPTO=1 -s USE_SSL=1"
+)
 
 add_library(libgamestream STATIC
     libgamestream/http.c
@@ -78,11 +85,13 @@ add_library(libgamestream STATIC
     libgamestream/pairing.c
 )
 target_include_directories(libgamestream PUBLIC
-    libgamestream)
+    libgamestream
+)
 set_target_properties(libgamestream
     PROPERTIES
         COMPILE_FLAGS
-            "-s USE_CRYPTO=1 -s USE_SSL=1 -s USE_CURL=1")
+            "-s USE_CRYPTO=1 -s USE_SSL=1 -s USE_CURL=1"
+)
 
 add_library(h264bitstream STATIC
     h264bitstream/h264_nal.c
@@ -90,7 +99,8 @@ add_library(h264bitstream STATIC
     h264bitstream/h264_stream.c
 )
 target_include_directories(h264bitstream PUBLIC
-    h264bitstream)
+    h264bitstream
+)
 target_compile_features(h264bitstream PUBLIC c_std_99)
 
 add_library(opus STATIC
@@ -234,13 +244,15 @@ target_include_directories(opus PUBLIC
     opus/src
     opus/silk
     opus/celt
-    opus/silk/fixed)
+    opus/silk/fixed
+)
 target_compile_definitions(opus PUBLIC
-     USE_ALLOCA
-     HAVE_LRINT
-     HAVE_LRINTF
-     FIXED_POINT
-     OPUS_BUILD)
+    USE_ALLOCA
+    HAVE_LRINT
+    HAVE_LRINTF
+    FIXED_POINT
+    OPUS_BUILD
+)
 
 add_executable(moonlight-wasm
     wasm/libchelper.c
@@ -272,7 +284,8 @@ target_include_directories(moonlight-wasm PUBLIC
 set_target_properties(moonlight-wasm
     PROPERTIES
         COMPILE_FLAGS
-            "-s USE_CRYPTO=1 -s USE_SSL=1 -s USE_CURL=1")
+            "-s USE_CRYPTO=1 -s USE_SSL=1 -s USE_CURL=1"
+)
 target_compile_features(moonlight-wasm PUBLIC cxx_std_17)
 set_target_properties(moonlight-wasm
     PROPERTIES
@@ -290,7 +303,8 @@ set_target_properties(moonlight-wasm
              -s ENVIRONMENT_MAY_BE_TIZEN \
              -s USE_CRYPTO=1 \
              -s USE_SSL=1 \
-             -s USE_CURL=1")
+             -s USE_CURL=1"
+)
 target_link_libraries(moonlight-wasm PUBLIC
     libgamestream
     h264bitstream

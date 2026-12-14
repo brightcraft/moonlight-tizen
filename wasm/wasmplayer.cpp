@@ -47,7 +47,6 @@ static std::vector<unsigned char> s_DecodeBuffer;
 
 static TimeStamp s_frameDuration;
 static TimeStamp s_pktPts;
-
 static TimeStamp s_ptsDiff;
 static TimeStamp s_lastSec;
 
@@ -57,7 +56,7 @@ static std::chrono::time_point<std::chrono::steady_clock> s_lastTime;
 static bool s_hasFirstFrame = false;
 static bool s_FramePacingEnabled = false;
 
-static uint32_t total_bytes = 0;
+static uint64_t totalBytes = 0;
 static int m_LastFrameNumber = 0;
 
 static std::string s_StatString = "";
@@ -71,21 +70,21 @@ MoonlightInstance::SourceListener::SourceListener(
 ) : m_Instance(instance) {}
 
 void MoonlightInstance::SourceListener::OnSourceOpen() {
-  ClLogMessage("EMSS::OnOpen\n");
+  ClLogMessage("Elementary media stream source state: Open\n");
   std::unique_lock<std::mutex> lock(m_Instance->m_Mutex);
   m_Instance->m_EmssReadyState = EmssReadyState::kOpen;
   m_Instance->m_EmssStateChanged.notify_all();
 }
 
 void MoonlightInstance::SourceListener::OnSourceOpenPending() {
-  ClLogMessage("EMSS::OnOpenPending\n");
+  ClLogMessage("Elementary media stream source state: OpenPending\n");
   std::unique_lock<std::mutex> lock(m_Instance->m_Mutex);
   m_Instance->m_EmssReadyState = EmssReadyState::kOpenPending;
   m_Instance->m_EmssStateChanged.notify_all();
 }
 
 void MoonlightInstance::SourceListener::OnSourceClosed() {
-  ClLogMessage("EMSS::OnClosed\n");
+  ClLogMessage("Elementary media stream source state: Closed\n");
   std::unique_lock<std::mutex> lock(m_Instance->m_Mutex);
   m_Instance->m_EmssReadyState = EmssReadyState::kClosed;
   m_Instance->m_EmssStateChanged.notify_all();
@@ -96,20 +95,20 @@ MoonlightInstance::AudioTrackListener::AudioTrackListener(
 ) : m_Instance(instance) {}
 
 void MoonlightInstance::AudioTrackListener::OnTrackOpen() {
-  ClLogMessage("AUDIO ElementaryMediaTrack::OnTrackOpen\n");
+  ClLogMessage("Audio elementary media track state: Open\n");
   std::unique_lock<std::mutex> lock(m_Instance->m_Mutex);
   m_Instance->m_AudioStarted = true;
   m_Instance->m_EmssAudioStateChanged.notify_all();
 }
 
 void MoonlightInstance::AudioTrackListener::OnTrackClosed(samsung::wasm::ElementaryMediaTrack::CloseReason) {
-  ClLogMessage("AUDIO ElementaryMediaTrack::OnTrackClosed\n");
+  ClLogMessage("Audio elementary media track state: Closed\n");
   std::unique_lock<std::mutex> lock(m_Instance->m_Mutex);
   m_Instance->m_AudioStarted = false;
 }
 
 void MoonlightInstance::AudioTrackListener::OnSessionIdChanged(samsung::wasm::SessionId new_session_id) {
-  ClLogMessage("AUDIO ElementaryMediaTrack::OnSessionIdChanged\n");
+  ClLogMessage("Audio elementary media track state: SessionIdChanged\n");
   std::unique_lock<std::mutex> lock(m_Instance->m_Mutex);
   m_Instance->m_AudioSessionId.store(new_session_id);
 }
@@ -119,7 +118,7 @@ MoonlightInstance::VideoTrackListener::VideoTrackListener(
 ) : m_Instance(instance) {}
 
 void MoonlightInstance::VideoTrackListener::OnTrackOpen() {
-  ClLogMessage("VIDEO ElementaryMediaTrack::OnTrackOpen\n");
+  ClLogMessage("Video elementary media track state: Open\n");
   std::unique_lock<std::mutex> lock(m_Instance->m_Mutex);
   m_Instance->m_VideoStarted = true;
   m_Instance->m_EmssVideoStateChanged.notify_all();
@@ -127,13 +126,13 @@ void MoonlightInstance::VideoTrackListener::OnTrackOpen() {
 }
 
 void MoonlightInstance::VideoTrackListener::OnTrackClosed(samsung::wasm::ElementaryMediaTrack::CloseReason) {
-  ClLogMessage("VIDEO ElementaryMediaTrack::OnTrackClosed\n");
+  ClLogMessage("Video elementary media track state: Closed\n");
   std::unique_lock<std::mutex> lock(m_Instance->m_Mutex);
   m_Instance->m_VideoStarted = false;
 }
 
 void MoonlightInstance::VideoTrackListener::OnSessionIdChanged(samsung::wasm::SessionId new_session_id) {
-  ClLogMessage("VIDEO ElementaryMediaTrack::OnSessionIdChanged\n");
+  ClLogMessage("Video elementary media track state: SessionIdChanged\n");
   std::unique_lock<std::mutex> lock(m_Instance->m_Mutex);
   m_Instance->m_VideoSessionId.store(new_session_id);
 }
@@ -152,10 +151,12 @@ bool MoonlightInstance::InitializeRenderingSurface(int width, int height) {
 
 // Logs why a step of the media pipeline setup stopped waiting, and returns the error to report for it
 int MoonlightInstance::MediaSetupWaitFailed(const char* step) {
+  // Check whether the connection was cancelled while waiting for the step to complete
   if (g_Instance->m_ConnectionCancelled) {
     ClLogMessage("Connection cancelled during %s wait\n", step);
     return -1;
   }
+
   ClLogMessage("Timed out after %lld ms during %s wait\n", (long long)kMediaSetupTimeout.count(), step);
   return ERROR_VIDEO_SETUP_FAILED;
 }
@@ -165,14 +166,15 @@ int MoonlightInstance::StartupVidDecSetup(int videoFormat, int width, int height
   g_Instance->m_MediaElement.SetSrc(g_Instance->m_Source.get());
   // Mark the source as attached, so that it gets closed if the connection fails from here on
   g_Instance->m_SourceAttached = true;
-  ClLogMessage("Waiting to close\n");
 
+  ClLogMessage("Waiting for media element to close...\n");
+  // Wait for the media element to close, checking for the Closed state
   if (!g_Instance->WaitFor(&g_Instance->m_EmssStateChanged, [] {
     return g_Instance->m_EmssReadyState == EmssReadyState::kClosed;
   }, kMediaSetupTimeout)) {
     return MediaSetupWaitFailed("initial close");
   }
-  ClLogMessage("Closed\n");
+  ClLogMessage("Media element closed.\n");
 
   // The Web Audio backend renders the audio itself in platform/audio.js, so the EMSS audio
   // track is only added when the EMSS backend is selected
@@ -181,29 +183,29 @@ int MoonlightInstance::StartupVidDecSetup(int videoFormat, int width, int height
     switch (CHANNEL_COUNT_FROM_AUDIO_CONFIGURATION(g_Instance->m_AudioConfig)) {
       case 2:
         channelLayout = samsung::wasm::ChannelLayout::kStereo; // Audio Channel: Stereo
-        ClLogMessage("Selected channel layout for Stereo audio\n");
+        ClLogMessage("Selected audio channel layout for Stereo\n");
         break;
       case 6:
         channelLayout = samsung::wasm::ChannelLayout::k5_1; // Audio Channel: 5.1 Surround Sound
-        ClLogMessage("Selected channel layout for 5.1 Surround audio\n");
+        ClLogMessage("Selected audio channel layout for 5.1 Surround Sound\n");
         break;
       case 8:
         channelLayout = samsung::wasm::ChannelLayout::k7_1; // Audio Channel: 7.1 Surround Sound
-        ClLogMessage("Selected channel layout for 7.1 Surround audio\n");
+        ClLogMessage("Selected audio channel layout for 7.1 Surround Sound\n");
         break;
       default:
-        ClLogMessage("Unable to select channel layout from audio configuration\n");
+        ClLogMessage("Unable to select channel layout from audio configuration!\n");
         break;
     }
 
     auto add_track_result = g_Instance->m_Source->AddTrack(
       samsung::wasm::ElementaryAudioTrackConfig {
-        "audio/webm; codecs=\"pcm\"", // Audio Codec: Pulse Code Modulation (PCM) Profile
-        {}, // Extradata: Empty
-        samsung::wasm::DecodingMode::kHardware, // Decoding mode: Hardware
-        samsung::wasm::SampleFormat::kS16, // Sample Format: 16-bit signed integer (S16)
-        channelLayout, // Channel Layout: Stereo (2-CH), 5.1 Surround (6-CH), 7.1 Surround (8-CH)
-        kSampleRate, // Sample Rate: 48 kHz (48000 Hz)
+        "audio/webm; codecs=\"pcm\"", // Selected audio MIME-type profile
+        {}, // Empty extradata
+        samsung::wasm::DecodingMode::kHardware, // Hardware decoding mode
+        samsung::wasm::SampleFormat::kS16, // 16-bit signed integer sample format
+        channelLayout, // Selected audio channel layout
+        kSampleRate, // 48 kHz sample rate
       }
     );
     if (add_track_result) {
@@ -211,7 +213,7 @@ int MoonlightInstance::StartupVidDecSetup(int videoFormat, int width, int height
       g_Instance->m_AudioTrack.SetListener(&g_Instance->m_AudioTrackListener);
     } else {
       // Fail now, because a track that was never added will never open
-      ClLogMessage("The TV rejected the audio track\n");
+      ClLogMessage("The TV rejected the audio track!\n");
       return -1;
     }
   }
@@ -413,7 +415,7 @@ int MoonlightInstance::StartupVidDecSetup(int videoFormat, int width, int height
         return ERROR_VIDEO_SETUP_FAILED;
       }
     } else {
-      ClLogMessage("Unsupported video format: %d\n", videoFormat);
+      ClLogMessage("Failed to select video format: (videoFormat=0x%x)\n", videoFormat);
       return ERROR_VIDEO_SETUP_FAILED;
     }
 
@@ -423,13 +425,13 @@ int MoonlightInstance::StartupVidDecSetup(int videoFormat, int width, int height
       ClLogMessage("Applying mimetype: %s\n", mimetype.c_str());
       auto add_track_result = g_Instance->m_Source->AddTrack(
         samsung::wasm::ElementaryVideoTrackConfig {
-          mimetype, // MIME-type: Selected Video Format
-          {}, // Extradata: Empty
-          samsung::wasm::DecodingMode::kHardware, // Decoding mode: Hardware
-          static_cast<uint32_t>(width), // Video resolution: Width
-          static_cast<uint32_t>(height), // Video resolution: Height
-          static_cast<uint32_t>(redrawRate), // Framerate: Numerator
-          1, // Framerate: Denominator
+          mimetype, // Selected video MIME-type profile
+          {}, // Empty extradata
+          samsung::wasm::DecodingMode::kHardware, // Hardware decoding mode
+          static_cast<uint32_t>(width), // Width of the video resolution
+          static_cast<uint32_t>(height), // Height of the video resolution
+          static_cast<uint32_t>(redrawRate), // Framerate numerator
+          1, // Framerate denominator
         }
       );
       // Check whether the TV accepted the requested video track configuration
@@ -440,7 +442,7 @@ int MoonlightInstance::StartupVidDecSetup(int videoFormat, int width, int height
         break;
       } else {
         // Fail now, because a track that was never added will never open
-        ClLogMessage("The TV rejected the video track (%s, %dx%d at %d FPS)\n", mimetype.c_str(), width, height, redrawRate);
+        ClLogMessage("The TV rejected the video track (%s, %dx%d at %d FPS)!\n", mimetype.c_str(), width, height, redrawRate);
         return ERROR_VIDEO_SETUP_FAILED;
       }
     }
@@ -451,45 +453,48 @@ int MoonlightInstance::StartupVidDecSetup(int videoFormat, int width, int height
     }
   }
 
-  ClLogMessage("Inb4 source open\n");
+  ClLogMessage("Opening media source...\n");
   g_Instance->m_Source->Open([](EmssOperationResult){});
+  // Wait for the media source to open, checking for the OpenPending or Open state
   if (!g_Instance->WaitFor(&g_Instance->m_EmssStateChanged, [] {
-    return g_Instance->m_EmssReadyState == EmssReadyState::kOpenPending ||
-           g_Instance->m_EmssReadyState == EmssReadyState::kOpen;
+    return g_Instance->m_EmssReadyState == EmssReadyState::kOpenPending || g_Instance->m_EmssReadyState == EmssReadyState::kOpen;
   }, kMediaSetupTimeout)) {
     return MediaSetupWaitFailed("open");
   }
+  ClLogMessage("Media source opened.\n");
 
-  ClLogMessage("Source ready to open\n");
+  ClLogMessage("Starting media playback...\n");
   g_Instance->m_MediaElement.Play([](EmssOperationResult err) {
     if (err != EmssOperationResult::kSuccess) {
-      ClLogMessage("Play error\n");
+      ClLogMessage("Failed to start playback.\n");
     } else {
-      ClLogMessage("Play success\n");
+      ClLogMessage("Playback started successfully.\n");
     }
   });
 
-  ClLogMessage("Waiting to start\n");
+  ClLogMessage("Waiting for audio and video streams to start...\n");
   // Only the EMSS backend opens an audio track, so the Web Audio backend has nothing to wait for
   if (g_Instance->m_AudioBackend == AudioBackend::Emss) {
+    // Wait for the audio state changes, then load the audio track
     if (!g_Instance->WaitFor(&g_Instance->m_EmssAudioStateChanged, [] {
       return g_Instance->m_AudioStarted.load();
     }, kMediaSetupTimeout)) {
       return MediaSetupWaitFailed("audio start");
     }
   }
+  // Wait for the video state changes, then load the video track
   if (!g_Instance->WaitFor(&g_Instance->m_EmssVideoStateChanged, [] {
     return g_Instance->m_VideoStarted.load();
   }, kMediaSetupTimeout)) {
     return MediaSetupWaitFailed("video start");
   }
+  ClLogMessage("Audio and video streams started.\n");
 
-  ClLogMessage("Started\n");
   return 0;
 }
 
 int MoonlightInstance::VidDecSetup(int videoFormat, int width, int height, int redrawRate, void* context, int drFlags) {
-  ClLogMessage("Video decoding setup has started.\n");
+  ClLogMessage("Starting video decoding setup...\n");
 
   // Resize the decode buffer based on initial decode buffer length
   s_DecodeBuffer.resize(INITIAL_DECODE_BUFFER_LEN);
@@ -503,17 +508,13 @@ int MoonlightInstance::VidDecSetup(int videoFormat, int width, int height, int r
   // Calculate frame duration from the frame rate
   s_frameDuration = TimeStamp(1.0 / (float)redrawRate);
 
-  // Initialize packet timestamp to zero
+  // Initialize the packet presentation timestamp
   s_pktPts = 0s;
+  s_ptsDiff = 0s;
+  s_lastSec = 0s;
 
   // Flag indicating whether this is the first frame of video to be decoded
   s_hasFirstFrame = false;
-
-  // Initialize the last second timestamp to zero
-  s_lastSec = 0s;
-
-  // Initialize the timestamp difference to zero
-  s_ptsDiff = 0s;
 
   // Set the frame pacing flag based on instance configuration
   s_FramePacingEnabled = g_Instance->m_FramePacingEnabled;
@@ -534,7 +535,7 @@ int MoonlightInstance::VidDecSetup(int videoFormat, int width, int height, int r
   m_LastFrameNumber = 0;
 
   // Reset the received byte count so the bitrate doesn't include data from a previous stream
-  total_bytes = 0;
+  totalBytes = 0;
 
   // Ensure that StartupVidDecSetup is called every time when VidDecSetup is invoked to reinitialize the media pipeline
   int initVidDec = StartupVidDecSetup(videoFormat, width, height, redrawRate, context, drFlags);
@@ -549,6 +550,8 @@ int MoonlightInstance::VidDecSetup(int videoFormat, int width, int height, int r
 }
 
 void MoonlightInstance::VidDecCleanup(void) {
+  ClLogMessage("Starting video decoding cleanup...\n");
+
   // Clear the decode buffer
   s_DecodeBuffer.clear();
 
@@ -557,8 +560,9 @@ void MoonlightInstance::VidDecCleanup(void) {
 }
 
 int MoonlightInstance::VidDecSubmitDecodeUnit(PDECODE_UNIT decodeUnit) {
-  // Check if video playback has not started
+  // Check if video playback has started
   if (!g_Instance->m_VideoStarted) {
+    // Indicate that video playback has started
     return DR_OK;
   }
 
@@ -609,8 +613,8 @@ int MoonlightInstance::VidDecSubmitDecodeUnit(PDECODE_UNIT decodeUnit) {
     s_hasFirstFrame = true;
   }
 
-  // Calculate the start of the pacing duration in milliseconds
-  uint32_t pacingStart = LiGetMillis();
+  // Calculate the start of the pacing duration in microseconds
+  uint64_t pacingStart = LiGetMicroseconds();
 
   // Check if the frame pacing is enabled
   if (s_FramePacingEnabled) {
@@ -638,22 +642,22 @@ int MoonlightInstance::VidDecSubmitDecodeUnit(PDECODE_UNIT decodeUnit) {
     }
   }
 
-  // Calculate the end of the pacing duration in milliseconds
-  uint32_t pacingEnd = LiGetMillis();
-
-  // Measure total pacer time based on calculated pacing duration
-  m_ActiveWndVideoStats.totalPacerTime += pacingEnd - pacingStart;
-
   // Update the timestamp of the last packet append
   s_lastTime = now;
 
+  // Calculate the end of the pacing duration in microseconds
+  uint64_t pacingEnd = LiGetMicroseconds();
+
+  // Measure total pacer time based on calculated pacing duration
+  m_ActiveWndVideoStats.totalPacerTimeUs += (pacingEnd - pacingStart);
+
   // Track the total number of bytes received by the decoding unit
-  total_bytes += decodeUnit->fullLength;
+  totalBytes += decodeUnit->fullLength;
 
   // Start performance stats collection if this is the first frame
   if (!m_LastFrameNumber) {
     // Record the timestamp when measurement started
-    m_ActiveWndVideoStats.measurementStartTimestamp = LiGetMillis();
+    m_ActiveWndVideoStats.measurementStartUs = LiGetMicroseconds();
     m_LastFrameNumber = decodeUnit->frameNumber;
   } else {
     // Any frame number greater than the last frame number + 1 represents a dropped frame
@@ -662,17 +666,17 @@ int MoonlightInstance::VidDecSubmitDecodeUnit(PDECODE_UNIT decodeUnit) {
     m_LastFrameNumber = decodeUnit->frameNumber;
   }
 
-  // Get the current time in milliseconds to check whether the stats window has elapsed
-  uint32_t nowMs = LiGetMillis();
+  // Get the current time in microseconds to check whether the stats window has elapsed
+  uint64_t nowUs = LiGetMicroseconds();
 
-  // Flip performance stats window roughly every second
-  if (m_ActiveWndVideoStats.measurementStartTimestamp + 1000 < nowMs) {
+  // Flip performance stats windows roughly every second
+  if (nowUs > m_ActiveWndVideoStats.measurementStartUs + 1000000) {
     // Update performance stats overlay if it's enabled
     if (g_Instance->m_PerformanceStatsEnabled == true) {
       // Create a container to hold aggregated stats for display
       VIDEO_STATS lastTwoWndStats = {};
       // Calculate the bitrate in megabits per second from the bytes received over the actual length of this window
-      lastTwoWndStats.receivedBitrate = (total_bytes * 8.0f) / ((nowMs - m_ActiveWndVideoStats.measurementStartTimestamp) * 1000.0f);
+      lastTwoWndStats.videoMegabitsPerSec = (totalBytes * 8.0) / (nowUs - m_ActiveWndVideoStats.measurementStartUs);
       // Add last window and current window to the aggregated stats
       AddVideoStats(m_LastWndVideoStats, lastTwoWndStats);
       AddVideoStats(m_ActiveWndVideoStats, lastTwoWndStats);
@@ -685,13 +689,13 @@ int MoonlightInstance::VidDecSubmitDecodeUnit(PDECODE_UNIT decodeUnit) {
     }
     // Reset byte count for the next measurement interval, even while the overlay is hidden,
     // so that enabling the overlay mid-stream doesn't report every byte since the stream started
-    total_bytes = 0;
+    totalBytes = 0;
     // Accumulate active window stats into global stats for overall tracking
     AddVideoStats(m_ActiveWndVideoStats, m_GlobalVideoStats);
     // Move current active stats to last window stats and reset active window stats for new interval
     memcpy(&m_LastWndVideoStats, &m_ActiveWndVideoStats, sizeof(m_ActiveWndVideoStats));
     memset(&m_ActiveWndVideoStats, 0, sizeof(m_ActiveWndVideoStats));
-    m_ActiveWndVideoStats.measurementStartTimestamp = LiGetMillis();
+    m_ActiveWndVideoStats.measurementStartUs = LiGetMicroseconds();
   }
 
   // Update min host processing latency if a valid value was provided
@@ -730,24 +734,24 @@ int MoonlightInstance::VidDecSubmitDecodeUnit(PDECODE_UNIT decodeUnit) {
   };
 
   // Track total time spent reassembling and decoding this frame
-  m_ActiveWndVideoStats.totalReassemblyTime += (uint32_t)MAX(0, (int32_t)(decodeUnit->enqueueTimeMs - decodeUnit->receiveTimeMs));
-  m_ActiveWndVideoStats.totalDecodeTime += (uint32_t)MAX(0, (int32_t)(LiGetMillis() - decodeUnit->enqueueTimeMs));
+  m_ActiveWndVideoStats.totalReassemblyTimeUs += (uint64_t)MAX(0, (int64_t)(decodeUnit->enqueueTimeUs - decodeUnit->receiveTimeUs));
+  m_ActiveWndVideoStats.totalDecodeTimeUs += (uint64_t)MAX(0, (int64_t)(LiGetMicroseconds() - decodeUnit->enqueueTimeUs));
   m_ActiveWndVideoStats.decodedFrames++;
 
   // Calculate time before rendering
-  uint32_t beforeRender = LiGetMillis();
+  uint64_t beforeRender = LiGetMicroseconds();
 
   // Attempt to append the packet to the video track for rendering
   if (g_Instance->m_VideoTrack.AppendPacket(pkt)) {
     // Calculate time after rendering
-    uint32_t afterRender = LiGetMillis();
+    uint64_t afterRender = LiGetMicroseconds();
     // Increment packet timestamp for next frame
     s_pktPts += s_frameDuration;
     // Track total render time and count rendered frames
-    m_ActiveWndVideoStats.totalRenderTime += afterRender - beforeRender;
+    m_ActiveWndVideoStats.totalRenderTimeUs += (afterRender - beforeRender);
     m_ActiveWndVideoStats.renderedFrames++;
   } else {
-    ClLogMessage("Append video packet failed\n");
+    ClLogMessage("Appending video packet failed\n");
     return DR_NEED_IDR;
   }
 
@@ -761,10 +765,10 @@ void MoonlightInstance::AddVideoStats(VIDEO_STATS& src, VIDEO_STATS& dst) {
   dst.renderedFrames += src.renderedFrames;
   dst.totalFrames += src.totalFrames;
   dst.networkDroppedFrames += src.networkDroppedFrames;
-  dst.totalReassemblyTime += src.totalReassemblyTime;
-  dst.totalDecodeTime += src.totalDecodeTime;
-  dst.totalPacerTime += src.totalPacerTime;
-  dst.totalRenderTime += src.totalRenderTime;
+  dst.totalReassemblyTimeUs += src.totalReassemblyTimeUs;
+  dst.totalDecodeTimeUs += src.totalDecodeTimeUs;
+  dst.totalPacerTimeUs += src.totalPacerTimeUs;
+  dst.totalRenderTimeUs += src.totalRenderTimeUs;
 
   // Update minimum host processing latency if it's not set or if the source has a valid smaller value
   if (dst.minHostProcessingLatency == 0) {
@@ -789,22 +793,20 @@ void MoonlightInstance::AddVideoStats(VIDEO_STATS& src, VIDEO_STATS& dst) {
     assert(dst.lastRtt > 0);
   }
 
-  // Get the current time in milliseconds
-  auto now = LiGetMillis();
-
   // Initialize the measurement start point if this is the first video stat window
-  if (!dst.measurementStartTimestamp) {
-    dst.measurementStartTimestamp = src.measurementStartTimestamp;
+  if (!dst.measurementStartUs) {
+    dst.measurementStartUs = src.measurementStartUs;
   }
 
   // Ensure the global measurement timestamp has already started first
-  assert(dst.measurementStartTimestamp <= src.measurementStartTimestamp);
+  assert(dst.measurementStartUs <= src.measurementStartUs);
 
   // Compute frames per second metrics for various stages of the video pipeline
-  dst.totalFps = (float)dst.totalFrames / ((float)(now - dst.measurementStartTimestamp) / 1000);
-  dst.receivedFps = (float)dst.receivedFrames / ((float)(now - dst.measurementStartTimestamp) / 1000);
-  dst.decodedFps = (float)dst.decodedFrames / ((float)(now - dst.measurementStartTimestamp) / 1000);
-  dst.renderedFps = (float)dst.renderedFrames / ((float)(now - dst.measurementStartTimestamp) / 1000);
+  double timeDiffSecs = (double)(LiGetMicroseconds() - dst.measurementStartUs) / 1000000.0;
+  dst.totalFps = (double)dst.totalFrames / timeDiffSecs;
+  dst.receivedFps = (double)dst.receivedFrames / timeDiffSecs;
+  dst.decodedFps = (double)dst.decodedFrames / timeDiffSecs;
+  dst.renderedFps = (double)dst.renderedFrames / timeDiffSecs;
 }
 
 void MoonlightInstance::FormatVideoStats(VIDEO_STATS& stats, char* output, int length) {
@@ -870,7 +872,7 @@ void MoonlightInstance::FormatVideoStats(VIDEO_STATS& stats, char* output, int l
       "Decoding frame rate: %.2f FPS\n"
       "Rendering frame rate: %.2f FPS\n"
       "Incoming bitrate from network: %.2f Mbps\n",
-      stats.receivedFps, stats.decodedFps, stats.renderedFps, stats.receivedBitrate
+      stats.receivedFps, stats.decodedFps, stats.renderedFps, stats.videoMegabitsPerSec
     );
     // Abort if string formatting failed or buffer overflowed
     if (ret < 0 || ret >= length - offset) {
@@ -882,7 +884,7 @@ void MoonlightInstance::FormatVideoStats(VIDEO_STATS& stats, char* output, int l
 
   // Only display host processing latency if latency data exists
   if (stats.framesWithHostProcessingLatency > 0) {
-    // Print min, max, and average host processing latency in milliseconds
+    // Print min, max, and average host processing latency
     ret = snprintf(
       &output[offset], length - offset,
       "Host processing latency min/max/average: %.1f/%.1f/%.1f ms\n",
@@ -902,7 +904,7 @@ void MoonlightInstance::FormatVideoStats(VIDEO_STATS& stats, char* output, int l
     char rttString[32];
     // Format the round-trip time string
     if (stats.lastRtt != 0) {
-      // Print the last RTT including variance in milliseconds
+      // Print the last RTT including variance
       snprintf(
         rttString, sizeof(rttString),
         "%u ms (variance: %u ms)",
@@ -923,9 +925,9 @@ void MoonlightInstance::FormatVideoStats(VIDEO_STATS& stats, char* output, int l
       "Average rendering time: %.2f ms\n",
       (float)stats.networkDroppedFrames / stats.totalFrames * 100,
       rttString,
-      (float)stats.totalDecodeTime / stats.decodedFrames,
-      (float)stats.totalPacerTime / stats.renderedFrames,
-      (float)stats.totalRenderTime / stats.renderedFrames
+      (double)(stats.totalDecodeTimeUs / 1000.0) / stats.decodedFrames,
+      (double)(stats.totalPacerTimeUs / 1000.0) / stats.renderedFrames,
+      (double)(stats.totalRenderTimeUs / 1000.0) / stats.renderedFrames
     );
     // Abort if string formatting failed or buffer overflowed
     if (ret < 0 || ret >= length - offset) {

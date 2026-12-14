@@ -327,25 +327,20 @@ body {
     align-items: center;
     justify-content: center;
 }
-.mdl-dialog {
+.mdl-dialog, .large-dialog {
     color: var(--theme-text-primary);
     background-color: var(--theme-surface-deep);
-    width: 30%;
     height: fit-content;
     padding: 20px;
     border: 2px solid var(--theme-focus-80);
     border-radius: 16px;
     box-shadow: 0 0 6px 2px var(--theme-focus);
 }
+.mdl-dialog {
+    width: 30%;
+}
 .large-dialog {
-    color: var(--theme-text-primary);
-    background-color: var(--theme-surface-deep);
-    width: 90%;
-    height: fit-content;
-    padding: 20px;
-    border: 2px solid var(--theme-focus-80);
-    border-radius: 16px;
-    box-shadow: 0 0 6px 2px var(--theme-focus);
+    width: 80%;
 }
 .mdl-dialog__title {
     margin: 0;
@@ -374,14 +369,14 @@ body {
     margin-bottom: 15px;
     border-radius: 8px;
 }
-#ipAddressInputField {
+#hostAddressInputField {
     display: block;
     margin: 15px 0 15px 0;
 }
 .mdl-textfield {
     width: 99.5%;
 }
-#ipAddressInputField .mdl-textfield__label {
+#hostAddressInputField .mdl-textfield__label {
     top: -12px;
 }
 .mdl-textfield__label {
@@ -432,7 +427,7 @@ body {
 .mdl-textfield.is-invalid .mdl-textfield__input:hover, .mdl-textfield.is-invalid .mdl-textfield__input:focus {
     box-shadow: 0 0 1px 2px var(--theme-danger);
 }
-#ipAddressSelectFields {
+#hostAddressSelectFields {
     display: none;
     margin: 15px 0 15px 0;
 }
@@ -449,10 +444,10 @@ body {
     font-weight: 200;
     letter-spacing: 0.5px;
 }
-#ipAddressSelectFields .mdl-textfield__label {
+#hostAddressSelectFields .mdl-textfield__label {
     top: -12px;
 }
-.ip-address-select-field {
+.host-address-select-field {
     width: 128px;
     height: 38px;
     border: 2px solid var(--theme-white-20);
@@ -462,11 +457,11 @@ body {
     text-indent: 10px;
     cursor: pointer;
 }
-.ip-address-select-field.hovered, .ip-address-select-field {
+.host-address-select-field.hovered, .host-address-select-field {
     color: var(--theme-text-secondary);
     background-color: var(--theme-surface);
 }
-.ip-address-select-field.hovered, .ip-address-select-field:hover {
+.host-address-select-field.hovered, .host-address-select-field:hover {
     border-color: var(--theme-accent);
     box-shadow: 0 0 0 3px var(--theme-focus-20);
 }
@@ -549,13 +544,13 @@ body {
 }
 .navGuideLabelText {
     color: var(--theme-text-secondary);
-    font-size: 1.65rem;
+    font-size: 1.60rem;
     letter-spacing: 0.5px;
     text-transform: uppercase;
 }
 .navGuideDialogControls {
     padding: 5px 0 5px 0;
-    font-size: 1.45rem;
+    font-size: 1.40rem;
     letter-spacing: 0.5px;
 }
 .navGuideRemoteText {
@@ -911,7 +906,7 @@ body {
     border: 0;
     border-radius: inherit;
     opacity: 0;
-    object-fit: cover;
+    object-fit: fill;
     transition: opacity 0.2s ease-out;
 }
 #game-grid .mdl-card img.fade-in {
@@ -1259,7 +1254,7 @@ body {
     border: 2px solid #ffa620;
 }
 #selectResolution, #selectFramerate, #selectBitrate, #selectLanguage, #removeAllHostsBtn,
-#selectAudioBackend, #selectAudio, #selectAudioJitter, #selectCodec, #navigationGuideBtn,
+#selectAudioBackend, #selectAudioConfig, #selectAudioJitter, #selectCodec, #navigationGuideBtn,
 #checkUpdatesBtn, #restartAppBtn {
     margin-bottom: 12px;
     font-size: 1.45rem;
@@ -1267,9 +1262,9 @@ body {
     text-indent: 30px;
 }
 #selectResolution, #selectFramerate, #selectBitrate, #framePacingBtn, #selectLanguage, #darkModeBtn,
-#ipAddressFieldModeBtn, #sortAppsListBtn, #optimizeGamesBtn, #quitAppAfterBtn, #removeAllHostsBtn,
+#hostAddressFieldModeBtn, #sortAppsListBtn, #optimizeGamesBtn, #quitAppAfterBtn, #removeAllHostsBtn,
 #swapMouseButtonsBtn, #rumbleFeedbackBtn, #mouseEmulationBtn, #flipABfaceButtonsBtn, #flipXYfaceButtonsBtn,
-#selectAudioBackend, #selectAudio, #audioSyncBtn, #selectAudioJitter, #playHostAudioBtn, #decryptHostAudioBtn,
+#selectAudioBackend, #selectAudioConfig, #audioSyncBtn, #selectAudioJitter, #playHostAudioBtn, #decryptHostAudioBtn,
 #selectCodec, #hdrModeBtn, #fullRangeBtn, #gameModeBtn, #unlockAllFpsBtn, #optimizeBitrateBtn,
 #disableWarningsBtn, #performanceStatsBtn, #navigationGuideBtn, #checkUpdatesBtn, #restartAppBtn {
     color: var(--theme-text-primary);
@@ -1298,12 +1293,12 @@ body {
 }
 #selectResolution:hover, #selectResolution:focus, #selectFramerate:hover, #selectFramerate:focus, #selectBitrate:hover,
 #selectBitrate:focus, #framePacingBtn:hover, #framePacingBtn:focus, #selectLanguage:hover, #selectLanguage:focus,
-#darkModeBtn:hover, #darkModeBtn:focus, #ipAddressFieldModeBtn:hover, #ipAddressFieldModeBtn:focus, #sortAppsListBtn:hover,
+#darkModeBtn:hover, #darkModeBtn:focus, #hostAddressFieldModeBtn:hover, #hostAddressFieldModeBtn:focus, #sortAppsListBtn:hover,
 #sortAppsListBtn:focus, #optimizeGamesBtn:hover, #optimizeGamesBtn:focus, #quitAppAfterBtn:hover, #quitAppAfterBtn:focus,
 #removeAllHostsBtn:hover, #removeAllHostsBtn:focus, #swapMouseButtonsBtn:hover, #swapMouseButtonsBtn:focus, #rumbleFeedbackBtn:hover,
 #rumbleFeedbackBtn:focus, #mouseEmulationBtn:hover, #mouseEmulationBtn:focus, #flipABfaceButtonsBtn:hover, #flipABfaceButtonsBtn:focus,
-#flipXYfaceButtonsBtn:hover, #flipXYfaceButtonsBtn:focus, #selectAudioBackend:hover, #selectAudioBackend:focus, #selectAudio:hover,
-#selectAudio:focus, #audioSyncBtn:hover, #audioSyncBtn:focus, #selectAudioJitter:hover, #selectAudioJitter:focus, #playHostAudioBtn:hover,
+#flipXYfaceButtonsBtn:hover, #flipXYfaceButtonsBtn:focus, #selectAudioBackend:hover, #selectAudioBackend:focus, #selectAudioConfig:hover,
+#selectAudioConfig:focus, #audioSyncBtn:hover, #audioSyncBtn:focus, #selectAudioJitter:hover, #selectAudioJitter:focus, #playHostAudioBtn:hover,
 #playHostAudioBtn:focus, #decryptHostAudioBtn:hover, #decryptHostAudioBtn:focus, #selectCodec:hover, #selectCodec:focus, #hdrModeBtn:hover,
 #hdrModeBtn:focus, #fullRangeBtn:hover, #fullRangeBtn:focus, #gameModeBtn:hover, #gameModeBtn:focus, #unlockAllFpsBtn:hover,
 #unlockAllFpsBtn:focus, #optimizeBitrateBtn:hover, #optimizeBitrateBtn:focus, #disableWarningsBtn:hover, #disableWarningsBtn:focus,
@@ -1428,7 +1423,7 @@ body {
 }
 #videoResolutionMenu > #selectResolution, #videoFramerateMenu > #selectFramerate,
 #videoBitrateMenu > #selectBitrate, #languageMenu > #selectLanguage,
-#audioBackendMenu > #selectAudioBackend, #audioConfigMenu > #selectAudio,
+#audioBackendMenu > #selectAudioBackend, #audioConfigMenu > #selectAudioConfig,
 #audioJitterMenu > #selectAudioJitter, #videoCodecMenu > #selectCodec {
     color: var(--theme-text-primary);
     background: url('../res/ic_arrow_drop_down_48px.svg') 95.8% 50% no-repeat var(--theme-surface);

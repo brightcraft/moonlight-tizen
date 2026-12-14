@@ -76,6 +76,7 @@ void MoonlightInstance::ClLogMessage(const char* format, ...) {
 }
 
 void MoonlightInstance::ClConnectionStatusUpdate(int connectionStatus) {
+  // Show connection warning messages only if the toggle switch is disabled
   if (g_Instance->m_DisableWarningsEnabled == false) {
     switch (connectionStatus) {
       case CONN_STATUS_OKAY:

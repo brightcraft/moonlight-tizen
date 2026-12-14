@@ -59,6 +59,7 @@ var _audStats = null;
 
 // Reset the counters of the statistics interval
 function _audResetStatistics() {
+  // Initialize all counters and headroom measurements for a new statistics interval
   _audStats = {
     since: Date.now(),
     received: 0,
@@ -83,15 +84,18 @@ function _audResetStatistics() {
 function _audRecordHeadroom(headroomSeconds) {
   var headroom = headroomSeconds * 1000.0;
   var stats = _audStats;
-
   stats.headroomSum += headroom;
+
+  // Track the smallest headroom recorded during this statistics interval
   if (headroom < stats.headroomMin) {
     stats.headroomMin = headroom;
   }
+  // Track the largest headroom recorded during this statistics interval
   if (headroom > stats.headroomMax) {
     stats.headroomMax = headroom;
   }
 
+  // Classify the headroom into a millisecond range for the statistics histogram
   var bucket = headroom < 0 ? 0
     : headroom < 10 ? 1
     : headroom < 25 ? 2
@@ -120,17 +124,21 @@ function _audRecordHeadroom(headroomSeconds) {
 //             much of the jitter buffer was left when the frame was scheduled
 function _audLogStatistics(force) {
   var stats = _audStats;
+
+  // Avoid logging until the interval has elapsed unless an immediate report was requested
   if (!force && Date.now() - stats.since < AUD_STATS_INTERVAL_MS) {
     return;
   }
 
   var context = _audContext;
   var average = stats.scheduled > 0 ? stats.headroomSum / stats.scheduled : 0;
+
+  // Format finite measurements to one decimal place and mark unavailable values as n/a
   var format = function(value) {
     return isFinite(value) ? value.toFixed(1) : 'n/a';
   };
 
-  console.log('%c[audio.js, statistics]', 'color: teal;',
+  console.log('%c[audio.js, _audLogStatistics]', 'color: green;',
     'rate=' + _audStreamRate + '/' + (context ? context.sampleRate : 0) + ' Hz' +
     ' ratio=' + _audRatio.toFixed(4) +
     ' | latency base=' + format(context ? context.baseLatency * 1000.0 : NaN) + ' ms' +
@@ -153,6 +161,7 @@ function _audLogStatistics(force) {
     ' 50-100=' + stats.histogram[4] +
     ' 100+=' + stats.histogram[5]);
 
+  // Preserve the last sequence number so gaps can still be detected across reporting intervals
   var lastSequence = stats.lastSequence;
   _audResetStatistics();
   _audStats.lastSequence = lastSequence;
@@ -161,11 +170,14 @@ function _audLogStatistics(force) {
 // Create the audio context and start accepting decoded frames. This must be called from a
 // user gesture handler, as the audio context is otherwise blocked by the autoplay policy.
 function startAudioScheduler() {
+  // Clean up any existing scheduler before creating a new audio context
   stopAudioScheduler();
 
   var AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+
+  // Abort startup if this device does not provide the Web Audio API
   if (!AudioContextConstructor) {
-    console.error('%c[audio.js, startAudioScheduler]', 'color: teal;', 'Error: The Web Audio API is not available on this device!');
+    console.error('%c[audio.js, startAudioScheduler]', 'color: red;', 'Error: The Web Audio API is not available on this device!');
     return;
   }
 
@@ -173,10 +185,11 @@ function startAudioScheduler() {
     // Request the stream sample rate and the lowest latency the device can provide
     _audContext = new AudioContextConstructor({ sampleRate: 48000, latencyHint: 'interactive' });
   } catch (error) {
-    console.warn('%c[audio.js, startAudioScheduler]', 'color: teal;', 'Falling back to the default audio context options: ' + error);
+    console.error('%c[audio.js, startAudioScheduler]', 'color: red;', 'Falling back to the default audio context options: ' + error);
     _audContext = new AudioContextConstructor();
   }
 
+  // Reset the scheduling timeline, stream format, resampling state, and statistics for the new stream
   _audNextTime = 0.0;
   _audRunning = true;
   _audStreamRate = 0;
@@ -188,14 +201,13 @@ function startAudioScheduler() {
   // Report the state of the audio path, which the TV may reopen at a different sample rate or
   // suspend altogether when a picture mode such as Game Mode reroutes its audio output
   _audContext.onstatechange = function() {
-    console.log('%c[audio.js, startAudioScheduler]', 'color: teal;', 'The audio context changed its state to ' + _audContext.state + '.');
-
+    console.log('%c[audio.js, startAudioScheduler]', 'color: green;', 'The audio context changed its state to ' + _audContext.state + '.');
     // Prime the schedule again once the context comes back, as the audio hardware clock kept
     // running while the output was interrupted
     _audNextTime = 0.0;
   };
 
-  console.log('%c[audio.js, startAudioScheduler]', 'color: teal;',
+  console.log('%c[audio.js, startAudioScheduler]', 'color: green;',
     'Started the audio scheduler with a sample rate of ' + _audContext.sampleRate + ' Hz,' +
     ' a base latency of ' + (_audContext.baseLatency * 1000.0).toFixed(1) + ' ms,' +
     ' an output latency of ' + ((_audContext.outputLatency || 0) * 1000.0).toFixed(1) + ' ms and' +
@@ -204,10 +216,12 @@ function startAudioScheduler() {
 
 // Stop accepting decoded frames and release the audio context
 function stopAudioScheduler() {
+  // Emit the final statistics report before discarding the current counters
   if (_audContext && _audStats) {
     _audLogStatistics(true);
   }
 
+  // Stop frame processing and clear the scheduler's timing, format, and resampling state
   _audRunning = false;
   _audNextTime = 0.0;
   _audStreamRate = 0;
@@ -216,32 +230,35 @@ function stopAudioScheduler() {
   _audTail = null;
   _audStats = null;
 
+  // Detach the state-change handler and close the audio context if one exists
   if (_audContext) {
     try {
       _audContext.onstatechange = null;
       _audContext.close();
     } catch (error) {
-      console.warn('%c[audio.js, stopAudioScheduler]', 'color: teal;', 'Failed to close the audio context: ' + error);
+      console.error('%c[audio.js, stopAudioScheduler]', 'color: red;', 'Failed to close the audio context: ' + error);
     }
     _audContext = null;
-    console.log('%c[audio.js, stopAudioScheduler]', 'color: teal;', 'Stopped the audio scheduler.');
+    console.log('%c[audio.js, stopAudioScheduler]', 'color: green;', 'Stopped the audio scheduler.');
   }
 }
 
 // Adopt the format of the stream, which is only known once the first frame has been decoded
 function _audAdoptStreamFormat(sampleRate, channels) {
+  // Set the stream's sample rate and reset resampling state for the newly detected format
   _audStreamRate = sampleRate;
   _audRatio = sampleRate / _audContext.sampleRate;
   _audPhase = 0.0;
   _audTail = null;
 
+  // Warn when the stream and audio context rates differ, requiring the scheduler to resample frames
   if (_audRatio !== 1.0) {
-    console.warn('%c[audio.js, _audReceiveFrame]', 'color: teal;',
+    console.warn('%c[audio.js, _audAdoptStreamFormat]', 'color: orange;',
       'The audio context runs at ' + _audContext.sampleRate + ' Hz while the stream is ' + sampleRate + ' Hz,' +
       ' so the frames are resampled by the scheduler.');
   }
 
-  console.log('%c[audio.js, _audReceiveFrame]', 'color: teal;',
+  console.log('%c[audio.js, _audAdoptStreamFormat]', 'color: green;',
     'Rendering ' + channels + ' channels of ' + sampleRate + ' Hz audio' +
     ' with a jitter buffer of ' + (window._mlAudioTargetMs || AUD_DEFAULT_TARGET_MS) + ' ms.');
 }
@@ -255,8 +272,11 @@ function _audBuildBuffer(heapOffset, samples, channels, stride) {
   var base = heapOffset >> 2;
   var channel;
 
+  // Copy samples directly when the stream and audio context use the same sample rate
   if (_audRatio === 1.0) {
     var direct = _audContext.createBuffer(channels, samples, _audContext.sampleRate);
+
+    // Copy each planar channel from the WASM heap into its corresponding audio buffer channel
     for (channel = 0; channel < channels; channel++) {
       var offset = base + channel * stride;
       direct.getChannelData(channel).set(heap.subarray(offset, offset + samples));
@@ -270,17 +290,22 @@ function _audBuildBuffer(heapOffset, samples, channels, stride) {
   var count = Math.max(0, Math.ceil((samples - 1 - _audPhase) / _audRatio));
   var buffer = count > 0 ? _audContext.createBuffer(channels, count, _audContext.sampleRate) : null;
 
+  // Initialize the previous-frame sample for each channel when resampling starts or channel count changes
   if (!_audTail || _audTail.length !== channels) {
     _audTail = new Float32Array(channels);
   }
 
+  // Resample each channel independently while preserving the phase between consecutive frames
   for (channel = 0; channel < channels; channel++) {
     var source = base + channel * stride;
     var tail = _audTail[channel];
 
+    // Skip sample generation when this frame does not produce any output samples
     if (buffer) {
       var output = buffer.getChannelData(channel);
       var position = _audPhase;
+
+      // Interpolate between adjacent input samples at each output sample position
       for (var index = 0; index < count; index++) {
         var whole = Math.floor(position);
         var fraction = position - whole;
@@ -292,7 +317,7 @@ function _audBuildBuffer(heapOffset, samples, channels, stride) {
         position += _audRatio;
       }
     }
-
+    // Save the last input sample so the next frame can interpolate continuously across the boundary
     _audTail[channel] = heap[source + samples - 1];
   }
 
@@ -310,10 +335,12 @@ function _audBuildBuffer(heapOffset, samples, channels, stride) {
 //   stride     - number of samples between the channels of the frame in the WASM heap
 //   sequence   - index of the frame in the stream, used to detect frames that never arrived
 function _audReceiveFrame(heapOffset, samples, channels, sampleRate, stride, sequence) {
+  // Ignore frames received after the scheduler has stopped or before an audio context is available
   if (!_audRunning || !_audContext) {
     return;
   }
 
+  // Track this frame in the current statistics interval
   var stats = _audStats;
   stats.received++;
 
@@ -322,19 +349,24 @@ function _audReceiveFrame(heapOffset, samples, channels, sampleRate, stride, seq
   if (stats.lastSequence >= 0 && sequence > stats.lastSequence + 1) {
     stats.decoderGaps += sequence - stats.lastSequence - 1;
   }
+
+  // Remember the current sequence number for detecting gaps when the next frame arrives
   stats.lastSequence = sequence;
 
   // The audio context starts suspended when the stream begins without a user gesture, and the
   // TV may suspend it again while it reconfigures its audio output, so resume it and let the
   // next frame be the first one to be scheduled
   if (_audContext.state !== 'running') {
+    // Request playback to resume when the context is suspended
     if (_audContext.state === 'suspended') {
       try {
         _audContext.resume();
       } catch (error) {
-        console.warn('%c[audio.js, _audReceiveFrame]', 'color: teal;', 'Failed to resume the audio context: ' + error);
+        console.error('%c[audio.js, _audReceiveFrame]', 'color: red;', 'Failed to resume the audio context: ' + error);
       }
     }
+
+    // Count frames received while playback is unavailable and restart scheduling when audio resumes
     stats.notRunning++;
     _audNextTime = 0.0;
     return;
@@ -356,9 +388,12 @@ function _audReceiveFrame(heapOffset, samples, channels, sampleRate, stride, seq
   // were left to play. Snapping to the clock itself would leave the schedule with no headroom
   // at all, so the next stall of any length would leave another hole in the output.
   if (_audNextTime < now) {
+    // Count an underrun only if playback had already started and the schedule subsequently fell behind
     if (_audNextTime !== 0.0) {
       stats.underruns++;
     }
+
+    // Restore the target buffer headroom and reset interpolation state after the schedule falls behind
     _audNextTime = now + targetSeconds;
     _audPhase = 0.0;
     _audTail = null;
@@ -374,6 +409,8 @@ function _audReceiveFrame(heapOffset, samples, channels, sampleRate, stride, seq
   }
 
   var buffer = _audBuildBuffer(heapOffset, samples, channels, stride);
+
+  // Discard frames that produce no output samples after resampling
   if (!buffer) {
     stats.droppedEmpty++;
     _audLogStatistics(false);
@@ -386,9 +423,11 @@ function _audReceiveFrame(heapOffset, samples, channels, sampleRate, stride, seq
   source.connect(_audContext.destination);
   source.start(_audNextTime);
 
+  // Record how much scheduling headroom remained when this frame was submitted
   _audRecordHeadroom(_audNextTime - now);
   stats.scheduled++;
 
+  // Advance the timeline by this buffer's duration so the next frame follows it without a gap
   _audNextTime += buffer.duration;
   _audLogStatistics(false);
 }

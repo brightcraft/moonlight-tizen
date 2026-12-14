@@ -9,7 +9,7 @@ function isHtmlElement(el) {
 function resolveElement(target) {
   // If no target is provided, return null
   if (!target) {
-    console.error('%c[navigation.js, resolveElement]', 'color: gray;', 'No target element is provided!', target);
+    console.warn('%c[navigation.js, resolveElement]', 'color: orange;', 'No target element is provided!', target);
     return null;
   }
   // If the target is already an HTML element, return it directly
@@ -41,7 +41,7 @@ function resolveElement(target) {
     return document.getElementById(target.id);
   }
   // If the target cannot be resolved to an element, return null
-  console.warn('%c[navigation.js, resolveElement]', 'color: gray;', 'Target element cannot be resolved:', target);
+  console.warn('%c[navigation.js, resolveElement]', 'color: orange;', 'Target element cannot be resolved:', target);
   return null;
 }
 
@@ -50,15 +50,15 @@ function clickElement(target) {
   const element = resolveElement(target);
   // Check if the element exists before clicking
   if (!element) {
-    console.error('%c[navigation.js, clickElement]', 'color: gray;', 'Cannot click the unresolved target:', target);
+    console.warn('%c[navigation.js, clickElement]', 'color: orange;', 'Cannot click the unresolved target:', target);
     return;
   }
   // Prevent clicking if the element is disabled based on common disabled states
   if (element.disabled || element.getAttribute('aria-disabled') === 'true' || element.classList.contains('is-disabled')) {
-    console.warn('%c[navigation.js, clickElement]', 'color: gray;', 'Cannot click the disabled target element:', element);
+    console.warn('%c[navigation.js, clickElement]', 'color: orange;', 'Cannot click the disabled target element:', element);
     // Check if the disabled element is the Video HDR switch
     if (element.id === 'hdrModeBtn' && !isHdrCapable) {
-      // Show a warning message when attempting to enable HDR mode on incompatible TVs
+      // Show a warning message when attempting to enable Video HDR on incompatible TVs
       setTimeout(() => {
         warningDialog(t('Unsupported Feature'),
           t('Video HDR is not compatible on this TV model due to lack of hardware support and display capabilities.<br><br>') + 
@@ -70,12 +70,12 @@ function clickElement(target) {
     if (element.id === 'gameModeBtn') {
       // Check if the ForceGM variant is being used
       if (checkForceGMVariant()) {
-        // Show a warning message when attempting to enable game mode on ForceGM variant
+        // Show a warning message when attempting to enable Game Mode on ForceGM variant
         snackbarLogLong('Warning: Game Mode setting is not compatible with Game Mode metadata in the ForceGM variant! To adjust this setting, switch to the standard variant.');
       }
       // Check if the Tizen platform is 5.5
       if (parseFloat(platformVer) === 5.5) {
-        // Show a warning message when attempting to enable game mode on Tizen 5.5 platform
+        // Show a warning message when attempting to enable Game Mode on Tizen 5.5 platform
         setTimeout(() => {
           warningDialog(t('Unsupported Feature'),
             t('Game Mode (Ultra Low Latency) is not supported on Tizen %1$s due to platform limitations and lack of support from the WASM player.', platformVer) + 
@@ -119,7 +119,7 @@ function mark(target) {
     element.classList.add(hoveredClassName);
     element.dispatchEvent(new Event('mouseenter'));
   } else {
-    console.error('%c[navigation.js, mark]', 'color: gray;', 'Cannot mark the unresolved target:', target);
+    console.warn('%c[navigation.js, mark]', 'color: orange;', 'Cannot mark the unresolved target:', target);
   }
 }
 
@@ -132,7 +132,7 @@ function unmark(target) {
     element.classList.remove(hoveredClassName);
     element.dispatchEvent(new Event('mouseleave'));
   } else {
-    console.error('%c[navigation.js, unmark]', 'color: gray;', 'Cannot unmark the unresolved target:', target);
+    console.warn('%c[navigation.js, unmark]', 'color: orange;', 'Cannot unmark the unresolved target:', target);
   }
 }
 
@@ -155,7 +155,7 @@ function focusElement(target) {
   blurElement(document.activeElement);
   // Check if the element exists before adding focus
   if (!element) {
-    console.error('%c[navigation.js, focusElement]', 'color: gray;', 'Cannot focus the unresolved target:', target);
+    console.warn('%c[navigation.js, focusElement]', 'color: orange;', 'Cannot focus the unresolved target:', target);
     return;
   }
   // Check if the element is a SELECT dropdown
@@ -177,7 +177,7 @@ function blurElement(target) {
   const element = resolveElement(target);
   // Check if the element exists before removing focus
   if (!element) {
-    console.error('%c[navigation.js, blurElement]', 'color: gray;', 'Cannot blur the unresolved target:', target);
+    console.warn('%c[navigation.js, blurElement]', 'color: orange;', 'Cannot blur the unresolved target:', target);
     return;
   }
   // If the element supports blur, remove focus from it
@@ -211,9 +211,7 @@ function closeActiveVisibleMenu() {
     }
   });
   // Simulate an Escape key press to close menus that rely on it
-  document.dispatchEvent(new KeyboardEvent('keydown', {
-    key: 'Escape', keyCode: 27, which: 27, bubbles: true
-  }));
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, which: 27, bubbles: true }));
   // Trigger a click on the body to ensure menus are closed
   if (document.body) {
     document.body.click();
@@ -233,13 +231,13 @@ function closePopupMenu(id) {
   return closeActiveVisibleMenu();
 }
 
-// Handle the state of the IP address text input field
-function handleIpTextFieldState(enabled) {
+// Handle the state of the host address text input field
+function handleHostTextFieldState(enabled) {
   const listener = document.getElementById('listener');
-  const textInput = document.getElementById('ipAddressTextInput');
+  const textInput = document.getElementById('hostAddressTextInput');
   // Check if the element exists before modifying
   if (!textInput) {
-    console.error('%c[navigation.js, handleIpTextFieldState]', 'color: gray;', 'Cannot find the IP address text input element!', textInput);
+    console.warn('%c[navigation.js, handleHostTextFieldState]', 'color: orange;', 'Cannot find the host address text input element!', textInput);
     return;
   }
   textInput.readOnly = !enabled;
@@ -259,10 +257,10 @@ function handleIpTextFieldState(enabled) {
   }
 }
 
-// Change the value of the IP address numeric field
-function changeIpNumericFieldValue(adjust) {
+// Change the value of the host address numeric field
+function adjustHostNumericFieldValue(adjust) {
   const currentItem = elementId(this.view.current());
-  if (currentItem.startsWith('ipAddressField')) {
+  if (currentItem.startsWith('hostAddressField')) {
     const digitElement = document.getElementById(currentItem);
     let currentValue = parseInt(digitElement.value, 10);
     currentValue = (currentValue + adjust + 256) % 256;
@@ -272,18 +270,22 @@ function changeIpNumericFieldValue(adjust) {
 }
 
 class ListView {
+  // Initialize the ListView to retrieve the current list of items
   constructor(func) {
     this.index = 0;
     this.func = func;
   }
 
+  // Get the current item in the list
   current() {
     const array = this.func();
     return array[this.index];
   }
 
+  // Go to the previous item in the list
   prev() {
     const array = this.func();
+    // Check if a previous item exists
     if (this.index > 0) {
       unmark(array[this.index]);
       --this.index;
@@ -292,8 +294,10 @@ class ListView {
     return array[this.index];
   }
 
+  // Go to the next item in the list
   next() {
     const array = this.func();
+    // Check if a next item exists
     if (this.index < array.length - 1) {
       unmark(array[this.index]);
       ++this.index;
@@ -302,8 +306,10 @@ class ListView {
     return array[this.index];
   }
 
+  // Go to the previous category in the list
   prevCategory() {
     const array = this.func();
+    // Check if a previous category exists
     if (this.index > 0) {
       unmark(array[this.index]);
       --this.index;
@@ -315,8 +321,10 @@ class ListView {
     return false;
   }
 
+  // Go to the next category in the list
   nextCategory() {
     const array = this.func();
+    // Check if a next category exists
     if (this.index < array.length - 1) {
       unmark(array[this.index]);
       ++this.index;
@@ -328,6 +336,7 @@ class ListView {
     return false;
   }
 
+  // Go to the previous option in the list (wrap around)
   prevOption() {
     const array = this.func();
     unmark(array[this.index]);
@@ -336,6 +345,7 @@ class ListView {
     return array[this.index];
   }
 
+  // Go to the next option in the list (wrap around)
   nextOption() {
     const array = this.func();
     unmark(array[this.index]);
@@ -344,6 +354,7 @@ class ListView {
     return array[this.index];
   }
 
+  // Go to the previous card in the grid
   prevCard(cardsPerRow) {
     const array = this.func();
     const currentRow = Math.floor(this.index / cardsPerRow);
@@ -353,6 +364,7 @@ class ListView {
       --this.index;
       const newRow = Math.floor(this.index / cardsPerRow);
       mark(array[this.index]);
+      // If the row has changed, scroll to the new row
       if (newRow !== currentRow) {
         this.scrollToCardRow(newRow, cardsPerRow);
       }
@@ -360,6 +372,7 @@ class ListView {
     return array[this.index];
   }
 
+  // Go to the next card in the grid
   nextCard(cardsPerRow) {
     const array = this.func();
     const currentRow = Math.floor(this.index / cardsPerRow);
@@ -369,6 +382,7 @@ class ListView {
       ++this.index;
       const newRow = Math.floor(this.index / cardsPerRow);
       mark(array[this.index]);
+      // If the row has changed, scroll to the new row
       if (newRow !== currentRow) {
         this.scrollToCardRow(newRow, cardsPerRow);
       }
@@ -376,6 +390,7 @@ class ListView {
     return array[this.index];
   }
 
+  // Scroll to the row containing the current card
   currentCardRow(cardsPerRow) {
     const array = this.func();
     // Check if there are any card in the current row
@@ -388,6 +403,7 @@ class ListView {
     this.scrollToCardRow(currentRow, cardsPerRow);
   }
 
+  // Go to the previous card row in the grid
   prevCardRow(cardsPerRow) {
     const array = this.func();
     const currentRow = Math.floor(this.index / cardsPerRow);
@@ -404,6 +420,7 @@ class ListView {
     return false;
   }
 
+  // Go to the next card row in the grid
   nextCardRow(cardsPerRow) {
     const array = this.func();
     const rows = Math.ceil(array.length / cardsPerRow);
@@ -421,27 +438,32 @@ class ListView {
     return false;
   }
 
+  // Scroll to a specific card row in the grid
   scrollToCardRow(row, cardsPerRow) {
     const array = this.func();
     const targetCard = array[row * cardsPerRow];
+    // Scroll the target card into view smoothly and centered
     if (targetCard) {
       requestAnimationFrame(() => {
-        targetCard.scrollIntoView({
-          behavior: 'smooth',
-          block: 'center'
-        });
+        targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
+    } else {
+      console.warn('%c[navigation.js, scrollToCardRow]', 'color: orange;', 'Cannot scroll to the target card row:', row, 'with cardsPerRow:', cardsPerRow);
     }
   }
 
+  // Reset the index to the first item in the list
   reset() {
     this.index = 0;
   }
 };
 
+// Define the navigation views and their behaviors
 const Views = {
   Hosts: {
-    view: new ListView(() => document.getElementById('host-grid').children),
+    view: new ListView(() => 
+      document.getElementById('host-grid').children
+    ),
     up: function() {
       // If there are more rows behind, then go to the previous row
       if (this.view.prevCardRow(4)) {
@@ -449,6 +471,7 @@ const Views = {
       } else {
         // If there are no more rows, check if the current item is a host
         const currentItem = resolveElement(this.view.current());
+        // Check if the current item is not the Add Host container
         if (currentItem && currentItem.id !== 'addHostContainer') {
           // Navigate to the HostsMenuHighlight view to highlight the host's menu icon
           Navigation.change(Views.HostsMenuHighlight);
@@ -490,18 +513,7 @@ const Views = {
       // Show the Exit Moonlight dialog and push the view
       exitAppDialog();
     },
-    press: function() {
-      const currentItem = resolveElement(this.view.current());
-      // Check if the current item is not the Add Host container
-      if (currentItem && currentItem.id !== 'addHostContainer') {
-        // If the current item has children, set focus on the second child element (the menu button)
-        const menuButton = currentItem.children ? currentItem.children[1] : null;
-        focusElement(menuButton);
-        // Click the Host Menu button, show the Host Menu dialog and push the view
-        setTimeout(() => clickElement(menuButton), 250);
-      }
-    },
-    switch: function() {
+    hover: function() {
       const currentItem = resolveElement(this.view.current());
       // Check if the current item is the Add Host container
       if (currentItem && currentItem.id === 'addHostContainer') {
@@ -517,8 +529,56 @@ const Views = {
     },
     enter: function() {
       mark(this.view.current());
-      // Disable the IP address text input field when entering the Hosts view
-      handleIpTextFieldState(false);
+      // Disable the host address text input field when entering the Hosts view
+      handleHostTextFieldState(false);
+    },
+    leave: function() {
+      unmark(this.view.current());
+    },
+  },
+  HostsMenuHighlight: {
+    view: new ListView(() => {
+      // Return the menu button of the currently selected host
+      const currentHost = resolveElement(Views.Hosts.view.current());
+      // Check if the current host exists and is not the Add Host container
+      if (currentHost && currentHost.id !== 'addHostContainer') {
+        const menuButton = currentHost.children ? currentHost.children[1] : null;
+        return menuButton ? [menuButton] : [];
+      }
+      // Otherwise, return an empty array
+      return [];
+    }),
+    up: function() {
+      // Navigate to the HostsNav view (Settings button)
+      Navigation.change(Views.HostsNav);
+      focusElement(Views.HostsNav.view.current());
+    },
+    down: function() {
+      // Return to the Hosts view
+      Navigation.change(Views.Hosts);
+      focusElement(Views.Hosts.view.current());
+    },
+    accept: function() {
+      // Open the host menu dialog (same behavior as CH+)
+      const currentHost = resolveElement(Views.Hosts.view.current());
+      if (currentHost && currentHost.id !== 'addHostContainer') {
+        const menuButton = currentHost.children ? currentHost.children[1] : null;
+        // Check if the menu button exists before clicking
+        if (menuButton) {
+          clickElement(menuButton);
+        }
+      }
+    },
+    back: function() {
+      // Return to the Hosts view
+      Navigation.change(Views.Hosts);
+      focusElement(Views.Hosts.view.current());
+    },
+    hover: function() {
+      focusElement(this.view.current());
+    },
+    enter: function() {
+      mark(this.view.current());
     },
     leave: function() {
       unmark(this.view.current());
@@ -526,13 +586,13 @@ const Views = {
   },
   HostsNav: {
     view: new ListView(() => {
+      // Check if the Update App button exists
       if (document.getElementById('updateAppBtn')) {
         return ['updateAppBtn', 'settingsBtn', 'supportBtn'];
       } else {
         return ['settingsBtn', 'supportBtn'];
       }
     }),
-    up: function() {},
     down: function() {
       // Navigate to the Hosts view
       Navigation.change(Views.Hosts);
@@ -556,56 +616,7 @@ const Views = {
       // Set focus on the first navigation item in Hosts view when transitioning from HostsNav view
       focusElement(Views.Hosts.view.current());
     },
-    press: function() {},
-    switch: function() {
-      focusElement(this.view.current());
-    },
-    enter: function() {
-      mark(this.view.current());
-    },
-    leave: function() {
-      unmark(this.view.current());
-    },
-  },
-  HostsMenuHighlight: {
-    view: new ListView(() => {
-      // Return the menu button of the currently selected host
-      const currentHost = resolveElement(Views.Hosts.view.current());
-      if (currentHost && currentHost.id !== 'addHostContainer') {
-        const menuButton = currentHost.children ? currentHost.children[1] : null;
-        return menuButton ? [menuButton] : [];
-      }
-      return [];
-    }),
-    up: function() {
-      // Navigate to the HostsNav view (Settings button)
-      Navigation.change(Views.HostsNav);
-      focusElement(Views.HostsNav.view.current());
-    },
-    down: function() {
-      // Return to the Hosts view
-      Navigation.change(Views.Hosts);
-      focusElement(Views.Hosts.view.current());
-    },
-    left: function() {},
-    right: function() {},
-    accept: function() {
-      // Open the host menu dialog (same behavior as CH+)
-      const currentHost = resolveElement(Views.Hosts.view.current());
-      if (currentHost && currentHost.id !== 'addHostContainer') {
-        const menuButton = currentHost.children ? currentHost.children[1] : null;
-        if (menuButton) {
-          clickElement(menuButton);
-        }
-      }
-    },
-    back: function() {
-      // Return to the Hosts view
-      Navigation.change(Views.Hosts);
-      focusElement(Views.Hosts.view.current());
-    },
-    press: function() {},
-    switch: function() {
+    hover: function() {
       focusElement(this.view.current());
     },
     enter: function() {
@@ -617,36 +628,35 @@ const Views = {
   },
   AddHostDialog: {
     view: new ListView(() => {
-      if (document.getElementById('ipAddressFieldModeSwitch').checked) {
-        return ['ipAddressField1', 'ipAddressField2', 'ipAddressField3', 'ipAddressField4', 'continueAddHost', 'cancelAddHost'];
+      // Check if the host address field mode switch is enabled
+      if (document.getElementById('hostAddressFieldModeSwitch').checked) {
+        return ['hostAddressTextInput', 'continueAddHost', 'cancelAddHost'];
       } else {
-        return ['ipAddressTextInput', 'continueAddHost', 'cancelAddHost'];
+        return ['hostAddressField1', 'hostAddressField2', 'hostAddressField3', 'hostAddressField4', 'continueAddHost', 'cancelAddHost'];
       }
     }),
     up: function() {
-      const currentItem = elementId(this.view.current());
-      const ipAddressFieldModeSwitch = document.getElementById('ipAddressFieldModeSwitch');
-      // If the IP address field mode is enabled and the current item is an IP address numeric field
-      if (ipAddressFieldModeSwitch.checked && currentItem.startsWith('ipAddressField')) {
-        // Increase the value of the current IP address numeric field
-        changeIpNumericFieldValue.call(this, 1);
-      } else {
-        // Go to the first item in the list (ipAddressTextInput)
+      const hostAddressFieldModeSwitch = document.getElementById('hostAddressFieldModeSwitch');
+      // Check if the host address field mode switch is enabled
+      if (hostAddressFieldModeSwitch.checked) {
+        // If the current item is the action button, go to the first item in the list (hostAddressTextInput)
         this.view.index = 0;
         focusElement(this.view.current());
+      } else {
+        // Otherwise, increment the host address value of the current numeric field
+        adjustHostNumericFieldValue.call(this, 1);
       }
     },
     down: function() {
-      const currentItem = elementId(this.view.current());
-      const ipAddressFieldModeSwitch = document.getElementById('ipAddressFieldModeSwitch');
-      // If the IP address field mode switch is enabled and the current item is an IP address numeric field
-      if (ipAddressFieldModeSwitch.checked && currentItem.startsWith('ipAddressField')) {
-        // Decrease the value of the current IP address numeric field
-        changeIpNumericFieldValue.call(this, -1);
-      } else {
-        // Go to the second item in the list (continueAddHost)
+      const hostAddressFieldModeSwitch = document.getElementById('hostAddressFieldModeSwitch');
+      // Check if the host address field mode switch is enabled
+      if (hostAddressFieldModeSwitch.checked) {
+        // If the current item is the text field, go to the second item in the list (continueAddHost)
         this.view.index = 1;
         focusElement(this.view.current());
+      } else {
+        // Otherwise, decrement the host address value of the current numeric field
+        adjustHostNumericFieldValue.call(this, -1);
       }
     },
     left: function() {
@@ -659,31 +669,30 @@ const Views = {
     },
     accept: function() {
       const currentItem = elementId(this.view.current());
-      // Check if the current item is the IP address text input field
-      if (currentItem === 'ipAddressTextInput') {
+      // Check if the current item is the host address text input field
+      if (currentItem === 'hostAddressTextInput') {
         // Enable the text input field and set focus to it to open the virtual keyboard
-        handleIpTextFieldState(true);
+        handleHostTextFieldState(true);
         return;
       } else {
         // Disable the text input field and set focus back to the hidden listener element
-        handleIpTextFieldState(false);
+        handleHostTextFieldState(false);
         clickElement(this.view.current());
       }
     },
     back: function() {
       const currentItem = document.activeElement;
-      // Check if the current item is the IP address text input field and it is not read-only
-      if (currentItem && currentItem.id === 'ipAddressTextInput' && !currentItem.readOnly) {
+      // Check if the current item is the host address text input field and it is not read-only
+      if (currentItem && currentItem.id === 'hostAddressTextInput' && !currentItem.readOnly) {
         // Disable the text input field and set focus back to the hidden listener element
-        handleIpTextFieldState(false);
+        handleHostTextFieldState(false);
         return;
       } else {
         // Otherwise, click the Cancel button to close the dialog
         resolveElement('cancelAddHost').click();
       }
     },
-    press: function() {},
-    switch: function() {
+    hover: function() {
       const currentItem = resolveElement(this.view.current());
       // Check if the current item is either the Continue or Cancel button
       if (currentItem && (currentItem.id === 'continueAddHost' || currentItem.id === 'cancelAddHost')) {
@@ -695,7 +704,7 @@ const Views = {
       }
     },
     enter: function() {
-      // Default to IP address text input field/numeric field (index 0)
+      // Default to host address text input field/numeric field (index 0)
       this.view.index = 0;
       mark(this.view.current());
       focusElement(this.view.current());
@@ -709,69 +718,18 @@ const Views = {
     view: new ListView(() => [
       'cancelPairing'
     ]),
-    up: function() {
-      blurElement('cancelPairing');
-    },
-    down: function() {
-      focusElement('cancelPairing');
-    },
-    left: function() {},
-    right: function() {},
     accept: function() {
       clickElement(this.view.current());
     },
     back: function() {
       resolveElement('cancelPairing').click();
     },
-    press: function() {},
-    switch: function() {
+    hover: function() {
       focusElement(this.view.current());
     },
     enter: function() {
       // Default to the only visible Cancel button (index 0)
       this.view.index = 0;
-      mark(this.view.current());
-      focusElement(this.view.current());
-    },
-    leave: function() {
-      unmark(this.view.current());
-      blurElement(this.view.current());
-    },
-  },
-  AutoWolDialog: {
-    view: new ListView(() => [
-      'autoWolBtn',
-      'cancelAutoWol'
-    ]),
-    up: function() {
-      const currentItem = elementId(this.view.current());
-      if (currentItem === 'cancelAutoWol') {
-        this.view.prev();
-        focusElement(this.view.current());
-      }
-    },
-    down: function() {
-      const currentItem = elementId(this.view.current());
-      if (currentItem === 'autoWolBtn') {
-        this.view.next();
-        focusElement(this.view.current());
-      }
-    },
-    left: function() {},
-    right: function() {},
-    accept: function() {
-      clickElement(this.view.current());
-    },
-    back: function() {
-      resolveElement('cancelAutoWol').click();
-    },
-    press: function() {},
-    switch: function() {
-      focusElement(this.view.current());
-    },
-    enter: function() {
-      // Default to Cancel button (index 1) when both switch and button are visible
-      this.view.index = 1;
       mark(this.view.current());
       focusElement(this.view.current());
     },
@@ -793,15 +751,13 @@ const Views = {
       this.view.nextOption();
       focusElement(this.view.current());
     },
-    left: function() {},
-    right: function() {},
     accept: function() {
       clickElement(this.view.current());
     },
     back: function() {
       resolveElement('closeHostMenu').click();
     },
-    press: function() {
+    hover: function() {
       focusElement(this.view.current());
     },
     enter: function() {
@@ -816,13 +772,52 @@ const Views = {
       blurElement(this.view.current());
     },
   },
+  AutoWolDialog: {
+    view: new ListView(() => [
+      'autoWolBtn',
+      'cancelAutoWol'
+    ]),
+    up: function() {
+      const currentItem = elementId(this.view.current());
+      // Check if the current item is the Cancel button
+      if (currentItem === 'cancelAutoWol') {
+        this.view.prev();
+        focusElement(this.view.current());
+      }
+    },
+    down: function() {
+      const currentItem = elementId(this.view.current());
+      // Check if the current item is the Auto WOL button
+      if (currentItem === 'autoWolBtn') {
+        this.view.next();
+        focusElement(this.view.current());
+      }
+    },
+    accept: function() {
+      clickElement(this.view.current());
+    },
+    back: function() {
+      resolveElement('cancelAutoWol').click();
+    },
+    hover: function() {
+      focusElement(this.view.current());
+    },
+    enter: function() {
+      // Default to Cancel button (index 1) when both switch and button are visible
+      this.view.index = 1;
+      mark(this.view.current());
+      focusElement(this.view.current());
+    },
+    leave: function() {
+      unmark(this.view.current());
+      blurElement(this.view.current());
+    },
+  },
   DeleteHostDialog: {
     view: new ListView(() => [
       'continueDeleteHost',
       'cancelDeleteHost'
     ]),
-    up: function() {},
-    down: function() {},
     left: function() {
       this.view.prev();
       focusElement('continueDeleteHost');
@@ -837,8 +832,7 @@ const Views = {
     back: function() {
       resolveElement('cancelDeleteHost').click();
     },
-    press: function() {},
-    switch: function() {
+    hover: function() {
       focusElement(this.view.current());
     },
     enter: function() {
@@ -856,22 +850,13 @@ const Views = {
     view: new ListView(() => [
       'closeHostDetails'
     ]),
-    up: function() {
-      blurElement('closeHostDetails');
-    },
-    down: function() {
-      focusElement('closeHostDetails');
-    },
-    left: function() {},
-    right: function() {},
     accept: function() {
       clickElement(this.view.current());
     },
     back: function() {
       resolveElement('closeHostDetails').click();
     },
-    press: function() {},
-    switch: function() {
+    hover: function() {
       focusElement(this.view.current());
     },
     enter: function() {
@@ -890,22 +875,13 @@ const Views = {
     view: new ListView(() => [
       'closeAppSupport'
     ]),
-    up: function() {
-      blurElement('closeAppSupport');
-    },
-    down: function() {
-      focusElement('closeAppSupport');
-    },
-    left: function() {},
-    right: function() {},
     accept: function() {
       clickElement(this.view.current());
     },
     back: function() {
       resolveElement('closeAppSupport').click();
     },
-    press: function() {},
-    switch: function() {
+    hover: function() {
       focusElement(this.view.current());
     },
     enter: function() {
@@ -920,7 +896,9 @@ const Views = {
     },
   },
   Settings: {
-    view: new ListView(() => document.querySelector('.settings-categories').children),
+    view: new ListView(() => 
+      document.querySelector('.settings-categories').children
+    ),
     up: function() {
       // If there are more categories behind, then go to the previous category
       if (this.view.prevCategory()) {
@@ -938,8 +916,6 @@ const Views = {
         focusElement(this.view.current());
       }
     },
-    left: function() {},
-    right: function() {},
     accept: function() {
       clickElement(this.view.current());
     },
@@ -949,8 +925,7 @@ const Views = {
       Navigation.change(Views.HostsNav);
       focusElement('settingsBtn');
     },
-    press: function() {},
-    switch: function() {
+    hover: function() {
       focusElement(this.view.current());
     },
     enter: function() {
@@ -965,7 +940,6 @@ const Views = {
       'goBackBtn',
       'restoreDefaultsBtn'
     ]),
-    up: function() {},
     down: function() {
       // Navigate to the Settings view
       Navigation.change(Views.Settings);
@@ -999,8 +973,7 @@ const Views = {
       // Set focus to the "Settings" button after navigating to the HostsNav view
       focusElement('settingsBtn');
     },
-    press: function() {},
-    switch: function() {
+    hover: function() {
       focusElement(this.view.current());
     },
     enter: function() {
@@ -1025,8 +998,6 @@ const Views = {
       this.view.nextOption();
       focusElement(this.view.current());
     },
-    left: function() {},
-    right: function() {},
     accept: function() {
       clickElement(this.view.current());
     },
@@ -1040,8 +1011,7 @@ const Views = {
       // Set focus on the category item in Settings view when transitioning from BasicSettings view
       focusElement(Views.Settings.view.current());
     },
-    press: function() {},
-    switch: function() {
+    hover: function() {
       focusElement(this.view.current());
     },
     enter: function() {
@@ -1054,16 +1024,14 @@ const Views = {
   SelectResolutionMenu: {
     isActive: () => isPopupMenuActive('videoResolutionMenu'),
     view: new ListView(() => 
-      document.getElementById('videoResolutionMenu')
-      .parentNode.children[3].children[1].children),
+      document.getElementById('videoResolutionMenu').parentNode.children[3].children[1].children
+    ),
     up: function() {
       this.view.prevOption();
     },
     down: function() {
       this.view.nextOption();
     },
-    left: function() {},
-    right: function() {},
     accept: function() {
       clickElement(this.view.current());
       closeActiveVisibleMenu();
@@ -1074,8 +1042,6 @@ const Views = {
       closeActiveVisibleMenu();
       focusElement('selectResolution');
     },
-    press: function() {},
-    switch: function() {},
     enter: function() {
       mark(this.view.current());
     },
@@ -1086,16 +1052,14 @@ const Views = {
   SelectFramerateMenu: {
     isActive: () => isPopupMenuActive('videoFramerateMenu'),
     view: new ListView(() => 
-      document.getElementById('videoFramerateMenu')
-      .parentNode.children[3].children[1].children),
+      document.getElementById('videoFramerateMenu').parentNode.children[3].children[1].children
+    ),
     up: function() {
       this.view.prevOption();
     },
     down: function() {
       this.view.nextOption();
     },
-    left: function() {},
-    right: function() {},
     accept: function() {
       clickElement(this.view.current());
       closeActiveVisibleMenu();
@@ -1106,8 +1070,6 @@ const Views = {
       closeActiveVisibleMenu();
       focusElement('selectFramerate');
     },
-    press: function() {},
-    switch: function() {},
     enter: function() {
       mark(this.view.current());
     },
@@ -1118,10 +1080,8 @@ const Views = {
   SelectBitrateMenu: {
     isActive: () => isPopupMenuActive('videoBitrateMenu'),
     view: new ListView(() => 
-      document.getElementById('videoBitrateMenu')
-      .parentNode.children[3].children[1].children),
-    up: function() {},
-    down: function() {},
+      document.getElementById('videoBitrateMenu').parentNode.children[3].children[1].children
+    ),
     left: function() {
       bitrateSlider.stepDown();
       bitrateSlider.dispatchEvent(new Event('input'));
@@ -1140,8 +1100,6 @@ const Views = {
       closeActiveVisibleMenu();
       focusElement('selectBitrate');
     },
-    press: function() {},
-    switch: function() {},
     enter: function() {
       mark(this.view.current());
     },
@@ -1153,7 +1111,7 @@ const Views = {
     view: new ListView(() => [
       'selectLanguage',
       'darkModeBtn',
-      'ipAddressFieldModeBtn'
+      'hostAddressFieldModeBtn'
     ]),
     up: function() {
       this.view.prevOption();
@@ -1163,8 +1121,6 @@ const Views = {
       this.view.nextOption();
       focusElement(this.view.current());
     },
-    left: function() {},
-    right: function() {},
     accept: function() {
       clickElement(this.view.current());
     },
@@ -1178,8 +1134,7 @@ const Views = {
       // Set focus on the category item in Settings view when transitioning from InterfaceSettings view
       focusElement(Views.Settings.view.current());
     },
-    press: function() {},
-    switch: function() {
+    hover: function() {
       focusElement(this.view.current());
     },
     enter: function() {
@@ -1191,17 +1146,15 @@ const Views = {
   },
   SelectLanguageMenu: {
     isActive: () => isPopupMenuActive('languageMenu'),
-    view: new ListView(() =>
-      document.getElementById('languageMenu')
-      .parentNode.children[3].children[1].children),
+    view: new ListView(() => 
+      document.getElementById('languageMenu').parentNode.children[3].children[1].children
+    ),
     up: function() {
       this.view.prevOption();
     },
     down: function() {
       this.view.nextOption();
     },
-    left: function() {},
-    right: function() {},
     accept: function() {
 	  clickElement(this.view.current());
 	  closeActiveVisibleMenu();
@@ -1212,8 +1165,6 @@ const Views = {
       closeActiveVisibleMenu();
       focusElement('selectLanguage');
     },
-    press: function() {},
-    switch: function() {},
     enter: function() {
       mark(this.view.current());
     },
@@ -1236,8 +1187,6 @@ const Views = {
       this.view.nextOption();
       focusElement(this.view.current());
     },
-    left: function() {},
-    right: function() {},
     accept: function() {
       clickElement(this.view.current());
     },
@@ -1251,8 +1200,7 @@ const Views = {
       // Set focus on the category item in Settings view when transitioning from HostSettings view
       focusElement(Views.Settings.view.current());
     },
-    press: function() {},
-    switch: function() {
+    hover: function() {
       focusElement(this.view.current());
     },
     enter: function() {
@@ -1278,8 +1226,6 @@ const Views = {
       this.view.nextOption();
       focusElement(this.view.current());
     },
-    left: function() {},
-    right: function() {},
     accept: function() {
       clickElement(this.view.current());
     },
@@ -1293,8 +1239,7 @@ const Views = {
       // Set focus on the category item in Settings view when transitioning from InputSettings view
       focusElement(Views.Settings.view.current());
     },
-    press: function() {},
-    switch: function() {
+    hover: function() {
       focusElement(this.view.current());
     },
     enter: function() {
@@ -1307,7 +1252,7 @@ const Views = {
   AudioSettings: {
     view: new ListView(() => [
       'selectAudioBackend',
-      isAudioOutputDisabled() ? null : 'selectAudio',
+      isAudioOutputDisabled() ? null : 'selectAudioConfig',
       // At most one of these settings is shown at a time, as each one belongs to a single backend,
       // and neither is shown when the audio output is disabled
       isAudioOutputDisabled() ? null : isWebAudioBackendSelected() ? 'selectAudioJitter' : 'audioSyncBtn',
@@ -1322,8 +1267,6 @@ const Views = {
       this.view.nextOption();
       focusElement(this.view.current());
     },
-    left: function() {},
-    right: function() {},
     accept: function() {
       clickElement(this.view.current());
     },
@@ -1337,8 +1280,7 @@ const Views = {
       // Set focus on the category item in Settings view when transitioning from AudioSettings view
       focusElement(Views.Settings.view.current());
     },
-    press: function() {},
-    switch: function() {
+    hover: function() {
       focusElement(this.view.current());
     },
     enter: function() {
@@ -1350,17 +1292,15 @@ const Views = {
   },
   SelectAudioBackendMenu: {
     isActive: () => isPopupMenuActive('audioBackendMenu'),
-    view: new ListView(() =>
-      document.getElementById('audioBackendMenu')
-      .parentNode.children[3].children[1].children),
+    view: new ListView(() => 
+      document.getElementById('audioBackendMenu').parentNode.children[3].children[1].children
+    ),
     up: function() {
       this.view.prevOption();
     },
     down: function() {
       this.view.nextOption();
     },
-    left: function() {},
-    right: function() {},
     accept: function() {
       clickElement(this.view.current());
       closeActiveVisibleMenu();
@@ -1371,8 +1311,6 @@ const Views = {
       closeActiveVisibleMenu();
       focusElement('selectAudioBackend');
     },
-    press: function() {},
-    switch: function() {},
     enter: function() {
       mark(this.view.current());
     },
@@ -1380,31 +1318,27 @@ const Views = {
       unmark(this.view.current());
     },
   },
-  SelectAudioMenu: {
+  SelectAudioConfigMenu: {
     isActive: () => isPopupMenuActive('audioConfigMenu'),
     view: new ListView(() => 
-      document.getElementById('audioConfigMenu')
-      .parentNode.children[3].children[1].children),
+      document.getElementById('audioConfigMenu').parentNode.children[3].children[1].children
+    ),
     up: function() {
       this.view.prevOption();
     },
     down: function() {
       this.view.nextOption();
     },
-    left: function() {},
-    right: function() {},
     accept: function() {
       clickElement(this.view.current());
       closeActiveVisibleMenu();
-      setTimeout(() => focusElement('selectAudio'), 250);
+      setTimeout(() => focusElement('selectAudioConfig'), 250);
     },
     back: function() {
-      closePopupMenu('selectAudio');
+      closePopupMenu('selectAudioConfig');
       closeActiveVisibleMenu();
-      focusElement('selectAudio');
+      focusElement('selectAudioConfig');
     },
-    press: function() {},
-    switch: function() {},
     enter: function() {
       mark(this.view.current());
     },
@@ -1414,11 +1348,9 @@ const Views = {
   },
   SelectAudioJitterMenu: {
     isActive: () => isPopupMenuActive('audioJitterMenu'),
-    view: new ListView(() =>
-      document.getElementById('audioJitterMenu')
-      .parentNode.children[3].children[1].children),
-    up: function() {},
-    down: function() {},
+    view: new ListView(() => 
+      document.getElementById('audioJitterMenu').parentNode.children[3].children[1].children
+    ),
     left: function() {
       jitterSlider.stepDown();
       jitterSlider.dispatchEvent(new Event('input'));
@@ -1437,8 +1369,6 @@ const Views = {
       closeActiveVisibleMenu();
       focusElement('selectAudioJitter');
     },
-    press: function() {},
-    switch: function() {},
     enter: function() {
       mark(this.view.current());
     },
@@ -1461,8 +1391,6 @@ const Views = {
       this.view.nextOption();
       focusElement(this.view.current());
     },
-    left: function() {},
-    right: function() {},
     accept: function() {
       clickElement(this.view.current());
     },
@@ -1476,8 +1404,7 @@ const Views = {
       // Set focus on the category item in Settings view when transitioning from VideoSettings view
       focusElement(Views.Settings.view.current());
     },
-    press: function() {},
-    switch: function() {
+    hover: function() {
       focusElement(this.view.current());
     },
     enter: function() {
@@ -1490,16 +1417,14 @@ const Views = {
   SelectCodecMenu: {
     isActive: () => isPopupMenuActive('videoCodecMenu'),
     view: new ListView(() => 
-      document.getElementById('videoCodecMenu')
-      .parentNode.children[3].children[1].children),
+      document.getElementById('videoCodecMenu').parentNode.children[3].children[1].children
+    ),
     up: function() {
       this.view.prevOption();
     },
     down: function() {
       this.view.nextOption();
     },
-    left: function() {},
-    right: function() {},
     accept: function() {
       clickElement(this.view.current());
       closeActiveVisibleMenu();
@@ -1510,8 +1435,6 @@ const Views = {
       closeActiveVisibleMenu();
       focusElement('selectCodec');
     },
-    press: function() {},
-    switch: function() {},
     enter: function() {
       mark(this.view.current());
     },
@@ -1534,8 +1457,6 @@ const Views = {
       this.view.nextOption();
       focusElement(this.view.current());
     },
-    left: function() {},
-    right: function() {},
     accept: function() {
       clickElement(this.view.current());
     },
@@ -1549,8 +1470,7 @@ const Views = {
       // Set focus on the category item in Settings view when transitioning from AdvancedSettings view
       focusElement(Views.Settings.view.current());
     },
-    press: function() {},
-    switch: function() {
+    hover: function() {
       focusElement(this.view.current());
     },
     enter: function() {
@@ -1575,8 +1495,6 @@ const Views = {
       this.view.nextOption();
       focusElement(this.view.current());
     },
-    left: function() {},
-    right: function() {},
     accept: function() {
       clickElement(this.view.current());
     },
@@ -1590,8 +1508,7 @@ const Views = {
       // Set focus on the category item in Settings view when transitioning from AboutSettings view
       focusElement(Views.Settings.view.current());
     },
-    press: function() {},
-    switch: function() {
+    hover: function() {
       focusElement(this.view.current());
     },
     enter: function() {
@@ -1605,22 +1522,13 @@ const Views = {
     view: new ListView(() => [
       'closeNavGuide'
     ]),
-    up: function() {
-      blurElement('closeNavGuide');
-    },
-    down: function() {
-      focusElement('closeNavGuide');
-    },
-    left: function() {},
-    right: function() {},
     accept: function() {
       clickElement(this.view.current());
     },
     back: function() {
       resolveElement('closeNavGuide').click();
     },
-    press: function() {},
-    switch: function() {
+    hover: function() {
       focusElement(this.view.current());
     },
     enter: function() {
@@ -1638,22 +1546,13 @@ const Views = {
     view: new ListView(() => [
       'closeUpdateApp'
     ]),
-    up: function() {
-      blurElement('closeUpdateApp');
-    },
-    down: function() {
-      focusElement('closeUpdateApp');
-    },
-    left: function() {},
-    right: function() {},
     accept: function() {
       clickElement(this.view.current());
     },
     back: function() {
       resolveElement('closeUpdateApp').click();
     },
-    press: function() {},
-    switch: function() {
+    hover: function() {
       focusElement(this.view.current());
     },
     enter: function() {
@@ -1672,8 +1571,6 @@ const Views = {
       'continueRestoreDefaults',
       'cancelRestoreDefaults'
     ]),
-    up: function() {},
-    down: function() {},
     left: function() {
       this.view.prev();
       focusElement('continueRestoreDefaults');
@@ -1688,8 +1585,7 @@ const Views = {
     back: function() {
       resolveElement('cancelRestoreDefaults').click();
     },
-    press: function() {},
-    switch: function() {
+    hover: function() {
       focusElement(this.view.current());
     },
     enter: function() {
@@ -1704,7 +1600,9 @@ const Views = {
     },
   },
   Apps: {
-    view: new ListView(() => document.getElementById('game-grid').children),
+    view: new ListView(() => 
+      document.getElementById('game-grid').children
+    ),
     up: function() {
       // If there are more rows behind, then go to the previous row
       if (this.view.prevCardRow(5)) {
@@ -1736,8 +1634,8 @@ const Views = {
     back: function() {
       resolveElement('goBackBtn').click();
     },
-    press: function() {},
-    switch: function() {
+    hover: function() {
+      // Scroll to the current Apps card row to ensure is visible when switching back from streaming view
       this.view.currentCardRow(5);
     },
     enter: function() {
@@ -1752,7 +1650,6 @@ const Views = {
       'goBackBtn',
       'quitRunningAppBtn'
     ]),
-    up: function() {},
     down: function() {
       // Navigate to the Apps view
       Navigation.change(Views.Apps);
@@ -1773,8 +1670,7 @@ const Views = {
     back: function() {
       resolveElement('goBackBtn').click();
     },
-    press: function() {},
-    switch: function() {
+    hover: function() {
       focusElement(this.view.current());
     },
     enter: function() {
@@ -1784,13 +1680,45 @@ const Views = {
       unmark(this.view.current());
     },
   },
+  StreamMenuDialog: {
+    // The menu options are read from the dialog, so they always match the options defined inside the dialog
+    view: new ListView(() => 
+      document.querySelectorAll('#streamMenuDialog button')
+    ),
+    up: function() {
+      this.view.prevOption();
+      focusElement(this.view.current());
+    },
+    down: function() {
+      this.view.nextOption();
+      focusElement(this.view.current());
+    },
+    accept: function() {
+      clickElement(this.view.current());
+    },
+    back: function() {
+      resolveElement('closeStreamMenu').click();
+    },
+    hover: function() {
+      focusElement(this.view.current());
+    },
+    enter: function() {
+      // Default to the first button in the menu (index 0)
+      this.view.index = 0;
+      mark(this.view.current());
+      focusElement(this.view.current());
+    },
+    leave: function() {
+      // Remove focus right away, since the dialog is removed after closing
+      unmark(this.view.current());
+      blurElement(this.view.current());
+    },
+  },
   QuitAppDialog: {
     view: new ListView(() => [
       'continueQuitApp',
       'cancelQuitApp'
     ]),
-    up: function() {},
-    down: function() {},
     left: function() {
       this.view.prev();
       focusElement('continueQuitApp');
@@ -1805,8 +1733,7 @@ const Views = {
     back: function() {
       resolveElement('cancelQuitApp').click();
     },
-    press: function() {},
-    switch: function() {
+    hover: function() {
       focusElement(this.view.current());
     },
     enter: function() {
@@ -1824,16 +1751,16 @@ const Views = {
     view: new ListView(() => {
       // Dynamically return the visible buttons
       var buttons = [];
+      // Check if the Continue button is visible and add it to the buttons array
       if ($('#continueWarning').is(':visible')) {
         buttons.push('continueWarning');
       }
+      // Check if the Close button is visible and add it to the buttons array
       if ($('#closeWarning').is(':visible')) {
         buttons.push('closeWarning');
       }
       return buttons;
     }),
-    up: function() {},
-    down: function() {},
     left: function() {
       if ($('#continueWarning').is(':visible') && $('#closeWarning').is(':visible')) {
         this.view.prev();
@@ -1852,8 +1779,7 @@ const Views = {
     back: function() {
       resolveElement('closeWarning').click();
     },
-    press: function() {},
-    switch: function() {
+    hover: function() {
       focusElement(this.view.current());
     },
     enter: function() {
@@ -1873,8 +1799,6 @@ const Views = {
       'continueRestartApp',
       'cancelRestartApp'
     ]),
-    up: function() {},
-    down: function() {},
     left: function() {
       this.view.prev();
       focusElement('continueRestartApp');
@@ -1889,8 +1813,7 @@ const Views = {
     back: function() {
       resolveElement('cancelRestartApp').click();
     },
-    press: function() {},
-    switch: function() {
+    hover: function() {
       focusElement(this.view.current());
     },
     enter: function() {
@@ -1909,8 +1832,6 @@ const Views = {
       'continueExitApp',
       'cancelExitApp'
     ]),
-    up: function() {},
-    down: function() {},
     left: function() {
       this.view.prev();
       focusElement('continueExitApp');
@@ -1925,8 +1846,7 @@ const Views = {
     back: function() {
       resolveElement('cancelExitApp').click();
     },
-    press: function() {},
-    switch: function() {
+    hover: function() {
       focusElement(this.view.current());
     },
     enter: function() {
@@ -1936,41 +1856,6 @@ const Views = {
       focusElement(this.view.current());
     },
     leave: function() {
-      unmark(this.view.current());
-      blurElement(this.view.current());
-    },
-  },
-  StreamMenuDialog: {
-    // The options are read from the dialog, so they always match the options defined in getStreamMenuOptions()
-    view: new ListView(() => document.querySelectorAll('#streamMenuDialog button')),
-    up: function() {
-      this.view.prevOption();
-      focusElement(this.view.current());
-    },
-    down: function() {
-      this.view.nextOption();
-      focusElement(this.view.current());
-    },
-    left: function() {},
-    right: function() {},
-    accept: function() {
-      clickElement(this.view.current());
-    },
-    back: function() {
-      resolveElement('closeStreamMenu').click();
-    },
-    press: function() {},
-    switch: function() {
-      focusElement(this.view.current());
-    },
-    enter: function() {
-      // Default to the first button in the menu (index 0)
-      this.view.index = 0;
-      mark(this.view.current());
-      focusElement(this.view.current());
-    },
-    leave: function() {
-      // Remove focus right away, since the dialog is removed after closing
       unmark(this.view.current());
       blurElement(this.view.current());
     },
@@ -2087,8 +1972,7 @@ const Navigation = (function() {
     right: runOp('right'),
     accept: runOp('accept'),
     back: runOp('back'),
-    press: runOp('press'),
-    switch: runOp('switch'),
+    hover: runOp('hover'),
     push: Stack.push,
     change: Stack.change,
     pop: Stack.pop,

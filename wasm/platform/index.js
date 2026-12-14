@@ -6,14 +6,17 @@ var modelName = webapis.productinfo.getRealModel(); // Retrieve the device model
 var modelGroup = webapis.productinfo.getModelCode(); // Retrieve the device model group
 var is4kPanel = typeof webapis.productinfo.isUdPanelSupported === 'function' && webapis.productinfo.isUdPanelSupported(); // Check if the device supports 4K panel
 var is8kPanel = typeof webapis.productinfo.is8KPanelSupported === 'function' && webapis.productinfo.is8KPanelSupported(); // Check if the device supports 8K panel
-
-var maxSupportedWidth = 1920;
-var maxSupportedHeight = 1080;
+var isHdrCapable = webapis.avinfo.isHdrTvSupport(); // Check if the device supports HDR streaming
+var maxSupportedWidth = 1920; // Default maximum supported width is set to 1920 pixels
+var maxSupportedHeight = 1080; // Default maximum supported height is set to 1080 pixels
 try {
+  // Check for resolution support based on the device's panel capabilities
   if (is8kPanel) {
+    // Check if the physical screen resolution happens to be 8K
     maxSupportedWidth = 7680;
     maxSupportedHeight = 4320;
   } else if (is4kPanel) {
+    // Check if the physical screen resolution happens to be 4K
     maxSupportedWidth = 3840;
     maxSupportedHeight = 2160;
   } else {
@@ -24,16 +27,17 @@ try {
     }
   }
 } catch (e) {
-  console.error("Error fetching panel capabilities: " + e.message);
+  console.error('%c[index.js]', 'color: red;', 'Error fetching panel capabilities: ' + e.message);
 }
-var isHdrCapable = webapis.avinfo.isHdrTvSupport(); // Check if the device supports HDR
+var db = null; // Initialize the IndexedDB database variable to null
+var indexedDB = null; // Initialize the IndexedDB variable to null
 var hosts = {}; // Hosts is an associative array of NvHTTP objects, keyed by server UID
 var isHostOpening = false; // Prevents concurrent hostChosen executions, initial value is false
 var isHostsLoaded = false; // Indicates if IndexedDB has finished loading hosts
 var isSubnetScanFinished = false; // Indicates if the initial subnet scan has completed
 var activePolls = {}; // Hosts currently being polled. An associated array of polling IDs, keyed by server UID
-var pairingCert; // Loads the generated certificate
-var myUniqueid;
+var pairingCert; // Loads the generated certificate for pairing, which is generated on the first run of the application
+var myUniqueid; // Loads the generated unique ID for client, which is generated on the first run of the application
 var api; // The `api` should only be set if we're in a host-specific screen, on the initial screen it should always be null
 var isInGame = false; // Flag indicating whether the game has started, initial value is false
 var isDialogOpen = false; // Flag indicating whether the dialog is open, initial value is false
@@ -43,10 +47,13 @@ var isGamepadActive = false; // Flag indicating whether the gamepad input is act
 var isClickPrevented = false; // Flag indicating whether the click event should be prevented, initial value is false
 var pageHiddenTimestamp = 0; // Flag indicating the timestamp calculated since the page was hidden, initial value is 0
 var wasStreamStoppedInBackground = false; // Flag indicating whether streaming was stopped while the page was hidden, initial value is false
+var _smartHubLocalMessagePort = null; // Local message port for receiving messages from the Smart Hub service
+var _smartHubMessagePortListener = null; // Listener ID for the Smart Hub local message port
+var _previewApps = {}; // Per-host app cache for Smart Hub Preview: {serverUid: {hostname, address, apps: [{id, title, imageUri}]}}
+var _isSmartHubSupported = false; // Flag indicating if Smart Hub Preview is supported on this device
 var resFpsWarning = false; // Flag indicating whether the video resolution and frame rate warning message has shown, initial value is false
 var bitrateWarning = false; // Flag indicating whether the video bitrate warning message has shown, initial value is false
 var audioWarning = false; // Flag indicating whether the audio configuration warning message has shown, initial value is false
-var codecWarning = false; // Flag indicating whether the video codec warning message has shown, initial value is false
 var repeatAction = null; // Flag indicating whether the repeat action is set, initial value is null
 var lastInvokeTime = 0; // Flag indicating the last invoke time, initial value is 0
 var repeatTimeout = null; // Flag indicating whether the repeat timeout is set, initial value is null
@@ -55,11 +62,9 @@ const BUILD_TYPE = '__BUILD_TYPE__'; // Placeholder for build type, which should
 const BUILD_COMMIT = '__BUILD_COMMIT__'; // Placeholder for build commit, which should be replaced during the build process
 const REPO_OWNER = '__REPO_OWNER__'; // Placeholder for repository owner, which should be replaced during the build process
 const REPO_NAME = '__REPO_NAME__'; // Placeholder for repository name, which should be replaced during the build process
-var _smartHubLocalMessagePort = null; // Local message port for receiving messages from the Smart Hub service
-var _smartHubMessagePortListener = null; // Listener ID for the Smart Hub local message port
-var _previewApps = {}; // Per-host app cache for Smart Hub Preview: {serverUid: {hostname, address, apps: [{id, title, imageUri}]}}
-var _isSmartHubSupported = false; // Flag indicating if Smart Hub Preview is supported on this device
-
+const DB_VERSION = 1.0; // Set the IndexedDB database version to 1.0
+const DB_NAME = 'GameStreamingDB'; // Set the IndexedDB database name to 'GameStreamingDB'
+const STORE_NAME = 'GameStreamingStore'; // Set the IndexedDB object store name to 'GameStreamingStore'
 const REPEAT_DELAY = 350; // Repeat delay set to 350ms (milliseconds)
 const REPEAT_INTERVAL = 100; // Repeat interval set to 100ms (milliseconds)
 const ACTION_THRESHOLD = 0.5; // Threshold for initial navigation set to 0.5
@@ -68,10 +73,8 @@ const UPDATE_TIMESTAMP = 'lastUpdateCheck'; // Use the update check timestamp ke
 const UPDATE_VERSION = 'latestUpdateVersion'; // // Use the update version key to cache the latest version found
 const UPDATE_INTERVAL = 24 * 60 * 60 * 1000; // Automatic check for updates interval is set to 24 hours
 
-// Called by the common.js module
+// Called after the DOM content has been loaded and the WASM module has been initialized
 function attachListeners() {
-  changeUiModeForWasmLoad();
-
   // Register loadSystemInfo to run when language is initialized, and every time it changes
   if (window.i18n && typeof window.i18n.onRefresh === 'function') {
     window.i18n.onRefresh(loadSystemInfo);
@@ -79,22 +82,25 @@ function attachListeners() {
     // Fallback if i18n is not present
     loadSystemInfo();
   }
-
+  // Initialize i18n and handle any errors during initialization
   const i18nInitPromise = (window.i18n && typeof window.i18n.init === 'function')
     ? window.i18n.init().catch((error) => {
-      console.warn('%c[index.js, attachListeners]', 'color: green;', 'Warning: i18n initialization failed: ' + error);
+      console.warn('%c[index.js, attachListeners]', 'color: orange;', 'Warning: i18n initialization failed: ' + error);
     })
     : Promise.resolve();
-
+  // After i18n initialization, change the UI mode for WASM load and populate the language menu if available
   i18nInitPromise.finally(() => {
+    // Change the UI mode to indicate that the WASM module is loading
+    changeUiModeForWasmLoad();
+    // Populate the language menu if the i18n object is available
     if (window.i18n && typeof window.i18n.populateLanguageMenu === 'function') {
       window.i18n.populateLanguageMenu(saveLanguagePreference);
     }
   });
-
-  initIpAddressFields();
+  // Filter out unsupported video resolutions
   filterUnsupportedResolutions();
 
+  // Attach click event listeners to UI elements for various actions
   $('#addHostContainer').on('click', addHostDialog);
   $('#settingsBtn').on('click', showSettings);
   $('#supportBtn').on('click', appSupportDialog);
@@ -106,8 +112,8 @@ function attachListeners() {
   $('#bitrateSlider').on('input', saveBitrate);
   $('#framePacingSwitch').on('click', saveFramePacing);
   $('#darkModeSwitch').on('click', saveDarkMode);
-  $('#ipAddressFieldModeSwitch').on('click', saveIpAddressFieldMode);
-  $('#ipAddressTextInput').on('input', updateIpAddressInputValidationState);
+  $('#hostAddressFieldModeSwitch').on('click', saveHostAddressFieldMode);
+  $('#hostAddressTextInput').on('input', updateHostAddrInputValidationState);
   $('#sortAppsListSwitch').on('click', saveSortAppsList);
   $('#optimizeGamesSwitch').on('click', saveOptimizeGames);
   $('#quitAppAfterSwitch').on('click', saveQuitAppAfter);
@@ -118,7 +124,7 @@ function attachListeners() {
   $('#flipABfaceButtonsSwitch').on('click', saveFlipABfaceButtons);
   $('#flipXYfaceButtonsSwitch').on('click', saveFlipXYfaceButtons);
   $('.audioBackendMenu li').on('click', saveAudioBackend);
-  $('.audioConfigMenu li').on('click', saveAudioConfiguration);
+  $('.audioConfigMenu li').on('click', saveAudioConfig);
   $('#audioSyncSwitch').on('click', saveAudioSync);
   $('#jitterSlider').on('input', saveAudioJitter);
   $('#playHostAudioSwitch').on('click', savePlayHostAudio);
@@ -135,6 +141,7 @@ function attachListeners() {
   $('#checkUpdatesBtn').on('click', checkForAppUpdates);
   $('#restartAppBtn').on('click', restartAppDialog);
 
+  // Register click event listeners for menu items
   const registerMenu = (elementId, view) => {
     $(`#${elementId}`).on('click', () => {
       if (view.isActive()) {
@@ -145,20 +152,30 @@ function attachListeners() {
     });
   }
 
+  // Register menu items with their corresponding views
   registerMenu('selectResolution', Views.SelectResolutionMenu);
   registerMenu('selectFramerate', Views.SelectFramerateMenu);
   registerMenu('selectBitrate', Views.SelectBitrateMenu);
   registerMenu('selectLanguage', Views.SelectLanguageMenu);
   registerMenu('selectAudioBackend', Views.SelectAudioBackendMenu);
-  registerMenu('selectAudio', Views.SelectAudioMenu);
+  registerMenu('selectAudioConfig', Views.SelectAudioConfigMenu);
   registerMenu('selectAudioJitter', Views.SelectAudioJitterMenu);
   registerMenu('selectCodec', Views.SelectCodecMenu);
 
+  // Attach a resize event listener to the window to handle fullscreen adjustments for the WASM module
   $(window).resize(fullscreenWasmModule);
 
+  // Start the gamepad polling of the UI after the WASM module has been initialized
   Controller.startWatching();
+  // Attach a custom event listener for gamepad input changes to handle navigation and actions based on gamepad input
   window.addEventListener('gamepadinputchanged', (e) => {
+    // Ignore gamepad UI input events if the streaming session is active
+    if (isInGame) {
+      return;
+    }
+    // Set the flag to indicate that the gamepad input is active
     isGamepadActive = true;
+    // Retrieve the changes from the gamepad input event detail
     const changes = e.detail.changes;
     // Iterate through each change in the gamepad input
     changes.forEach((change) => {
@@ -168,7 +185,6 @@ function attachListeners() {
         const buttonMapping = {
           0: () => delayedNavigation(() => Navigation.accept()),
           1: () => delayedNavigation(() => Navigation.back()),
-          8: () => delayedNavigation(() => Navigation.move()),
         };
         // Handle D-Pad mapping
         const dPadMapping = {
@@ -177,7 +193,7 @@ function attachListeners() {
           14: () => Navigation.left(),
           15: () => Navigation.right(),
         };
-        // Handle button press
+        // Handle button presses
         if (pressed) {
           if (buttonMapping[index]) {
             buttonMapping[index]();
@@ -192,7 +208,7 @@ function attachListeners() {
             repeatTimeout = setTimeout(() => requestAnimationFrame(repeatActionHandler), REPEAT_DELAY);
           }
         } else {
-          // Clear repeat action and timeout if button is released
+          // Clear repeat action and timeout when button is released
           repeatAction = null;
           clearTimeout(repeatTimeout);
         }
@@ -204,16 +220,16 @@ function attachListeners() {
           1: (value) => value < -ACTION_THRESHOLD ? (delayedNavigation(() => Navigation.up()), () => Navigation.up()) : 
             value > ACTION_THRESHOLD ? (delayedNavigation(() => Navigation.down()), () => Navigation.down()) : null,
         };
-        // Handle axis value
+        // Handle axis movement
         if (axisMapping[index]) {
           const axisValue = axisMapping[index](value);
           if (axisValue && Math.abs(value) > ACTION_THRESHOLD) {
-            // Set repeat action and timeout to the mapped axis
+            // Set repeat action and timeout to the mapped axis direction
             repeatAction = axisValue;
             lastInvokeTime = Date.now();
             repeatTimeout = setTimeout(() => requestAnimationFrame(repeatActionHandler), REPEAT_DELAY);
           } else {
-            // Clear repeat action and timeout if axis is released
+            // Clear repeat action and timeout when axis is neutral
             repeatAction = null;
             clearTimeout(repeatTimeout);
           }
@@ -237,6 +253,7 @@ function handleDarkMode() {
   document.documentElement.classList.toggle('dark-mode', darkModeSwitch.checked);
 }
 
+// Change the UI mode to indicate that the WASM module is loading
 function changeUiModeForWasmLoad() {
   $('#main-layout').removeClass('hide-container');
   $('#main-header').hide();
@@ -247,6 +264,7 @@ function changeUiModeForWasmLoad() {
   $('#wasmSpinnerMessage').text(t('Loading Moonlight...'));
 }
 
+// Called after the WASM module has been loaded and initialized
 function moduleDidLoad() {
   loadHTTPCerts();
 }
@@ -260,7 +278,7 @@ function checkForceGMVariant() {
       return true;
     }
   } catch (error) {
-    console.warn('%c[index.js, checkForceGMVariant]', 'color: green;', 'Failed to probe AppMetaData for ForceGM check: ', error);
+    console.warn('%c[index.js, checkForceGMVariant]', 'color: orange;', 'Failed to probe AppMetaData for ForceGM check: ', error);
   }
   // Return false if the application is not running in a forced Game Mode variant
   return false;
@@ -298,7 +316,7 @@ function delayedNavigation(callback) {
   navigationTimeout = setTimeout(callback, NAVIGATION_DELAY);
 }
 
-// Updates the host status indicator based on the host's online and paired status
+// Updates the host status indicator based on the host's online, offline or paired status
 function updateHostStatusIndicator(host) {
   // Find the desired host cell using the server UUID
   var hostCell = document.querySelector('#host-' + host.serverUid);
@@ -343,6 +361,7 @@ function updateHostStatusIndicator(host) {
   }
 }
 
+// Begins background polling of the specified host to track its online status and update the UI accordingly
 function beginBackgroundPollingOfHost(host) {
   // Clear any existing polling interval for this host before starting a new one.
   // Without this, every call to beginBackgroundPollingOfHost (e.g. on each navigation
@@ -361,7 +380,7 @@ function beginBackgroundPollingOfHost(host) {
     // flashing offline in the .finally block, and to skip the redundant 0-delay poll.
     host.online = true;
   }).catch(function(failedRefreshInfo) {
-    console.error('%c[index.js, beginBackgroundPollingOfHost]', 'color: green;', 'Error: Failed to refresh server info! Returned error was: ' + failedRefreshInfo + '! Failed server was: ' + '\n', host, '\n' + host.toString()); // Logging both object (for console) and toString-ed object (for text logs)
+    console.error('%c[index.js, beginBackgroundPollingOfHost]', 'color: red;', 'Error: Failed to refresh server info! Returned error was: ' + failedRefreshInfo + '! Failed server was: ' + '\n', host, '\n' + host.toString()); // Logging both object (for console) and toString-ed object (for text logs)
 
     // Set host to offline and clear the app list cache
     host.online = false;
@@ -374,7 +393,7 @@ function beginBackgroundPollingOfHost(host) {
     // a clean slate. Without this, stale _pollCompletionCallbacks entries from
     // previous (leaked) intervals can block the deduplication guard and prevent
     // pollServer from ever starting a new poll.
-    // Note: resetting _consecutivePollFailures to 0 here is always safe. If the
+    // NOTE: resetting _consecutivePollFailures to 0 here is always safe. If the
     // host was previously online, this counter was already 0 (it is reset to 0 on
     // every successful poll). Online *recovery* (host.online = true) is set
     // unconditionally in pollServer's success callback regardless of this counter;
@@ -416,6 +435,7 @@ function beginBackgroundPollingOfHost(host) {
   });
 }
 
+// Begins background polling of all hosts in the `hosts` object
 function startPollingHosts() {
   var pollPromises = [];
   for (var hostUID in hosts) {
@@ -424,6 +444,7 @@ function startPollingHosts() {
   return Promise.all(pollPromises);
 }
 
+// Stops background polling of the specified host and removes it from the activePolls object
 function endBackgroundPollingOfHost(host) {
   console.log('%c[index.js, endBackgroundPollingOfHost]', 'color: green;', 'Stopping background polling of host ' + host.serverUid, host, '\n' + host.toString()); // Logging both object (for console) and toString-ed object (for text logs)
   // Clear the host's polling interval and remove it from the activePolls object, also while the first
@@ -434,12 +455,14 @@ function endBackgroundPollingOfHost(host) {
   }
 }
 
+// Stops background polling of all hosts in the `hosts` object
 function stopPollingHosts() {
   for (var hostUID in hosts) {
     endBackgroundPollingOfHost(hosts[hostUID]);
   }
 }
 
+// Displays a short snackbar notification with the given message and the specified timeout duration (2.5 seconds)
 function snackbarLog(...args) {
   const translatedMessage = t(...args);
   console.log('%c[index.js, snackbarLog]', 'color: green;', ...args);
@@ -450,6 +473,7 @@ function snackbarLog(...args) {
   document.querySelector('#snackbar').MaterialSnackbar.showSnackbar(data);
 }
 
+// Displays a long snackbar notification with the given message and the specified timeout duration (5 seconds)
 function snackbarLogLong(...args) {
   const translatedMessage = t(...args);
   console.log('%c[index.js, snackbarLogLong]', 'color: green;', ...args);
@@ -460,9 +484,9 @@ function snackbarLogLong(...args) {
   document.querySelector('#snackbar').MaterialSnackbar.showSnackbar(data);
 }
 
-// Handle layout elements when displaying the Hosts view
-function showHostsMode() {
-  console.log('%c[index.js, showHostsMode]', 'color: green;', 'Entering "Show Hosts" mode.');
+// Handle layout elements when entering Hosts view
+function enterHostsView() {
+  console.log('%c[index.js, enterHostsView]', 'color: green;', 'Entering Hosts View...');
   $('#header-title').html(t('Moonlight'));
   $('#header-logo').show();
   $('#main-header').show();
@@ -492,7 +516,7 @@ function showHostsMode() {
   startPollingHosts();
 }
 
-// Show the Hosts grid
+// Show the Hosts grid view with the list of hosts retrieved from the saved hosts
 function showHosts() {
   // Stop navigation before showing the loading screen
   Navigation.stop();
@@ -516,7 +540,7 @@ function showHosts() {
     $('#main-header').css({'backgroundColor': 'transparent', 'boxShadow': 'none'});
 
     // Navigate to the Hosts view
-    showHostsMode();
+    enterHostsView();
   }, 500);
 
   setTimeout(() => {
@@ -530,10 +554,22 @@ function showHosts() {
         }
       }
     }
-    Navigation.switch();
+    // Set focus to current item and/or scroll to the current host row
+    Navigation.hover();
   }, 500);
 }
 
+// Navigate to the Hosts view after the hosts list has fully loaded
+function navigateToHostsView() {
+  // Scroll to the current host row
+  Navigation.hover();
+  // Switch to Hosts view
+  if (!window.isDialogOpen) {
+    Navigation.change(Views.Hosts);
+  }
+}
+
+// Restores the UI to its normal state after the WASM module has finished loading
 function restoreUiAfterWasmLoad() {
   // Stop navigation before showing the loading screen
   Navigation.stop();
@@ -545,9 +581,9 @@ function restoreUiAfterWasmLoad() {
 
   // Navigate to the Hosts view
   Navigation.push(Views.Hosts);
-  showHostsMode();
+  enterHostsView();
   // Set focus to current item and/or scroll to the current host row
-  setTimeout(() => Navigation.switch(), 100);
+  setTimeout(() => Navigation.hover(), 100);
 
   // Find mDNS host discovered using ServiceFinder (network service discovery)
   // findNvService(function(finder, opt_error) {
@@ -578,12 +614,11 @@ function restoreUiAfterWasmLoad() {
   //   }
   // });
 
-
-  // Automatically check for a new update after 10 seconds delay at application startup once every 24 hours
+  // Check for a new release update after 10 seconds delay at application startup once every 24 hours
   setTimeout(() => checkForAppUpdatesAtStartup(), 10000);
 }
 
-// Handles the selection of a host, manages the connection, pairing process, including error handling
+// Handles the selection of a host and manages the connection flow based on the host's status
 function hostChosen(host, onSuccessCallback) {
   // Check if a host is already being opened to prevent concurrent executions
   if (isHostOpening) {
@@ -609,17 +644,17 @@ function hostChosen(host, onSuccessCallback) {
     // Only show the Wake PC dialog if the user has explicitly enabled per-host Auto WOL toggle
     if (host.autoWolEnabled === true) {
       autoWolDialog(host, function() {
-        // Success callback: The host is now online.
+        // Indicate that the host is now online on success callback
         if (onSuccessCallback) {
           onSuccessCallback();
         } else {
-          // Re-call hostChosen(host) to proceed normally.
+          // Re-call the function to proceed normally after the host has been woken up
           hostChosen(host);
         }
       });
     } else {
       // Let the user know what to do to bring the host back online and until then, we'll be back to the previous view.
-      console.error('%c[index.js, hostChosen]', 'color: green;', 'Error: Connection to host failed or host is offline!');
+      console.error('%c[index.js, hostChosen]', 'color: red;', 'Error: Connection to host failed or host is offline!');
       snackbarLogLong('Failed to connect to %1$s. Ensure Sunshine is running on your host PC or GameStream is enabled in GeForce Experience SHIELD settings.', 'the host');
     }
     return;
@@ -629,19 +664,15 @@ function hostChosen(host, onSuccessCallback) {
   stopPollingHosts();
 
   api = host;
-  // If the host is not yet paired or has been removed from the server, go to the pairing flow.
+  // If the host is not yet paired or has been removed from the server, go to the pairing flow
   if (!host.paired) {
     // Continue with the pairing flow
     pairingDialog(host, function() {
-      // After pairing the host, save the host object, show the apps, and navigate to the Apps view
+      // After pairing the host, save the host object
       saveHosts();
+      // Show the apps list and navigate to the Apps view
       Navigation.push(Views.Apps);
-      showApps(host).then(() => {
-        // Scroll to the current game row
-        Navigation.switch();
-        // Switch to Apps view
-        Navigation.change(Views.Apps);
-      }).catch(console.error).finally(() => {
+      showApps(host).then(() => navigateToAppsView()).catch(console.error).finally(() => {
         // Reset the flag to indicate that a host failed to show apps list
         isHostOpening = false;
       });
@@ -652,47 +683,45 @@ function hostChosen(host, onSuccessCallback) {
       startPollingHosts();
     });
   } else {
-    // But if the host is already paired and online, then we show the apps and navigate to the Apps view as usual.
+    // But if the host is already paired and online, then we show the apps list and navigate to the Apps view as usual
     Navigation.push(Views.Apps);
-    showApps(host).then(() => {
-      // Scroll to the current game row
-      Navigation.switch();
-      // Switch to Apps view
-      Navigation.change(Views.Apps);
-    }).catch(console.error).finally(() => {
+    showApps(host).then(() => navigateToAppsView()).catch(console.error).finally(() => {
       // Reset the flag to indicate that a host failed to show apps list
       isHostOpening = false;
     });
   }
 }
 
-// Handles the change of input mode based on the state of the IP address field mode switch
-function handleIpAddressFieldMode() {
+// Handles the change of input mode based on the state of the host address field mode switch
+function handleHostAddressFieldMode() {
   // Finds the existing switch, input field, and select fields elements
-  const ipAddressFieldModeSwitch = document.getElementById('ipAddressFieldModeSwitch');
-  const ipAddressInputField = document.getElementById('ipAddressInputField');
-  const ipAddressSelectFields = document.getElementById('ipAddressSelectFields');
-  const ipAddressInput = document.getElementById('ipAddressTextInput');
-  const textField = ipAddressInput ? ipAddressInput.closest('.mdl-textfield') : null;
+  const hostAddressFieldModeSwitch = document.getElementById('hostAddressFieldModeSwitch');
+  const hostAddressInputField = document.getElementById('hostAddressInputField');
+  const hostAddressSelectFields = document.getElementById('hostAddressSelectFields');
+  const hostAddressTextInput = document.getElementById('hostAddressTextInput');
+  const textField = hostAddressTextInput ? hostAddressTextInput.closest('.mdl-textfield') : null;
 
-  // Checks if the IP address field mode switch is checked
-  if (ipAddressFieldModeSwitch.checked) {
+  // Checks if the host address field mode switch is checked
+  if (hostAddressFieldModeSwitch.checked) {
+    // Shows the input field and hides the select field
+    hostAddressInputField.style.display = 'block';
+    hostAddressSelectFields.style.display = 'none';
+    // Update the validation state of the host address input field when switching back to text input
+    updateHostAddrInputValidationState();
+  } else {
     // Hides the input field and shows the select field
-    ipAddressInputField.style.display = 'none';
-    ipAddressSelectFields.style.display = 'block';
-    if (ipAddressInput && textField) {
-      ipAddressInput.setCustomValidity('');
+    hostAddressInputField.style.display = 'none';
+    hostAddressSelectFields.style.display = 'block';
+    // Check if the text input field and its parent text field element exist
+    if (hostAddressTextInput && textField) {
+      // Clear any existing validation messages and styles when switching to select fields
+      hostAddressTextInput.setCustomValidity('');
       textField.classList.remove('is-invalid');
     }
-  } else {
-    // Shows the input field and hides the select field
-    ipAddressInputField.style.display = 'block';
-    ipAddressSelectFields.style.display = 'none';
-    updateIpAddressInputValidationState();
   }
 }
 
-// Populates the select IP address fields with options from a specified range
+// Populates the select host address fields with options from a specified range
 function populateSelectFields(element, start, end, selectedValue) {
   // Iterate through the range from start to end
   for (let i = start; i <= end; i++) {
@@ -711,60 +740,80 @@ function populateSelectFields(element, start, end, selectedValue) {
   }
 }
 
-// Initialize the IP address select fields with predefined values
-function initIpAddressFields() {
-  // Find the existing select fields elements and set the values
-  const ipAddressFields = [
-    { element: 'ipAddressField1', selectedValue: 192 },
-    { element: 'ipAddressField2', selectedValue: 168 },
-    { element: 'ipAddressField3', selectedValue: 0 },
-    { element: 'ipAddressField4', selectedValue: 0 },
+// Initialize the host address fields with predefined values
+function initializeHostAddressFieldsValue() {
+  // Find the existing host address input text field and select fields elements
+  const hostAddressInput = document.getElementById('hostAddressTextInput');
+  const hostAddrSelectFields = [
+    { element: 'hostAddressField1', selectedValue: 192 },
+    { element: 'hostAddressField2', selectedValue: 168 },
+    { element: 'hostAddressField3', selectedValue: 0 },
+    { element: 'hostAddressField4', selectedValue: 0 },
   ];
+  
+  // Check if the text input field exists
+  if (hostAddressInput) {
+    // Clear the text input field value
+    hostAddressInput.value = ''; 
+  }
 
-  // Populate each IP address field with the selected values
-  ipAddressFields.forEach(ipAddressField => {
-    const element = document.getElementById(ipAddressField.element);
-    populateSelectFields(element, 0, 255, ipAddressField.selectedValue);
+  // Populate each host address select field with the predefined values
+  hostAddrSelectFields.forEach(selectField => {
+    const selectEl = document.getElementById(selectField.element);
+    populateSelectFields(selectEl, 0, 255, selectField.selectedValue);
   });
 }
 
+// Filter out unsupported video resolutions from the resolution menu based on the maximum supported width
 function filterUnsupportedResolutions() {
+  // Iterate through each list item in the video resolution menu
   $('.videoResolutionMenu li').each(function() {
     var resData = $(this).data('value');
+    // Check if the resolution data is available
     if (resData) {
       var resWidth = parseInt(resData.split(':')[0], 10);
+      // If the resolution width exceeds the maximum supported width, mark it as unsupported
       if (resWidth > maxSupportedWidth) {
         $(this).addClass('unsupported-resolution');
         $(this).attr('disabled', 'disabled');
-        $(this).text($(this).text() + ' [Unsupported]');
+        $(this).text($(this).text() + t(' [Unsupported]'));
       }
     }
   });
 }
 
+// Validate the given port number to ensure it's an integer within the acceptable range
 function isValidPort(port) {
+  // Check if the port is an integer and falls within the valid range of 1 to 65535
   return Number.isInteger(port) && port > 0 && port <= 65535;
 }
 
+// Validate the given host address to ensure it follows the correct format and value range
 function isValidHostAddress(address) {
+  // Check if the host address is empty
   if (!address) {
     return false;
   }
 
-  // IPv4 regex
+  // IPv4 regex pattern to match valid IPv4 addresses
   const ipv4Regex = /^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
-  
-  // IPv6 regex
+
+  // IPv6 regex pattern to match valid IPv6 addresses
   const ipv6Regex = /^(([0-9a-fA-F]{1,4}:){7,7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))$/;
-  
-  // Hostname regex (FQDN or short hostname)
+
+  // Hostname regex (FQDN or short hostname) to match valid hostnames
   const hostnameRegex = /^(([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9\-]*[a-zA-Z0-9])\.)*([A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9\-]*[A-Za-z0-9])$/;
 
+  // Return true if the address matches any of the valid formats (IPv4, IPv6, or hostname)
   return ipv4Regex.test(address) || ipv6Regex.test(address) || hostnameRegex.test(address);
 }
 
-function isPotentialAddressWithOptionalPort(rawInput) {
+// Validate the given raw input to check if it's a valid host address with an optional port
+function isPotentialAddrWithOptionalPort(rawInput) {
+  // Trim the input to remove leading and trailing whitespace
   const input = (rawInput || '').trim();
+
+  // If the input is empty, allow the user to start typing the host address
   if (!input) {
     return true;
   }
@@ -773,36 +822,48 @@ function isPotentialAddressWithOptionalPort(rawInput) {
   return /^[a-zA-Z0-9.:\[\]\-]*$/.test(input);
 }
 
-function updateIpAddressInputValidationState() {
-  const ipAddressInput = document.getElementById('ipAddressTextInput');
-  const textField = ipAddressInput ? ipAddressInput.closest('.mdl-textfield') : null;
-  const usingSelectFields = $('#ipAddressFieldModeSwitch').prop('checked');
+// Update the validation state of the host address input field based on the current value
+function updateHostAddrInputValidationState() {
+  // Find the existing host address input text field and switch elements
+  const hostAddressInput = document.getElementById('hostAddressTextInput');
+  const textField = hostAddressInput ? hostAddressInput.closest('.mdl-textfield') : null;
+  const hostAddrSwitchEnabled = $('#hostAddressFieldModeSwitch').prop('checked');
 
-  if (!ipAddressInput || !textField || usingSelectFields) {
+  // Skip validation if text input is missing or if the toggle switch is unchecked
+  if (!hostAddressInput || !textField || !hostAddrSwitchEnabled) {
     return;
   }
 
-  const inputValue = ipAddressInput.value;
-  const isPotentialValue = isPotentialAddressWithOptionalPort(inputValue);
+  // Get the current value of the input field
+  const inputValue = hostAddressInput.value;
+  const isPotentialValue = isPotentialAddrWithOptionalPort(inputValue);
 
+  // Check if the input value is empty
   if (!inputValue.trim()) {
-    ipAddressInput.setCustomValidity('');
+    // Clear any existing validation messages and styles
+    hostAddressInput.setCustomValidity('');
     textField.classList.remove('is-invalid');
     return;
   }
 
+  // Check if the input value is a valid host address with an optional port
   if (isPotentialValue) {
-    ipAddressInput.setCustomValidity('');
+    // Clear any existing validation messages and styles
+    hostAddressInput.setCustomValidity('');
     textField.classList.remove('is-invalid');
   } else {
-    ipAddressInput.setCustomValidity('invalid-host');
+    // Apply validation error message and styles if the input value is invalid
+    hostAddressInput.setCustomValidity('invalid-host');
     textField.classList.add('is-invalid');
   }
 }
 
+// Parse the given raw input to extract the host address and optional port with validation
 function parseHostAndPortInput(rawInput) {
+  // Trim the input to remove leading and trailing whitespace
   const input = (rawInput || '').trim();
 
+  // If the input is empty, return an error message
   if (!input) {
     return { valid: false, error: t('Please enter a valid host address!') };
   }
@@ -814,17 +875,20 @@ function parseHostAndPortInput(rawInput) {
   const ipv6PortMatch = input.match(/^\[(.*)\]:(\d+)$/);
   // Check for IPv6 surrounded by brackets without port like [fe80::1]
   const ipv6BracketMatch = input.match(/^\[(.*)\]$/);
-  
+
+  // Check if the input matches the IPv6 with port format
   if (ipv6PortMatch) {
+    // Extract the host and port from input
     hostPart = ipv6PortMatch[1];
     portPart = ipv6PortMatch[2];
   } else if (ipv6BracketMatch) {
+    // Extract the host from input
     hostPart = ipv6BracketMatch[1];
   } else {
-    // Check if it has a port but is not an IPv6 address
+    // Otherwise, extract the host and port from input matching the IPv4 or hostname format
     const firstColon = input.indexOf(':');
     const lastColon = input.lastIndexOf(':');
-    
+    // If there is exactly one colon, split the input into host and port parts
     if (firstColon > 0 && firstColon === lastColon) {
       hostPart = input.substring(0, firstColon).trim();
       portPart = input.substring(firstColon + 1).trim();
@@ -833,85 +897,95 @@ function parseHostAndPortInput(rawInput) {
     }
   }
 
+  // If the host address part is empty, return an error message
   if (!hostPart) {
     return { valid: false, error: t('Please enter a valid host address!') };
   }
 
+  // If the entered host address is not a valid IPv4/IPv6 address or hostname, return an error message
   if (!isValidHostAddress(hostPart)) {
     return { valid: false, error: t('Please enter a valid host address!') };
   }
 
+  // If a port part is provided, validate it
   if (portPart) {
+    // If the entered port is not numeric or is out of the valid range, return an error message
     if (!/^\d{1,5}$/.test(portPart)) {
       return { valid: false, error: t('Port must be a numeric value between 1 and 65535!') };
     }
-
+    // Parse the port part as an integer
     const parsedPort = parseInt(portPart, 10);
+    // If the parsed port is not a valid port number, return an error message
     if (!isValidPort(parsedPort)) {
       return { valid: false, error: t('Please enter a valid port number between 1 and 65535!') };
     }
-
+    // If all validations pass, return the parsed host address and port
     return { valid: true, addr: hostPart, port: parsedPort };
   }
 
+  // If no port is provided, return the parsed host address with the default port
   return { valid: true, addr: hostPart, port: 47989 };
 }
 
-// If the `Add Host +` is selected on the host grid, then show the 
-// Add Host dialog to enter the connection details for the host PC
+// If the `Add Host` container is selected, then show the Add Host dialog to enter the connection details
 function addHostDialog() {
-  if (typeof window.abortSubnetScan === 'function') window.abortSubnetScan();
-  // Find the existing overlay and dialog elements
-  var addHostOverlay = document.querySelector('#addHostDialogOverlay');
-  var addHostDialog = document.querySelector('#addHostDialog');
-  
-  // Show the dialog and push the view
-  addHostOverlay.style.display = 'flex';
-  addHostDialog.showModal();
-  isDialogOpen = true;
-  Navigation.push(Views.AddHostDialog);
-  updateIpAddressInputValidationState();
-  // Remove focus from any current active element
-  document.activeElement.blur();
+  // Abort any ongoing subnet scan to prevent conflicts with the Add Host dialog
+  if (typeof window.abortSubnetScan === 'function') {
+    window.abortSubnetScan();
+  }
 
-  // Cancel the operation if the Cancel button is pressed
-  $('#cancelAddHost').off('click');
-  $('#cancelAddHost').on('click', function() {
+  // Find the existing overlay and dialog elements
+  var dialogOverlay = $('#addHostDialogOverlay');
+  var dialogElement = $('#addHostDialog');
+
+  // Function to clean up the Add Host dialog and return to the previous view
+  var cleanupDialog = function() {
     console.log('%c[index.js, addHostDialog]', 'color: green;', 'Closing app dialog and returning.');
-    addHostOverlay.style.display = 'none';
-    addHostDialog.close();
+    // Hide the overlay and close the dialog
+    dialogOverlay.css('display', 'none');
+    dialogElement[0].close();
     isDialogOpen = false;
     Navigation.pop();
+  };
+
+  // Function to handle the input state by initializing host address fields and updating validation
+  var handleInputState = function() {
+    initializeHostAddressFieldsValue();
+    updateHostAddrInputValidationState();
+  };
+
+  // Set up the Cancel button
+  $('#cancelAddHost').off('click').on('click', function() {
+    // Clean up the dialog and return to the previous view
+    cleanupDialog();
     // Re-enable the Continue button after canceling the operation
     $('#continueAddHost').removeClass('mdl-button--disabled').prop('disabled', false);
-    // Clear the input field after canceling the operation
-    $('#ipAddressTextInput').val('');
-    updateIpAddressInputValidationState();
-    initIpAddressFields();
+    // Update the validation state and re-initialize the host address fields
+    handleInputState();
   });
 
-  // Send a connection request if the Continue button is pressed
-  $('#continueAddHost').off('click');
-  $('#continueAddHost').on('click', function() {
+  // Set up the Continue button
+  $('#continueAddHost').off('click').on('click', function() {
     console.log('%c[index.js, addHostDialog]', 'color: green;', 'Adding host, closing app dialog, and returning.');
-    // Get the IP address value from the input field or select fields
+    // Get the host address value from the input field or select fields
     var inputHost;
-    if ($('#ipAddressFieldModeSwitch').prop('checked')) {
-      var ipAddressField1 = $('#ipAddressField1').val();
-      var ipAddressField2 = $('#ipAddressField2').val();
-      var ipAddressField3 = $('#ipAddressField3').val();
-      var ipAddressField4 = $('#ipAddressField4').val();
-      inputHost = ipAddressField1 + '.' + ipAddressField2 + '.' + ipAddressField3 + '.' + ipAddressField4;
+    if ($('#hostAddressFieldModeSwitch').prop('checked')) {
+      inputHost = $('#hostAddressTextInput').val();
     } else {
-      inputHost = $('#ipAddressTextInput').val();
+      var hostAddressField1 = $('#hostAddressField1').val();
+      var hostAddressField2 = $('#hostAddressField2').val();
+      var hostAddressField3 = $('#hostAddressField3').val();
+      var hostAddressField4 = $('#hostAddressField4').val();
+      inputHost = hostAddressField1 + '.' + hostAddressField2 + '.' + hostAddressField3 + '.' + hostAddressField4;
     }
-    // Get the IP address and port from the input and validate them
+    // Get the host address and port from the input and validate them
     var parsedHostInput;
-    if ($('#ipAddressFieldModeSwitch').prop('checked')) {
+    if ($('#hostAddressFieldModeSwitch').prop('checked')) {
+      // Text input field allows the user to enter a host address with an optional port, so we need to parse it accordingly
+      parsedHostInput = parseHostAndPortInput(inputHost);
+    } else {
       // Select fields only provide IP octets, so always use default HTTP port
       parsedHostInput = { valid: true, addr: inputHost, port: 47989 };
-    } else {
-      parsedHostInput = parseHostAndPortInput(inputHost);
     }
     // If the input is invalid, show an error message and return early
     if (!parsedHostInput.valid) {
@@ -922,25 +996,23 @@ function addHostDialog() {
     setTimeout(() => {
       // Add disabled state after 2 seconds
       $('#continueAddHost').addClass('mdl-button--disabled').prop('disabled', true);
-      Navigation.switch();
+      // Restore the navigation focus state after disabling the button
+      Navigation.hover();
       // Re-enable the Continue button after 12 seconds
       setTimeout(() => {
         $('#continueAddHost').removeClass('mdl-button--disabled').prop('disabled', false);
-        Navigation.switch();
+        // Restore the navigation focus state after re-enabling the button
+        Navigation.hover();
       }, 12000);
     }, 2000);
-    // Send a connection request to the Host object based on the given IP address
+    // Send a connection request to the Host object based on the given host address
     var _nvhttpHost = new NvHTTP(parsedHostInput.addr, myUniqueid, parsedHostInput.addr);
     _nvhttpHost.httpPort = parsedHostInput.port;
     console.log('%c[index.js, addHostDialog]', 'color: green;', 'Sending connection request to host address ' + _nvhttpHost.hostname);
     _nvhttpHost.refreshServerInfoAtAddress(parsedHostInput.addr).then(function(success) {
       snackbarLog('Connecting to %1$s...', _nvhttpHost.hostname);
-      // Close the dialog if the user has provided the IP address
-      console.log('%c[index.js, addHostDialog]', 'color: green;', 'Closing app dialog and returning.');
-      addHostOverlay.style.display = 'none';
-      addHostDialog.close();
-      isDialogOpen = false;
-      Navigation.pop();
+      // Close the dialog if the user has provided the host address
+      cleanupDialog();
       // Avoid delay from other polling during pairing
       stopPollingHosts();
       // Check if we already have record of this host. If so, we'll
@@ -971,32 +1043,54 @@ function addHostDialog() {
       }
       // Re-enable the Continue button after successful processing
       $('#continueAddHost').removeClass('mdl-button--disabled').prop('disabled', false);
-      // Clear the input field after successful processing
-      $('#ipAddressTextInput').val('');
-      updateIpAddressInputValidationState();
-      initIpAddressFields();
+      // Restore the navigation focus state after re-enabling the button
+      Navigation.hover();
+      // Update the validation state and re-initialize the host address fields
+      handleInputState();
     }.bind(this), function(failure) {
-      console.error('%c[index.js, addHostDialog]', 'color: green;', 'Error: Failed API object:\n', _nvhttpHost, '\n' + _nvhttpHost.toString()); // Logging both object (for console) and toString-ed object (for text logs)
+      console.error('%c[index.js, addHostDialog]', 'color: red;', 'Error: Failed API object:\n', _nvhttpHost, '\n' + _nvhttpHost.toString()); // Logging both object (for console) and toString-ed object (for text logs)
       snackbarLogLong('Failed to connect to %1$s. Ensure Sunshine is running on your host PC or GameStream is enabled in GeForce Experience SHIELD settings.', _nvhttpHost.hostname || t('the host'));
       // Re-enable the Continue button after failure processing
       $('#continueAddHost').removeClass('mdl-button--disabled').prop('disabled', false);
-      // Clear the input field after failure processing
-      $('#ipAddressTextInput').val('');
-      updateIpAddressInputValidationState();
-      initIpAddressFields();
+      // Restore the navigation focus state after re-enabling the button
+      Navigation.hover();
+      // Update the validation state and re-initialize the host address fields
+      handleInputState();
     }.bind(this));
   });
+
+  // Check if the dialog element does not support the showModal method
+  if (!dialogElement[0].showModal) {
+    // Register the dialog with dialogPolyfill to enable modal functionality for older browsers
+    dialogPolyfill.registerDialog(dialogElement[0]);
+  }
+
+  // Show the dialog and push the view
+  dialogOverlay.css('display', 'flex');
+  dialogElement[0].showModal();
+  isDialogOpen = true;
+  Navigation.push(Views.AddHostDialog);
+  // Initialize the host address fields and validation state
+  handleInputState();
+  // Remove focus from any current active element
+  document.activeElement.blur();
 }
 
 // Show the Pairing dialog before pairing with the given NvHTTP host object. Returns whether the pairing was successful or failed.
 function pairingDialog(nvhttpHost, onSuccess, onFailure) {
-  if (typeof window.abortSubnetScan === 'function') window.abortSubnetScan();
+  // Abort any ongoing subnet scan to prevent conflicts with the Pairing dialog
+  if (typeof window.abortSubnetScan === 'function') {
+    window.abortSubnetScan();
+  }
+
+  // Ensure that the onFailure callback is defined
   if (!onFailure) {
     onFailure = function() {}
   }
 
+  // Check if the pairing certificate is generated and available
   if (!pairingCert) {
-    console.warn('%c[index.js, pairingDialog]', 'color: green;', 'Warning: Pairing certificate is not generated yet. Please ensure Wasm is initialized properly!');
+    console.warn('%c[index.js, pairingDialog]', 'color: orange;', 'Warning: Pairing certificate is not generated yet. Please ensure Wasm is initialized properly!');
     snackbarLogLong('Something went wrong with the pairing certificate. Please try pairing with the host PC again.');
     onFailure();
     return;
@@ -1004,17 +1098,19 @@ function pairingDialog(nvhttpHost, onSuccess, onFailure) {
 
   nvhttpHost.pollServer(function(returnedNvHTTPHost) {
     if (!returnedNvHTTPHost.online) {
-      console.error('%c[index.js, pairingDialog]', 'color: green;', 'Error: Failed to connect to ' + nvhttpHost.hostname + '. Ensure your host PC is online!', nvhttpHost, '\n' + nvhttpHost.toString()); // Logging both object (for console) and toString-ed object (for text logs)
+      console.error('%c[index.js, pairingDialog]', 'color: red;', 'Error: Failed to connect to ' + nvhttpHost.hostname + '. Ensure your host PC is online!', nvhttpHost, '\n' + nvhttpHost.toString()); // Logging both object (for console) and toString-ed object (for text logs)
       snackbarLogLong('Failed to connect to %1$s. Ensure Sunshine is running on your host PC or GameStream is enabled in GeForce Experience SHIELD settings.', nvhttpHost.hostname || t('the host'));
       onFailure();
       return;
     }
 
+    // If the host is already paired, we can skip the pairing process and call onSuccess directly
     if (nvhttpHost.paired) {
       onSuccess();
       return;
     }
 
+    // If the host is currently in a game session, we cannot pair with it. Notify the user and call onFailure.
     if (nvhttpHost.currentGame != 0) {
       snackbarLogLong('%1$s is currently in a game session. Please quit the running app or restart the computer, then try again.', nvhttpHost.hostname);
       onFailure();
@@ -1022,12 +1118,12 @@ function pairingDialog(nvhttpHost, onSuccess, onFailure) {
     }
 
     // Find the existing overlay and dialog elements
-    var pairingOverlay = document.querySelector('#pairingDialogOverlay');
-    var pairingDialog = document.querySelector('#pairingDialog');
+    var dialogOverlay = $('#pairingDialogOverlay');
+    var dialogElement = $('#pairingDialog');
     var randomNumber = String('0000' + (Math.random() * 10000 | 0)).slice(-4);
 
-    // Rollback to 'Cancel' button text when opening
-    $('#cancelPairing').text('Cancel');
+    // Reset the button text to their default state
+    $('#cancelPairing').text(t('Cancel'));
 
     // Change the dialog text element to include the random PIN number
     $('#pairingDialogText').html(
@@ -1037,70 +1133,131 @@ function pairingDialog(nvhttpHost, onSuccess, onFailure) {
       t('This dialog will close once the pairing is complete.')
     );
 
-    // Show the dialog and push the view
-    pairingOverlay.style.display = 'flex';
-    pairingDialog.showModal();
-    isDialogOpen = true;
-    Navigation.push(Views.PairingDialog);
-
+    // Set the pairing state flags to indicate that pairing is in progress and not canceled
     isPairingInProgress = true;
     wasPairingCanceled = false;
 
-    // Cancel the operation if the Cancel button is pressed
-    $('#cancelPairing').off('click');
-    $('#cancelPairing').on('click', function() {
+    // Function to clean up the Pairing dialog and return to the previous view
+    var cleanupDialog = function() {
       console.log('%c[index.js, pairingDialog]', 'color: green;', 'Closing app dialog and returning.');
-      sendMessage('cancelRequest', []);
-      wasPairingCanceled = true;
-      pairingOverlay.style.display = 'none';
-      pairingDialog.close();
+      // Hide the overlay and close the dialog
+      dialogOverlay.css('display', 'none');
+      dialogElement[0].close();
       isDialogOpen = false;
       Navigation.pop();
+    };
+
+    // Set up the Cancel button
+    $('#cancelPairing').off('click').on('click', function() {
+      // Cancel pairing request
+      sendMessage('cancelRequest', []);
+      wasPairingCanceled = true;
+      // Clean up the dialog and return to the previous view
+      cleanupDialog();
     });
+
+    // Check if the dialog element does not support the showModal method
+    if (!dialogElement[0].showModal) {
+      // Register the dialog with dialogPolyfill to enable modal functionality for older browsers
+      dialogPolyfill.registerDialog(dialogElement[0]);
+    }
+
+    // Show the dialog and push the view
+    dialogOverlay.css('display', 'flex');
+    dialogElement[0].showModal();
+    isDialogOpen = true;
+    Navigation.push(Views.PairingDialog);
 
     console.log('%c[index.js, pairingDialog]', 'color: green;', 'Sending pairing request to ' + nvhttpHost.hostname + ' with PIN ' + randomNumber);
     nvhttpHost.pair(randomNumber).then(function() {
       isPairingInProgress = false;
       snackbarLog('Successfully paired with %1$s', nvhttpHost.hostname);
       // Close the dialog if the pairing was successful
-      console.log('%c[index.js, pairingDialog]', 'color: green;', 'Closing app dialog and returning.');
-      pairingOverlay.style.display = 'none';
-      pairingDialog.close();
-      isDialogOpen = false;
-      Navigation.pop();
+      cleanupDialog();
       onSuccess();
     }, function(failedPairing) {
       isPairingInProgress = false;
+      // Check if the pairing was canceled to avoid showing a duplication dialog or error message
       if (wasPairingCanceled) {
         console.log('%c[index.js, pairingDialog]', 'color: green;', 'Ignored pairing failure due to cancellation.');
         // Still let the caller recover, so the host can be selected again and the hosts are polled again
         onFailure();
         return;
       }
-      console.error('%c[index.js, pairingDialog]', 'color: green;', 'Error: Failed API object:\n', nvhttpHost, '\n' + nvhttpHost.toString()); // Logging both object (for console) and toString-ed object (for text logs)
+      console.error('%c[index.js, pairingDialog]', 'color: red;', 'Error: Failed API object:\n', nvhttpHost, '\n' + nvhttpHost.toString()); // Logging both object (for console) and toString-ed object (for text logs)
       snackbarLog('Failed to pair with %1$s', nvhttpHost.hostname);
-      // Keep the modal opened, but change the button for "Close"
-      $('#cancelPairing').text('Close');
-
+      // Change the button text to "Close" to indicate that the user can acknowledge the failure
+      $('#cancelPairing').text(t('Close'));
       // If the host is already in a streaming session or failed during pairing,
       // change the dialog text element to include the hostname and display the returned error message
       if (nvhttpHost.currentGame != 0) {
-        $('#pairingDialogText').html(t('Error: %1$s is currently busy!<br><br>You must stop the running app in order to pair with the host.', escapeHTML(nvhttpHost.hostname)));
+        $('#pairingDialogText').html(
+          t('Error: %1$s is currently busy!<br><br>You must stop the running app in order to pair with the host.', escapeHTML(nvhttpHost.hostname))
+        );
       } else {
-        $('#pairingDialogText').html(t('Error: Failed to pair with %1$s.<br><br>Please, try pairing with the host again.', escapeHTML(nvhttpHost.hostname)));
+        $('#pairingDialogText').html(
+          t('Error: Failed to pair with %1$s.<br><br>Please, try pairing with the host again.', escapeHTML(nvhttpHost.hostname))
+        );
       }
       onFailure();
     });
   });
 }
 
+// Show the Auto Wake-on-LAN dialog for the given host and handle the success or cancel callbacks
 function autoWolDialog(host, onSuccess, onCancel) {
-  var autoWolOverlay = document.querySelector('#autoWolDialogOverlay');
-  var autoWolDialog = document.querySelector('#autoWolDialog');
+  // Find the existing overlay and dialog elements
+  var dialogOverlay = $('#autoWolDialogOverlay');
+  var dialogElement = $('#autoWolDialog');
 
   // Reset the button text to their default state
-  $('#cancelAutoWol').html(t('Cancel'));
-  Views.AutoWolDialog.view.reset();
+  $('#cancelAutoWol').text(t('Cancel'));
+
+  // Set the initial flag values for polling, timeout, and failure state
+  var isPolling = true;
+  var pollTimeout = null;
+  var hasFailed = false;
+
+  // Function to clean up the Auto WOL dialog and return to the previous view
+  var cleanupDialog = function() {
+    console.log('%c[index.js, autoWolDialog]', 'color: green;', 'Closing app dialog and returning.');
+    // Hide the overlay and close the dialog
+    dialogOverlay.css('display', 'none');
+    dialogElement[0].close();
+    isDialogOpen = false;
+    Navigation.pop();
+  };
+
+  // Function to stop polling tasks and clear any pending timeouts
+  var stopPollingTasks = function() {
+    isPolling = false;
+    // Clear any pending poll timeout to prevent further polling
+    if (pollTimeout) {
+      clearTimeout(pollTimeout);
+    }
+    // Abort any ongoing subnet scan to prevent conflicts with the Auto WOL dialog
+    if (typeof abortSubnetScan === 'function') {
+      abortSubnetScan();
+    }
+  };
+
+  // Set up the Cancel button
+  $('#cancelAutoWol').off('click').on('click', function() {
+    // Stop polling tasks and clean up the dialog when the 'Cancel' button is pressed
+    if (hasFailed) {
+      console.error('%c[index.js, autoWolDialog]', 'color: red;', 'Wake-on-LAN request failed: ' + errorMessage);
+    } else {
+      console.log('%c[index.js, autoWolDialog]', 'color: green;', 'Wake-on-LAN request canceled by user.');
+    }
+    // Clean up the dialog and return to the previous view
+    cleanupDialog();
+    // Stop polling tasks and pending timeouts
+    stopPollingTasks();
+    // Call the onCancel callback if provided to notify that the user canceled the operation
+    if (onCancel) {
+      onCancel();
+    }
+  });
 
   // Set the checkbox state based on the host's autoWolEnabled property
   if (host.autoWolEnabled === true) {
@@ -1109,69 +1266,62 @@ function autoWolDialog(host, onSuccess, onCancel) {
     document.querySelector('#autoWolBtn').MaterialSwitch.off();
   }
 
-  // Attach onchange event listener to the Auto WOL checkbox
-  $('#autoWolSwitch').off('change');
-  $('#autoWolSwitch').on('change', function() {
+  // Set up the Auto WOL switch
+  $('#autoWolSwitch').off('change').on('change', function() {
     host.autoWolEnabled = $(this).prop('checked');
-    console.log('%c[index.js, autoWolDialog]', 'color: green;', 'Host autoWolEnabled set to: ' + host.autoWolEnabled);
+    console.log('%c[index.js, autoWolDialog]', 'color: green;', 'Host auto WOL property set to: ' + host.autoWolEnabled);
     saveHosts();
   });
 
-  autoWolOverlay.style.display = 'flex';
-  autoWolDialog.showModal();
-  isDialogOpen = true;
-  Navigation.push(Views.AutoWolDialog);
-  focusElement('cancelAutoWol');
-
-  var isPolling = true;
-  var pollTimeout = null;
-  var hasFailed = false;
-
-  var stopPollingTasks = function() {
-    isPolling = false;
-    if (pollTimeout) clearTimeout(pollTimeout);
-    if (typeof abortSubnetScan === 'function') abortSubnetScan();
-  };
-
-  var cleanup = function() {
-    console.log('%c[index.js, autoWolDialog]', 'color: green;', 'Closing app dialog and returning.');
-    autoWolOverlay.style.display = 'none';
-    autoWolDialog.close();
-    isDialogOpen = false;
-    Navigation.pop();
-    stopPollingTasks();
-  };
-
+  // Function to send a Wake-on-LAN request to the host and handle the response
   var sendWakeRequest = function() {
+    // Update the dialog text dynamically
     $('#autoWolDialogText').html(t('Sending a Wake-on-LAN request to %1$s...', escapeHTML(host.hostname)));
-
+    // Send the Wake-on-LAN request to the host and handle the response
     host.sendWOL().then(function(msg) {
-      if (msg) console.log('%c[index.js, autoWolDialog]', 'color: green;', msg);
+      // Log the message if provided for debugging purposes
+      if (msg) {
+        console.log('%c[index.js, autoWolDialog]', 'color: green;', msg);
+      }
+      // Replace the dialog text with the loading message and provide instructions to the user
       $('#autoWolDialogText').html(
         t('Wake-on-LAN request sent to %1$s.', escapeHTML(host.hostname)) + '<br><br>' +
         t('Waiting for the host PC to wake up and connect to the network...')
       );
-
+      // Start the polling loop to continuously check the host's status until it comes online or polling is stopped
       var pollLoop = function() {
-        if (!isPolling) return;
-
-        // Continuously sweep the subnet to catch the host if it wakes up with a new DHCP IP
+        // If polling has been stopped, exit the loop
+        if (!isPolling) {
+          return;
+        }
+        // Continuously sweep the subnet scanner to catch the host if it wakes up with a new DHCP IP address
         var scanPromise = (typeof startSubnetScanner === 'function')
           ? Promise.resolve(startSubnetScanner()).catch(function(e){
               console.warn('%c[index.js, autoWolDialog]', 'color: orange;', 'Subnet scan failed during WOL wait, continuing to poll:', e);
             })
           : Promise.resolve();
-
+        // After the subnet scan completes, poll the server to check if the host is online
         scanPromise.then(function() {
-          if (!isPolling) return; // In case the dialog was closed during the scan
-          
+          // In case the dialog was closed during the scan, exit the loop early
+          if (!isPolling) {
+            return;
+          }
+          // Poll the server to check if the host is online and handle the response
           host.pollServer(function(returnedHost) {
-            if (!isPolling) return; // In case the dialog was closed while pollServer was running
-
+            // In case the dialog was closed while pollServer was running, exit the loop early
+            if (!isPolling) {
+              return;
+            }
+            // If the host is online, clean up the dialog and call the onSuccess callback
             if (returnedHost.online) {
-              cleanup();
-              if (onSuccess) onSuccess();
-
+              // Clean up the dialog and return to the previous view
+              cleanupDialog();
+              // Stop polling tasks and pending timeouts
+              stopPollingTasks();
+              // Call the onSuccess callback if provided to notify that the host is now online
+              if (onSuccess) {
+                onSuccess();
+              }
               // Instantly update the UI to remove the offline styling
               updateHostStatusIndicator(returnedHost);
             } else {
@@ -1183,37 +1333,36 @@ function autoWolDialog(host, onSuccess, onCancel) {
           });
         });
       };
-
       // Kick off the sequential polling loop
       pollLoop();
-
     }).catch(function(error) {
+      // If the Wake-on-LAN request fails, set the hasFailed flag to true and stop polling tasks
       hasFailed = true;
       stopPollingTasks();
-
       var errorMessage = typeof error === 'string' ? error : (error && error.message ? error.message : 'Unknown error');
       var translatedError = replaceKnownWolErrorLabels(errorMessage);
+      // Replace the dialog text with the error message and provide instructions to the user
       $('#autoWolDialogText').html(
         t('Failed to send Wake-on-LAN request to %1$s!', escapeHTML(host.hostname)) + '<br><br>' +
         t('Error: %1$s', translatedError)
       );
-      // Change the button text to "OK" to indicate that the user can acknowledge the failure
-      $('#cancelAutoWol').html(t('OK'));
+      // Change the button text to "Close" to indicate that the user can acknowledge the failure
+      $('#cancelAutoWol').text(t('Close'));
     });
   };
 
-  $('#cancelAutoWol').off('click');
-  $('#cancelAutoWol').on('click', function() {
-    if (hasFailed) {
-      console.error('%c[index.js, autoWolDialog]', 'color: green;', 'Wake-on-LAN request failed: ' + errorMessage);
-    } else {
-      console.log('%c[index.js, autoWolDialog]', 'color: green;', 'Wake-on-LAN request canceled by user.');
-    }
-    cleanup();
-    if (onCancel) onCancel();
-  });
+  // Check if the dialog element does not support the showModal method
+  if (!dialogElement[0].showModal) {
+    // Register the dialog with dialogPolyfill to enable modal functionality for older browsers
+    dialogPolyfill.registerDialog(dialogElement[0]);
+  }
 
-  // Send wake request immediately since user explicitly opened the Wake PC menu
+  // Show the dialog and push the view
+  dialogOverlay.css('display', 'flex');
+  dialogElement[0].showModal();
+  isDialogOpen = true;
+  Navigation.push(Views.AutoWolDialog);
+  // Send wake request immediately after user has explicitly selected "Wake PC" menu option
   sendWakeRequest();
 }
 
@@ -1286,8 +1435,7 @@ function addHostToGrid(host, ismDNSDiscovered) {
   updateHostStatusIndicator(host);
 
   // Attach the click event listener to the host container
-  hostContainer.off('click');
-  hostContainer.on('click', function() {
+  hostContainer.off('click').on('click', function() {
     // Prevent further clicks
     if (isClickPrevented) {
       return;
@@ -1296,13 +1444,12 @@ function addHostToGrid(host, ismDNSDiscovered) {
     isClickPrevented = true;
     // Select the host when the Click key is pressed
     hostChosen(host);
-    // Reset the click flag after 2 second delay
-    setTimeout(() => isClickPrevented = false, 2000);
+    // Reset the click flag after one second delay
+    setTimeout(() => isClickPrevented = false, 1000);
   });
 
   // Attach the click event listener to the host menu button
-  hostMenu.off('click');
-  hostMenu.on('click', function(e) {
+  hostMenu.off('click').on('click', function(e) {
     // Prevent the click event from propagating to the host container
     e.stopPropagation();
     // Select the host menu button when the Click key is pressed
@@ -1340,31 +1487,41 @@ function updateMacAddress(host) {
 // Show the Host Menu dialog with host button options
 function hostMenuDialog(host) {
   // Create an overlay for the dialog and append it to the body
-  var hostMenuDialogOverlay = $('<div>', {
+  var dialogOverlay = $('<div>', {
     id: 'hostMenuDialogOverlay-' + host.serverUid,
     class: 'dialog-overlay'
   }).appendTo(document.body);
 
   // Create the dialog element and append it to the overlay
-  var hostMenuDialog = $('<dialog>', {
+  var dialogElement = $('<dialog>', {
     id: 'hostMenuDialog-' + host.serverUid,
     class: 'mdl-dialog'
-  }).appendTo(hostMenuDialogOverlay);
+  }).appendTo(dialogOverlay);
 
   // Add the dialog title with the host's name
   $('<h3>', {
     id: 'hostMenuDialogTitle-' + host.serverUid,
     class: 'mdl-dialog__title',
     text: host.hostname
-  }).appendTo(hostMenuDialog);
+  }).appendTo(dialogElement);
 
   // Create a content section inside the dialog
-  var hostMenuDialogContent = $('<div>', {
+  var dialogContent = $('<div>', {
     class: 'mdl-dialog__content'
-  }).appendTo(hostMenuDialog);
+  }).appendTo(dialogElement);
+
+  // Function to clean up the Host Menu dialog and return to the previous view
+  var cleanupDialog = function() {
+    console.log('%c[index.js, hostMenuDialog]', 'color: green;', 'Closing app dialog and returning.');
+    // Hide the overlay and close the dialog
+    $(dialogOverlay).css('display', 'none');
+    dialogElement[0].close();
+    dialogOverlay.remove();
+    isDialogOpen = false;
+  };
 
   // Define the options for the menu with the corresponding attributes
-  var hostMenuDialogOptions = [
+  var dialogOptions = [
     {
       id: 'refreshApps-' + host.hostname,
       class: 'host-menu-button',
@@ -1418,35 +1575,32 @@ function hostMenuDialog(host) {
   ];
 
   // Loop through each option to create a button in the dialog
-  hostMenuDialogOptions.forEach(function(menuOption) {
-    var hostMenuDialogOption = $('<button>', {
+  dialogOptions.forEach(function(menuOption) {
+    var dialogOption = $('<button>', {
       type: 'button',
       id: menuOption.id,
       class: 'mdl-button mdl-js-button mdl-button--raised mdl-button--colored mdl-js-ripple-effect',
       text: menuOption.text,
       disabled: menuOption.disabled || false
     });
-    // Trigger the action if the Option button is pressed
-    hostMenuDialogOption.off('click');
-    hostMenuDialogOption.click(function() {
+    // Close the dialog and trigger the action if the Option button is pressed
+    dialogOption.off('click').click(function() {
       Navigation.pop();
       menuOption.action();
-      $(hostMenuDialogOverlay).css('display', 'none');
-      hostMenuDialog[0].close();
-      hostMenuDialogOverlay.remove();
-      isDialogOpen = false;
+      // Clean up the dialog and return to the previous view
+      cleanupDialog();
     });
     // Append the button to the dialog content
-    hostMenuDialogOption.appendTo(hostMenuDialogContent);
+    dialogOption.appendTo(dialogContent);
   });
 
   // Create the actions section inside the dialog
-  var hostMenuDialogActions = $('<div>', {
+  var dialogActions = $('<div>', {
     class: 'mdl-dialog__actions'
-  }).appendTo(hostMenuDialog);
+  }).appendTo(dialogElement);
 
   // Create and set up the Close button
-  var closeHostMenuDialog = $('<button>', {
+  var closeDialogBtn = $('<button>', {
     type: 'button',
     id: 'closeHostMenu',
     class: 'mdl-button mdl-js-button mdl-button--raised mdl-button--colored mdl-js-ripple-effect',
@@ -1455,62 +1609,58 @@ function hostMenuDialog(host) {
   });
 
   // Close the dialog if the Close button is pressed
-  closeHostMenuDialog.off('click');
-  closeHostMenuDialog.click(function() {
-    console.log('%c[index.js, hostMenuDialog]', 'color: green;', 'Closing app dialog and returning.');
-    $(hostMenuDialogOverlay).css('display', 'none');
-    hostMenuDialog[0].close();
-    hostMenuDialogOverlay.remove();
-    isDialogOpen = false;
+  closeDialogBtn.off('click').click(function() {
+    // Clean up the dialog and return to the previous view
+    cleanupDialog();
     Navigation.pop();
-  }).appendTo(hostMenuDialogActions);
+  }).appendTo(dialogActions);
 
-  // If the dialog element doesn't support the showModal method, register it with dialogPolyfill
-  if (!hostMenuDialog[0].showModal) {
-    dialogPolyfill.registerDialog(hostMenuDialog[0]);
+  // Check if the dialog element does not support the showModal method
+  if (!dialogElement[0].showModal) {
+    // Register the dialog with dialogPolyfill to enable modal functionality for older browsers
+    dialogPolyfill.registerDialog(dialogElement[0]);
   }
 
   // Show the dialog and push the view
-  $(hostMenuDialogOverlay).css('display', 'flex');
-  hostMenuDialog[0].showModal();
+  $(dialogOverlay).css('display', 'flex');
+  dialogElement[0].showModal();
   isDialogOpen = true;
   Navigation.push(Views.HostMenuDialog, host.hostname);
-  setTimeout(() => Navigation.switch(), 5);
+  setTimeout(() => Navigation.hover(), 100);
 }
 
 // Show a confirmation with the Delete Host dialog before removing the host object
 function deleteHostDialog(host) {
   // Find the existing overlay and dialog elements
-  var deleteHostOverlay = document.querySelector('#deleteHostDialogOverlay');
-  var deleteHostDialog = document.querySelector('#deleteHostDialog');
+  var dialogOverlay = $('#deleteHostDialogOverlay');
+  var dialogElement = $('#deleteHostDialog');
 
-  // Change the dialog title and text elements to include the hostname
-  document.getElementById('deleteHostDialogTitle').innerHTML = t('Delete Host');
-  document.getElementById('deleteHostDialogText').innerHTML = t('Are you sure you want to delete %1$s?', escapeHTML(host.hostname));
+  // Update the dialog title and text dynamically
+  $('#deleteHostDialogTitle').html(t('Delete Host'));
+  $('#deleteHostDialogText').html(t('Are you sure you want to delete %1$s?', escapeHTML(host.hostname)));
 
-  // Show the dialog and push the view
-  deleteHostOverlay.style.display = 'flex';
-  deleteHostDialog.showModal();
-  isDialogOpen = true;
-  Navigation.push(Views.DeleteHostDialog);
-
-  // Cancel the operation if the Cancel button is pressed
-  $('#cancelDeleteHost').off('click');
-  $('#cancelDeleteHost').on('click', function() {
+  // Function to clean up the Delete Host dialog and return to the previous view
+  var cleanupDialog = function() {
     console.log('%c[index.js, deleteHostDialog]', 'color: green;', 'Closing app dialog and returning.');
-    deleteHostOverlay.style.display = 'none';
-    deleteHostDialog.close();
+    // Hide the overlay and close the dialog
+    dialogOverlay.css('display', 'none');
+    dialogElement[0].close();
     isDialogOpen = false;
     Navigation.pop();
+  };
+
+  // Set up the Cancel button
+  $('#cancelDeleteHost').off('click').on('click', function() {
+    // Clean up the dialog and return to the previous view
+    cleanupDialog();
   });
 
-  // Remove the host object if the Continue button is pressed
-  // locally remove the hostname/ip from the saved `hosts` array
-  // NOTE: this does not make the host forget the pairing to us
-  // This means we can re-add the host, and will still be paired
-  $('#continueDeleteHost').off('click');
-  $('#continueDeleteHost').on('click', function() {
-    console.log('%c[index.js, deleteHostDialog]', 'color: green;', 'Removing host, closing app dialog, and returning.');
+  // Set up the Continue button
+  $('#continueDeleteHost').off('click').on('click', function() {
+    // locally remove the hostname/ip from the saved `hosts` array.
+    // NOTE: this does not make the host forget the pairing to us.
+    // This means we can re-add the host, and will still be paired.
+    console.log('%c[index.js, deleteHostDialog]', 'color: green;', 'Removing host from the grid and saving hosts list.');
     // Remove the host container from the grid
     $('#host-container-' + host.serverUid).remove();
     // Stop background polling for removed host
@@ -1523,54 +1673,65 @@ function deleteHostDialog(host) {
     delete _previewApps[host.serverUid];
     savePreviewApps();
     updatePreviewData();
-    // If host removed, show snackbar message
+    // If the host has been removed, show a toast message
     snackbarLog('%1$s has been deleted successfully.', host.hostname);
-    deleteHostOverlay.style.display = 'none';
-    deleteHostDialog.close();
-    isDialogOpen = false;
-    Navigation.pop();
+    // Clean up the dialog and return to the previous view
+    cleanupDialog();
     // Reset the Hosts view navigation index to prevent possible out-of-bounds errors
     Views.Hosts.view.reset();
-    Navigation.switch();
+    // Return to the host list and push the Hosts view
+    navigateToHostsView();
   });
+
+  // Check if the dialog element does not support the showModal method
+  if (!dialogElement[0].showModal) {
+    // Register the dialog with dialogPolyfill to enable modal functionality for older browsers
+    dialogPolyfill.registerDialog(dialogElement[0]);
+  }
+
+  // Show the dialog and push the view
+  dialogOverlay.css('display', 'flex');
+  dialogElement[0].showModal();
+  isDialogOpen = true;
+  Navigation.push(Views.DeleteHostDialog);
 }
 
 // Show a confirmation with the Delete Host dialog before removing all hosts objects
 function deleteAllHostsDialog() {
+  // If there are no hosts, show a toast message
   if (Object.keys(hosts).length === 0) {
-    // If there are no hosts, show snackbar message
     snackbarLog('No host exists.');
     return;
   } else {
     // Find the existing overlay and dialog elements
-    var deleteHostOverlay = document.querySelector('#deleteHostDialogOverlay');
-    var deleteHostDialog = document.querySelector('#deleteHostDialog');
+    var dialogOverlay = $('#deleteHostDialogOverlay');
+    var dialogElement = $('#deleteHostDialog');
 
-    // Change the dialog title and text elements
-    document.getElementById('deleteHostDialogTitle').innerHTML = t('Delete All Hosts');
-    document.getElementById('deleteHostDialogText').innerHTML = t('Are you sure you want to delete all existing hosts?');
-    
-    // Show the dialog and push the view
-    deleteHostOverlay.style.display = 'flex';
-    deleteHostDialog.showModal();
-    isDialogOpen = true;
-    Navigation.push(Views.DeleteHostDialog);
-  
-    // Cancel the operation if the Cancel button is pressed
-    $('#cancelDeleteHost').off('click');
-    $('#cancelDeleteHost').on('click', function() {
+    // Update the dialog title and text dynamically
+    $('#deleteHostDialogTitle').html(t('Delete All Hosts'));
+    $('#deleteHostDialogText').html(t('Are you sure you want to delete all existing hosts?'));
+
+    // Function to clean up the Delete Host dialog and return to the previous view
+    var cleanupDialog = function() {
       console.log('%c[index.js, deleteAllHostsDialog]', 'color: green;', 'Closing app dialog and returning.');
-      deleteHostOverlay.style.display = 'none';
-      deleteHostDialog.close();
+      // Hide the overlay and close the dialog
+      dialogOverlay.css('display', 'none');
+      dialogElement[0].close();
       isDialogOpen = false;
       Navigation.pop();
-      Navigation.switch();
+    };
+
+    // Set up the Cancel button
+    $('#cancelDeleteHost').off('click').on('click', function() {
+      // Clean up the dialog and return to the previous view
+      cleanupDialog();
+      // Restore the navigation focus state after closing the dialog
+      Navigation.hover();
     });
   
-    // Remove all existing hosts if the Continue button is pressed
-    $('#continueDeleteHost').off('click');
-    $('#continueDeleteHost').on('click', function() {
-      console.log('%c[index.js, deleteAllHostsDialog]', 'color: green;', 'Removing all hosts, closing app dialog, and returning.');
+    // Set up the Continue button
+    $('#continueDeleteHost').off('click').on('click', function() {
+      console.log('%c[index.js, deleteAllHostsDialog]', 'color: green;', 'Removing all hosts from the grid and saving hosts list.');
       // Stop background polling for all hosts before removing them
       stopPollingHosts();
       // Iterate through all hosts and remove them
@@ -1585,36 +1746,47 @@ function deleteAllHostsDialog() {
           saveHosts();
         }
       }
-      // If all hosts removed, show snackbar message
-      snackbarLog('All hosts have been deleted successfully.');
       // Clear the preview app cache and update Smart Hub Preview
       _previewApps = {};
       savePreviewApps();
       updatePreviewData();
-      deleteHostOverlay.style.display = 'none';
-      deleteHostDialog.close();
-      isDialogOpen = false;
-      Navigation.pop();
+      // If all hosts removed, show a toast message
+      snackbarLog('All hosts have been deleted successfully.');
+      // Clean up the dialog and return to the previous view
+      cleanupDialog();
       // Reset the Hosts view navigation index to prevent possible out-of-bounds errors
       Views.Hosts.view.reset();
-      Navigation.switch();
+      // Restore the navigation focus state after closing the dialog
+      Navigation.hover();
     });
+
+    // Check if the dialog element does not support the showModal method
+    if (!dialogElement[0].showModal) {
+      // Register the dialog with dialogPolyfill to enable modal functionality for older browsers
+      dialogPolyfill.registerDialog(dialogElement[0]);
+    }
+
+    // Show the dialog and push the view
+    dialogOverlay.css('display', 'flex');
+    dialogElement[0].showModal();
+    isDialogOpen = true;
+    Navigation.push(Views.DeleteHostDialog);
   }
 }
 
 // Show the Host Details dialog with host information details
 function hostDetailsDialog(host) {
   // Create an overlay for the dialog and append it to the body
-  var hostDetailsDialogOverlay = $('<div>', {
+  var dialogOverlay = $('<div>', {
     id: 'hostDetailsDialogOverlay-' + host.serverUid,
     class: 'dialog-overlay'
   }).appendTo(document.body);
 
   // Create the dialog element and append it to the overlay
-  var hostDetailsDialog = $('<dialog>', {
+  var dialogElement = $('<dialog>', {
     id: 'hostDetailsDialog-' + host.serverUid,
     class: 'mdl-dialog'
-  }).appendTo(hostDetailsDialogOverlay);
+  }).appendTo(dialogOverlay);
 
   // Add a dialog title named Host Details
   $('<h3>', {
@@ -1622,14 +1794,24 @@ function hostDetailsDialog(host) {
     class: 'mdl-dialog__title',
     'data-i18n': 'Host Details',
     text: t('Host Details')
-  }).appendTo(hostDetailsDialog);
+  }).appendTo(dialogElement);
 
   // Create a content section inside the dialog
-  var hostDetailsDialogContent = $('<div>', {
+  var dialogContent = $('<div>', {
     class: 'mdl-dialog__content'
-  }).appendTo(hostDetailsDialog);
+  }).appendTo(dialogElement);
 
-  // Add a paragraph with multiple lines of text
+  // Function to clean up the Host Details dialog and return to the previous view
+  var cleanupDialog = function() {
+    console.log('%c[index.js, hostDetailsDialog]', 'color: green;', 'Closing app dialog and returning.');
+    $(dialogOverlay).css('display', 'none');
+    dialogElement[0].close();
+    dialogOverlay.remove();
+    isDialogOpen = false;
+    Navigation.pop();
+  };
+
+  // Define the host details text with the appropriate information for the host
   $('<p>', {
     id: 'hostDetailsDialogText-' + host.serverUid,
     class: 'host-details-text',
@@ -1645,15 +1827,15 @@ function hostDetailsDialog(host) {
       t('HTTP Port: %1$s', escapeHTML(host.httpPort) ? escapeHTML(host.httpPort) : t('NULL')),
       t('HTTPS Port: %1$s', escapeHTML(host.httpsPort) ? escapeHTML(host.httpsPort) : t('NULL'))
     ].join('<br>')
-  }).appendTo(hostDetailsDialogContent);
+  }).appendTo(dialogContent);
 
   // Create the actions section inside the dialog
-  var hostDetailsDialogActions = $('<div>', {
+  var dialogActions = $('<div>', {
     class: 'mdl-dialog__actions'
-  }).appendTo(hostDetailsDialog);
+  }).appendTo(dialogElement);
 
   // Create and set up the Close button
-  var closeHostDetailsDialog = $('<button>', {
+  var closeDialogBtn = $('<button>', {
     type: 'button',
     id: 'closeHostDetails',
     class: 'mdl-button mdl-js-button mdl-button--raised mdl-button--colored mdl-js-ripple-effect',
@@ -1662,56 +1844,59 @@ function hostDetailsDialog(host) {
   });
 
   // Close the dialog if the Close button is pressed
-  closeHostDetailsDialog.off('click');
-  closeHostDetailsDialog.click(function() {
-    console.log('%c[index.js, hostDetailsDialog]', 'color: green;', 'Closing app dialog and returning.');
-    $(hostDetailsDialogOverlay).css('display', 'none');
-    hostDetailsDialog[0].close();
-    hostDetailsDialogOverlay.remove();
-    isDialogOpen = false;
-    Navigation.pop();
-  }).appendTo(hostDetailsDialogActions);
+  closeDialogBtn.off('click').click(function() {
+    // Clean up the dialog and return to the previous view
+    cleanupDialog();
+  }).appendTo(dialogActions);
 
-  // If the dialog element doesn't support the showModal method, register it with dialogPolyfill
-  if (!hostDetailsDialog[0].showModal) {
-    dialogPolyfill.registerDialog(hostDetailsDialog[0]);
+  // Check if the dialog element does not support the showModal method
+  if (!dialogElement[0].showModal) {
+    // Register the dialog with dialogPolyfill to enable modal functionality for older browsers
+    dialogPolyfill.registerDialog(dialogElement[0]);
   }
 
   // Show the dialog and push the view
-  $(hostDetailsDialogOverlay).css('display', 'flex');
-  hostDetailsDialog[0].showModal();
+  $(dialogOverlay).css('display', 'flex');
+  dialogElement[0].showModal();
   isDialogOpen = true;
   Navigation.push(Views.HostDetailsDialog);
-  setTimeout(() => Navigation.switch(), 5);
+  setTimeout(() => Navigation.hover(), 100);
 }
 
 // Show the Moonlight Support dialog
 function appSupportDialog() {
   // Find the existing overlay and dialog elements
-  var appSupportDialogOverlay = document.querySelector('#appSupportDialogOverlay');
-  var appSupportDialog = document.querySelector('#appSupportDialog');
+  var dialogOverlay = $('#appSupportDialogOverlay');
+  var dialogElement = $('#appSupportDialog');
 
-  // Show the dialog and push the view
-  appSupportDialogOverlay.style.display = 'flex';
-  appSupportDialog.showModal();
-  isDialogOpen = true;
-  Navigation.push(Views.MoonlightSupportDialog);
-
-  // Close the dialog if the Close button is pressed
-  $('#closeAppSupport').off('click');
-  $('#closeAppSupport').on('click', function() {
+  // Set up the Close button
+  $('#closeAppSupport').off('click').on('click', function() {
     console.log('%c[index.js, appSupportDialog]', 'color: green;', 'Closing app dialog and returning.');
-    appSupportDialogOverlay.style.display = 'none';
-    appSupportDialog.close();
+    // Hide the overlay and close the dialog
+    dialogOverlay.css('display', 'none');
+    dialogElement[0].close();
     isDialogOpen = false;
     Navigation.pop();
-    Navigation.switch();
+    // Restore the navigation focus state after closing the dialog
+    Navigation.hover();
   });
+
+  // Check if the dialog element does not support the showModal method
+  if (!dialogElement[0].showModal) {
+    // Register the dialog with dialogPolyfill to enable modal functionality for older browsers
+    dialogPolyfill.registerDialog(dialogElement[0]);
+  }
+
+  // Show the dialog and push the view
+  dialogOverlay.css('display', 'flex');
+  dialogElement[0].showModal();
+  isDialogOpen = true;
+  Navigation.push(Views.MoonlightSupportDialog);
 }
 
-// Handle layout elements when displaying the Settings view
-function showSettingsMode() {
-  console.log('%c[index.js, showSettingsMode]', 'color: green;', 'Entering "Show Settings" mode.');
+// Handle layout elements when entering Settings view
+function enterSettingsView() {
+  console.log('%c[index.js, enterSettingsView]', 'color: green;', 'Entering Settings View...');
   $('#header-title').html(t('Settings'));
   $('#main-header').show();
   $('#goBackBtn').show();
@@ -1733,13 +1918,13 @@ function showSettingsMode() {
 
   stopPollingHosts();
   Navigation.start();
-  // Register showSettingsMode to re-run every time the language changes
+  // Register enterSettingsView to re-run every time the language changes
   if (window.i18n && typeof window.i18n.onRefresh === 'function') {
-    window.i18n.onRefresh(showSettingsMode);
+    window.i18n.onRefresh(enterSettingsView);
   }
 }
 
-// Show the Settings list
+// Show the Settings list view with the appropriate layout and navigation elements
 function showSettings() {
   // Stop navigation before showing the loading screen
   Navigation.stop();
@@ -1769,18 +1954,18 @@ function showSettings() {
 
     // Navigate to the Settings view
     Navigation.push(Views.Settings);
-    showSettingsMode();
+    enterSettingsView();
   }, 500);
 }
 
-// Reset the current settings view by clearing the selection and hiding the right pane
+// Reset the settings view by clearing the selection and hiding the right pane
 function resetSettingsView() {
-  // Hide all settings options from the right pane
+  // Hide any settings options from the right pane
   document.querySelectorAll('.settings-options').forEach(function(settingsOption) {
     settingsOption.style.display = 'none';
   });
 
-  // Remove the 'selected' class from all settings categories
+  // Remove the 'selected' class from any settings categories
   document.querySelectorAll('.settings-category').forEach(function(settingsCategory) {
     settingsCategory.classList.remove('selected');
   });
@@ -1790,7 +1975,7 @@ function resetSettingsView() {
 function navigateSettingsView(view) {
   Navigation.pop();
   Navigation.push(view);
-  setTimeout(() => Navigation.switch(), 250);
+  setTimeout(() => Navigation.hover(), 250);
 }
 
 // Handle category selection, display appropriate options, and navigate to the provided settings pane
@@ -1854,25 +2039,38 @@ function handleSettingsView(category) {
 // Show the Navigation Guide dialog
 function navigationGuideDialog() {
   // Find the existing overlay and dialog elements
-  var navGuideDialogOverlay = document.querySelector('#navGuideDialogOverlay');
-  var navGuideDialog = document.querySelector('#navGuideDialog');
+  var dialogOverlay = $('#navGuideDialogOverlay');
+  var dialogElement = $('#navGuideDialog');
 
-  // Show the dialog and push the view
-  navGuideDialogOverlay.style.display = 'flex';
-  navGuideDialog.showModal();
-  isDialogOpen = true;
-  Navigation.push(Views.NavigationGuideDialog);
-
-  // Close the dialog if the Close button is pressed
-  $('#closeNavGuide').off('click');
-  $('#closeNavGuide').on('click', function() {
+  // Function to clean up the Navigation Guide dialog and return to the previous view
+  var cleanupDialog = function() {
     console.log('%c[index.js, navigationGuideDialog]', 'color: green;', 'Closing app dialog and returning.');
-    navGuideDialogOverlay.style.display = 'none';
-    navGuideDialog.close();
+    // Hide the overlay and close the dialog
+    dialogOverlay.css('display', 'none');
+    dialogElement[0].close();
     isDialogOpen = false;
     Navigation.pop();
-    Navigation.switch();
+  };
+
+  // Set up the Close button
+  $('#closeNavGuide').off('click').on('click', function() {
+    // Clean up the dialog and return to the previous view
+    cleanupDialog();
+    // Restore the navigation focus state after closing the dialog
+    Navigation.hover();
   });
+
+  // Check if the dialog element does not support the showModal method
+  if (!dialogElement[0].showModal) {
+    // Register the dialog with dialogPolyfill to enable modal functionality for older browsers
+    dialogPolyfill.registerDialog(dialogElement[0]);
+  }
+
+  // Show the dialog and push the view
+  dialogOverlay.css('display', 'flex');
+  dialogElement[0].showModal();
+  isDialogOpen = true;
+  Navigation.push(Views.NavigationGuideDialog);
 }
 
 // Fetch the latest version and release notes from GitHub API
@@ -1972,12 +2170,14 @@ function updateAppButton(latestVersion) {
     class: 'mdl-button mdl-js-button mdl-button--raised mdl-button--colored mdl-js-ripple-effect',
     'aria-label': 'Update App'
   });
+
   // Create the badge icon dynamically
   var updateAppBtnBadge = $('<div>', {
     class: 'navigation-button-icons material-icons mdl-badge mdl-badge--overlap',
     'data-badge': '1',
     text: 'update'
   });
+
   // Create the button text dynamically
   var updateAppBtnText = $('<span>', {
     id: 'updateAppBtnText',
@@ -1985,6 +2185,7 @@ function updateAppButton(latestVersion) {
     'data-param': latestVersion,
     text: t('New update v%1$s', latestVersion)
   });
+
   // Create the button tooltip dynamically
   var updateAppBtnTooltip = $('<div>', {
     id: 'updateAppBtnTooltip',
@@ -1993,18 +2194,23 @@ function updateAppButton(latestVersion) {
     'data-i18n': 'Check what\'s new',
     text: t('Check what\'s new')
   });
+
   // Create the layout spacer dynamically
   var extraLayoutSpacer = $('<div>', {
     class: 'mdl-layout-spacer'
   });
+
   // Append elements inside the button
   updateAppBtn.append(updateAppBtnBadge, updateAppBtnText);
+
   // Insert elements after the existing layout spacer
   $('.mdl-layout-spacer').after(updateAppBtn, updateAppBtnTooltip, extraLayoutSpacer);
+
   // Upgrade newly added elements for MDL styling
   componentHandler.upgradeElement(updateAppBtn[0]);
   componentHandler.upgradeElement(updateAppBtnTooltip[0]);
   componentHandler.upgradeDom();
+
   // Smoothly fade-in the button after inserting
   setTimeout(() => {
     updateAppBtn.css({
@@ -2012,9 +2218,9 @@ function updateAppButton(latestVersion) {
       transform: 'translateY(0)'
     });
   }, 1200);
+
   // Attach the click event listener to the Update App button
-  updateAppBtn.off('click');
-  updateAppBtn.on('click', function() {
+  updateAppBtn.off('click').on('click', function() {
     console.log('%c[index.js, updateAppButton]', 'color: green;', 'Checking for new update release notes...');
     // Fetch the latest release data from the GitHub API
     fetchLatestRelease().then(({ latestVersion, releaseNotes }) => {
@@ -2026,7 +2232,7 @@ function updateAppButton(latestVersion) {
         }
       }, 500);
     }).catch(error => {
-      console.error('%c[index.js, updateAppButton]', 'color: green;', 'Error: Failed to fetch the release data!', error);
+      console.error('%c[index.js, updateAppButton]', 'color: red;', 'Error: Failed to fetch the release data!', error);
       snackbarLogLong('Unable to check update release notes at this time. Please try again later!');
     });
   });
@@ -2035,34 +2241,42 @@ function updateAppButton(latestVersion) {
 // Show the Update Moonlight dialog
 function updateAppDialog(latestVersion, releaseNotes) {
   // Find the existing overlay and dialog elements
-  var updateAppDialogOverlay = $('#updateAppDialogOverlay');
-  var updateAppDialog = $('#updateAppDialog');
+  var dialogOverlay = $('#updateAppDialogOverlay');
+  var dialogElement = $('#updateAppDialog');
 
   // Update the dialog text dynamically
   $('#updateAppDialogText').html(
-	t('Version %1$s is now available! Update manually to enjoy new features and improvements.<br><br>', latestVersion) + 
-	t('<strong>What\'s Changed:</strong><br>%1$s', releaseNotes)
+    t('Version %1$s is now available! Update manually to enjoy new features and improvements.<br><br>', latestVersion) + 
+    t('<strong>What\'s Changed:</strong><br>%1$s', releaseNotes)
   );
+
+  // Function to clean up the Update Moonlight dialog and return to the previous view
+  var cleanupDialog = function() {
+    console.log('%c[index.js, updateAppDialog]', 'color: green;', 'Closing app dialog and returning.');
+    // Hide the overlay and close the dialog
+    dialogOverlay.css('display', 'none');
+    dialogElement[0].close();
+    isDialogOpen = false;
+    Navigation.pop();
+  };
 
   // Set up the Close button
   $('#closeUpdateApp').off('click').on('click', function() {
-    console.log('%c[index.js, updateAppDialog]', 'color: green;', 'Closing app dialog and returning.');
-    updateAppDialogOverlay.css('display', 'none');
-    updateAppDialog[0].close();
-    isDialogOpen = false;
-    Navigation.pop();
-    Navigation.switch();
+    // Clean up the dialog and return to the previous view
+    cleanupDialog();
+    // Restore the navigation focus state after closing the dialog
+    Navigation.hover();
   });
 
   // Check if the dialog element does not support the showModal method
-  if (!updateAppDialog[0].showModal) {
+  if (!dialogElement[0].showModal) {
     // Register the dialog with dialogPolyfill to enable modal functionality for older browsers
-    dialogPolyfill.registerDialog(updateAppDialog[0]);
+    dialogPolyfill.registerDialog(dialogElement[0]);
   }
 
   // Show the dialog and push the view
-  updateAppDialogOverlay.css('display', 'flex');
-  updateAppDialog[0].showModal();
+  dialogOverlay.css('display', 'flex');
+  dialogElement[0].showModal();
   isDialogOpen = true;
   Navigation.push(Views.UpdateMoonlightDialog);
 }
@@ -2086,7 +2300,7 @@ function checkForAppUpdates() {
       }
     }, 1500);
   }).catch(error => {
-    console.error('%c[index.js, checkForAppUpdates]', 'color: green;', 'Error: Failed to fetch the release data!', error);
+    console.error('%c[index.js, checkForAppUpdates]', 'color: red;', 'Error: Failed to fetch the release data!', error);
     snackbarLogLong('Unable to check for updates right now. Please try again later!');
   });
 }
@@ -2109,7 +2323,7 @@ function checkForAppUpdatesAtStartup() {
         setTimeout(() => {
           // Check if a new version update is available
           if (checkVersionUpdate(appInfo.version, latestVersion)) {
-            // Show snackbar message with new version to inform user to update the app
+            // Show a toast message with new version to inform user to update the app
             snackbarLogLong('Version %1$s is now available! Check out the latest features & improvements.', latestVersion);
             // Create and display the Update App button with tooltip and additional layout spacer
             updateAppButton(latestVersion);
@@ -2118,7 +2332,7 @@ function checkForAppUpdatesAtStartup() {
         // Save the fetched version as the last known update version
         storeData(UPDATE_VERSION, latestVersion);
       }).catch(error => {
-        console.error('%c[index.js, checkForAppUpdatesAtStartup]', 'color: green;', 'Error: Failed to fetch the release data!', error);
+        console.error('%c[index.js, checkForAppUpdatesAtStartup]', 'color: red;', 'Error: Failed to fetch the release data!', error);
         snackbarLogLong('Cannot automatically check for updates at this time!');
       });
       // Save the current time as the last update check timestamp
@@ -2139,7 +2353,7 @@ function checkForAppUpdatesAtStartup() {
         // Check if the cached version is newer than the current app version
         if (cachedVersion !== undefined && checkVersionUpdate(appInfo.version, cachedVersion)) {
           setTimeout(() => {
-            // Show snackbar message with cached version to inform user to update the app
+            // Show a toast message with cached version to inform user to update the app
             snackbarLogLong('Version %1$s is now available! Check out the latest features & improvements.', cachedVersion);
             // Create and display the cached Update App button with tooltip and additional layout spacer
             updateAppButton(cachedVersion);
@@ -2153,128 +2367,166 @@ function checkForAppUpdatesAtStartup() {
 // Show a confirmation with the Restore Defaults dialog before restoring the default settings
 function restoreDefaultsDialog() {
   // Find the existing overlay and dialog elements
-  var restoreDefaultsDialogOverlay = document.querySelector('#restoreDefaultsDialogOverlay');
-  var restoreDefaultsDialog = document.querySelector('#restoreDefaultsDialog');
+  var dialogOverlay = $('#restoreDefaultsDialogOverlay');
+  var dialogElement = $('#restoreDefaultsDialog');
 
-  // Show the dialog and push the view
-  restoreDefaultsDialogOverlay.style.display = 'flex';
-  restoreDefaultsDialog.showModal();
-  isDialogOpen = true;
-  Navigation.push(Views.RestoreDefaultsDialog);
-
-  // Cancel the operation if the Cancel button is pressed
-  $('#cancelRestoreDefaults').off('click');
-  $('#cancelRestoreDefaults').on('click', function() {
+  // Function to clean up the Restore Defaults dialog and return to the previous view
+  var cleanupDialog = function() {
     console.log('%c[index.js, restoreDefaultsDialog]', 'color: green;', 'Closing app dialog and returning.');
-    restoreDefaultsDialogOverlay.style.display = 'none';
-    restoreDefaultsDialog.close();
+    // Hide the overlay and close the dialog
+    dialogOverlay.css('display', 'none');
+    dialogElement[0].close();
     isDialogOpen = false;
     Navigation.pop();
-    Navigation.switch();
+  };
+
+  // Set up the Cancel button
+  $('#cancelRestoreDefaults').off('click').on('click', function() {
+    // Clean up the dialog and return to the previous view
+    cleanupDialog();
+    // Restore the navigation focus state after closing the dialog
+    Navigation.hover();
   });
 
-  // Restore all default settings if the Continue button is pressed
-  $('#continueRestoreDefaults').off('click');
-  $('#continueRestoreDefaults').on('click', function() {
-    console.log('%c[index.js, restoreDefaultsDialog]', 'color: green;', 'Restoring default settings, closing app dialog, and returning.');
+  // Set up the Continue button
+  $('#continueRestoreDefaults').off('click').on('click', function() {
+    console.log('%c[index.js, restoreDefaultsDialog]', 'color: green;', 'Restoring the default settings values and requiring an application restart.');
     // Reset any settings to their default state and save the updated values
     restoreDefaultsSettingsValues();
-    // If the settings have been reset to default, show snackbar message
+    // If the settings have been reset to default, show a toast message
     snackbarLog('Settings have been restored to their default values.');
-    restoreDefaultsDialogOverlay.style.display = 'none';
-    restoreDefaultsDialog.close();
-    isDialogOpen = false;
-    Navigation.pop();
-    Navigation.switch();
+    // Clean up the dialog and return to the previous view
+    cleanupDialog();
+    // Restore the navigation focus state after closing the dialog
+    Navigation.hover();
     // Show the required Restart Moonlight dialog and push the view
     setTimeout(() => requiredRestartAppDialog(), 2000);
   });
-}
 
-// Show the Warning dialog
-function warningDialog(title, message) {
-  // Find the existing overlay and dialog elements
-  var warningDialogOverlay = document.querySelector('#warningDialogOverlay');
-  var warningDialog = document.querySelector('#warningDialog');
-
-  // Change the dialog title and text element with a custom warning message
-  document.getElementById('warningDialogTitle').innerHTML = t(title);
-  document.getElementById('warningDialogText').innerHTML = t(message);
+  // Check if the dialog element does not support the showModal method
+  if (!dialogElement[0].showModal) {
+    // Register the dialog with dialogPolyfill to enable modal functionality for older browsers
+    dialogPolyfill.registerDialog(dialogElement[0]);
+  }
 
   // Show the dialog and push the view
-  warningDialogOverlay.style.display = 'flex';
-  warningDialog.showModal();
+  dialogOverlay.css('display', 'flex');
+  dialogElement[0].showModal();
   isDialogOpen = true;
-  Navigation.push(Views.WarningDialog);
+  Navigation.push(Views.RestoreDefaultsDialog);
+}
 
-  // Ensure the continueWarning button is hidden for standard warnings
+// Show the Warning dialog with a personalized title and message to inform the user of a warning or error
+function warningDialog(title, message) {
+  // Find the existing overlay and dialog elements
+  var dialogOverlay = $('#warningDialogOverlay');
+  var dialogElement = $('#warningDialog');
+
+  // Update the dialog title and text dynamically
+  $('#warningDialogTitle').html(t(title));
+  $('#warningDialogText').html(t(message));
+
+  // Ensure the Continue button is hidden for regular warning dialogs
   $('#continueWarning').hide();
   // Add single-button class for CSS styling when only Close button is visible
-  warningDialog.classList.add('single-button');
+  dialogElement.addClass('single-button');
 
-  // Cancel the operation if the Close button is pressed
-  $('#closeWarning').off('click');
-  $('#closeWarning').on('click', function() {
+  // Function to clean up the Warning dialog and return to the previous view
+  var cleanupDialog = function() {
     console.log('%c[index.js, warningDialog]', 'color: green;', 'Closing app dialog and returning.');
-    warningDialogOverlay.style.display = 'none';
-    warningDialog.close();
+    // Hide the overlay and close the dialog
+    dialogOverlay.css('display', 'none');
+    dialogElement[0].close();
     isDialogOpen = false;
-    warningDialog.classList.remove('single-button');
     Navigation.pop();
-    Navigation.switch();
+  };
+
+  // Set up the Close button
+  $('#closeWarning').off('click').on('click', function() {
+    // Clean up the dialog and return to the previous view
+    cleanupDialog();
+    // Remove single-button class for CSS styling when Continue and Close buttons are visible
+    dialogElement.removeClass('single-button');
+    // Restore the navigation focus state after closing the dialog
+    Navigation.hover();
   });
+
+  // Check if the dialog element does not support the showModal method
+  if (!dialogElement[0].showModal) {
+    // Register the dialog with dialogPolyfill to enable modal functionality for older browsers
+    dialogPolyfill.registerDialog(dialogElement[0]);
+  }
+
+  // Show the dialog and push the view
+  dialogOverlay.css('display', 'flex');
+  dialogElement[0].showModal();
+  isDialogOpen = true;
+  Navigation.push(Views.WarningDialog);
 }
 
 // Show a WoL warning dialog for randomized (locally administered) MAC addresses
 function wakeOnLanWarningDialog(host) {
-  var warningDialogOverlay = document.querySelector('#warningDialogOverlay');
-  var warningDialog = document.querySelector('#warningDialog');
+  // Find the existing overlay and dialog elements
+  var dialogOverlay = $('#warningDialogOverlay');
+  var dialogElement = $('#warningDialog');
 
-  // Set the title and message
-  document.getElementById('warningDialogTitle').innerHTML = t('Wake-on-LAN Warning');
-  document.getElementById('warningDialogText').innerHTML = t(
-    'The MAC address of %1$s (%2$s) appears to be randomly generated.', escapeHTML(host.hostname), escapeHTML(host.macAddress)) + '<br><br>' +
+  // Update the dialog title and text dynamically
+  $('#warningDialogTitle').html(t('Wake-on-LAN Warning'));
+  $('#warningDialogText').html(
+    t('The MAC address of %1$s (%2$s) appears to be randomly generated.', escapeHTML(host.hostname), escapeHTML(host.macAddress)) + '<br><br>' +
     t('The Operating System may be using a random MAC address instead of the physical network card address.') + ' ' +
-    t('Wake-on-LAN may be unable to wake up the machine since the MAC address does not match the one from the network card.');
+    t('Wake-on-LAN may be unable to wake up the machine since the MAC address does not match the one from the network card.')
+  );
 
-  // Show the dialog and push the view
-  warningDialogOverlay.style.display = 'flex';
-  warningDialog.showModal();
-  isDialogOpen = true;
-  Navigation.push(Views.WarningDialog);
-
-  // Dynamically swap buttons: show "Continue" and change "Close" to act as Cancel
+  // Dynamically swap buttons: show "Continue" and change "Close" to act as Cancel button
   $('#continueWarning').show();
   // Remove single-button class since both buttons are now visible
-  warningDialog.classList.remove('single-button');
+  dialogElement.removeClass('single-button');
 
-  // Cancel — close dialog without sending WoL (using Close button)
-  $('#closeWarning').off('click');
-  $('#closeWarning').on('click', function() {
+  // Function to clean up the Wake-on-LAN Warning dialog and return to the previous view
+  var cleanupDialog = function() {
     console.log('%c[index.js, wakeOnLanWarningDialog]', 'color: green;', 'Closing WoL warning dialog and returning.');
-    warningDialogOverlay.style.display = 'none';
-    warningDialog.close();
+    // Hide the overlay and close the dialog
+    dialogOverlay.css('display', 'none');
+    dialogElement[0].close();
     isDialogOpen = false;
+    Navigation.pop();
+  };
+
+  // Set up the Cancel button
+  $('#closeWarning').off('click').on('click', function() {
+    // Clean up the dialog and return to the previous view
+    cleanupDialog();
     // Restore the default state for future non-WoL warnings
     $('#continueWarning').hide();
-    Navigation.pop();
-    Navigation.switch();
+    // Restore the navigation focus state after closing the dialog
+    Navigation.hover();
   });
 
-  // Continue — send WoL despite randomized MAC
-  $('#continueWarning').off('click');
-  $('#continueWarning').on('click', function() {
-    console.log('%c[index.js, wakeOnLanWarningDialog]', 'color: green;', 'User accepted WoL warning. Sending WoL to ' + host.hostname);
-    warningDialogOverlay.style.display = 'none';
-    warningDialog.close();
-    isDialogOpen = false;
+  // Set up the Continue button
+  $('#continueWarning').off('click').on('click', function() {
+    console.log('%c[index.js, wakeOnLanWarningDialog]', 'color: green;', 'Since the user accepted the Wake-on-LAN warning, continue sending the WoL request to the ' + host.hostname);
+    // Clean up the dialog and return to the previous view
+    cleanupDialog();
     // Restore the default state for future non-WoL warnings
     $('#continueWarning').hide();
-    Navigation.pop();
-    Navigation.switch();
-    // Proceed with sending the WoL packet
+    // Restore the navigation focus state after closing the dialog
+    Navigation.hover();
+    // Proceed with sending the WoL packet despite randomized MAC
     setTimeout(() => autoWolDialog(host, function() {}, function() {}), 100);
   });
+
+  // Check if the dialog element does not support the showModal method
+  if (!dialogElement[0].showModal) {
+    // Register the dialog with dialogPolyfill to enable modal functionality for older browsers
+    dialogPolyfill.registerDialog(dialogElement[0]);
+  }
+
+  // Show the dialog and push the view
+  dialogOverlay.css('display', 'flex');
+  dialogElement[0].showModal();
+  isDialogOpen = true;
+  Navigation.push(Views.WarningDialog);
 }
 
 // Restart the application
@@ -2283,80 +2535,102 @@ function restartApplication() {
   restartApplication.reload(true);
 }
 
-// Show the Restart Moonlight dialog
+// Show the Restart Moonlight dialog to confirm whether the user wants to restart the application
 function restartAppDialog() {
   // Find the existing overlay and dialog elements
-  var restartAppDialogOverlay = document.querySelector('#restartAppDialogOverlay');
-  var restartAppDialog = document.querySelector('#restartAppDialog');
+  var dialogOverlay = $('#restartAppDialogOverlay');
+  var dialogElement = $('#restartAppDialog');
 
-  // Change the dialog text element to confirm whether the user wants to restart the application
-  document.getElementById('restartAppDialogText').innerHTML = t('Are you sure you want to restart Moonlight?');
+  // Update the dialog text dynamically
+  $('#restartAppDialogText').html(t('Are you sure you want to restart Moonlight?'));
 
-  // Show the dialog and push the view
-  restartAppDialogOverlay.style.display = 'flex';
-  restartAppDialog.showModal();
-  isDialogOpen = true;
-  Navigation.push(Views.RestartMoonlightDialog);
-
-  // Cancel the operation if the Cancel button is pressed
-  $('#cancelRestartApp').off('click');
-  $('#cancelRestartApp').on('click', function() {
+  // Function to clean up the Restart Moonlight dialog and return to the previous view
+  var cleanupDialog = function() {
     console.log('%c[index.js, restartAppDialog]', 'color: green;', 'Closing app dialog and returning.');
-    restartAppDialogOverlay.style.display = 'none';
-    restartAppDialog.close();
+    // Hide the overlay and close the dialog
+    dialogOverlay.css('display', 'none');
+    dialogElement[0].close();
     isDialogOpen = false;
     Navigation.pop();
-    Navigation.switch();
+  };
+
+  // Set up the Cancel button
+  $('#cancelRestartApp').off('click').on('click', function() {
+    // Clean up the dialog and return to the previous view
+    cleanupDialog();
+    // Restore the navigation focus state after closing the dialog
+    Navigation.hover();
   });
 
-  // Restart the application if the Restart button is pressed
-  $('#continueRestartApp').off('click');
-  $('#continueRestartApp').on('click', function() {
-    console.log('%c[index.js, restartAppDialog]', 'color: green;', 'Closing app dialog, restarting application, and returning.');
-    restartAppDialogOverlay.style.display = 'none';
-    restartAppDialog.close();
-    isDialogOpen = false;
-    Navigation.pop();
+  // Set up the Continue button
+  $('#continueRestartApp').off('click').on('click', function() {
+    // Clean up the dialog and return to the previous view
+    cleanupDialog();
+    // Restart the application after closing the dialog
     restartApplication();
   });
+
+  // Check if the dialog element does not support the showModal method
+  if (!dialogElement[0].showModal) {
+    // Register the dialog with dialogPolyfill to enable modal functionality for older browsers
+    dialogPolyfill.registerDialog(dialogElement[0]);
+  }
+
+  // Show the dialog and push the view
+  dialogOverlay.css('display', 'flex');
+  dialogElement[0].showModal();
+  isDialogOpen = true;
+  Navigation.push(Views.RestartMoonlightDialog);
 }
 
-// Show the required Restart Moonlight dialog
+// Show the required Restart Moonlight dialog to inform the user that a restart is required for changes to take effect
 function requiredRestartAppDialog() {
   // Find the existing overlay and dialog elements
-  var restartAppDialogOverlay = document.querySelector('#restartAppDialogOverlay');
-  var restartAppDialog = document.querySelector('#restartAppDialog');
+  var dialogOverlay = $('#restartAppDialogOverlay');
+  var dialogElement = $('#restartAppDialog');
 
-  // Change the dialog text element to inform the user that a restart is required
-  document.getElementById('restartAppDialogText').innerHTML = t('In order for your changes to take effect, a restart of the application is required.<br><br>Would you like to proceed with the restart?');
+  // Update the dialog text dynamically
+  $('#restartAppDialogText').html(
+    t('In order for your changes to take effect, a restart of the application is required.<br><br>Would you like to proceed with the restart?')
+  );
 
-  // Show the dialog and push the view
-  restartAppDialogOverlay.style.display = 'flex';
-  restartAppDialog.showModal();
-  isDialogOpen = true;
-  Navigation.push(Views.RestartMoonlightDialog);
-
-  // Cancel the operation if the Cancel button is pressed
-  $('#cancelRestartApp').off('click');
-  $('#cancelRestartApp').on('click', function() {
-    console.log('%c[index.js, restartAppDialog]', 'color: green;', 'Closing app dialog and returning.');
-    restartAppDialogOverlay.style.display = 'none';
-    restartAppDialog.close();
+  // Function to clean up the required Restart Moonlight dialog and return to the previous view
+  var cleanupDialog = function() {
+    console.log('%c[index.js, requiredRestartAppDialog]', 'color: green;', 'Closing app dialog and returning.');
+    // Hide the overlay and close the dialog
+    dialogOverlay.css('display', 'none');
+    dialogElement[0].close();
     isDialogOpen = false;
     Navigation.pop();
-    Navigation.switch();
+  };
+
+  // Set up the Cancel button
+  $('#cancelRestartApp').off('click').on('click', function() {
+    // Clean up the dialog and return to the previous view
+    cleanupDialog();
+    // Restore the navigation focus state after closing the dialog
+    Navigation.hover();
   });
 
-  // Restart the application if the Restart button is pressed
-  $('#continueRestartApp').off('click');
-  $('#continueRestartApp').on('click', function() {
-    console.log('%c[index.js, restartAppDialog]', 'color: green;', 'Closing app dialog, restarting application, and returning.');
-    restartAppDialogOverlay.style.display = 'none';
-    restartAppDialog.close();
-    isDialogOpen = false;
-    Navigation.pop();
+  // Set up the Continue button
+  $('#continueRestartApp').off('click').on('click', function() {
+    // Clean up the dialog and return to the previous view
+    cleanupDialog();
+    // Restart the application after closing the dialog
     restartApplication();
   });
+
+  // Check if the dialog element does not support the showModal method
+  if (!dialogElement[0].showModal) {
+    // Register the dialog with dialogPolyfill to enable modal functionality for older browsers
+    dialogPolyfill.registerDialog(dialogElement[0]);
+  }
+
+  // Show the dialog and push the view
+  dialogOverlay.css('display', 'flex');
+  dialogElement[0].showModal();
+  isDialogOpen = true;
+  Navigation.push(Views.RestartMoonlightDialog);
 }
 
 // Exit the application
@@ -2365,39 +2639,49 @@ function exitApplication() {
   exitApplication.exit();
 }
 
-// Show the Exit Moonlight dialog
+// Show the Exit Moonlight dialog to confirm whether the user wants to exit the application
 function exitAppDialog() {
   // Find the existing overlay and dialog elements
-  var exitAppOverlay = document.querySelector('#exitAppDialogOverlay');
-  var exitAppDialog = document.querySelector('#exitAppDialog');
+  var dialogOverlay = $('#exitAppDialogOverlay');
+  var dialogElement = $('#exitAppDialog');
 
-  // Show the dialog and push the view
-  exitAppOverlay.style.display = 'flex';
-  exitAppDialog.showModal();
-  isDialogOpen = true;
-  Navigation.push(Views.ExitMoonlightDialog);
-
-  // Cancel the operation if the Cancel button is pressed
-  $('#cancelExitApp').off('click');
-  $('#cancelExitApp').on('click', function() {
-    console.log('%c[index.js, exitAppDialog]', 'color: green;', 'Closing app dialog and returning');
-    exitAppOverlay.style.display = 'none';
-    exitAppDialog.close();
+  // Function to clean up the Exit Moonlight dialog and return to the previous view
+  var cleanupDialog = function() {
+    console.log('%c[index.js, exitAppDialog]', 'color: green;', 'Closing app dialog and returning.');
+    // Hide the overlay and close the dialog
+    dialogOverlay.css('display', 'none');
+    dialogElement[0].close();
     isDialogOpen = false;
     Navigation.pop();
-    Navigation.change(Views.Hosts);
+  };
+
+  // Set up the Cancel button
+  $('#cancelExitApp').off('click').on('click', function() {
+    // Clean up the dialog and return to the previous view
+    cleanupDialog();
+    // Return to the host list and push the Hosts view
+    navigateToHostsView();
   });
 
-  // Exit the application if the Exit button is pressed
-  $('#continueExitApp').off('click');
-  $('#continueExitApp').on('click', function() {
-    console.log('%c[index.js, exitAppDialog]', 'color: green;', 'Closing app dialog, exiting application, and returning to Smart Hub.');
-    exitAppOverlay.style.display = 'none';
-    exitAppDialog.close();
-    isDialogOpen = false;
-    Navigation.pop();
+  // Set up the Continue button
+  $('#continueExitApp').off('click').on('click', function() {
+    // Clean up the dialog and return to the previous view
+    cleanupDialog();
+    // Exit the application after closing the dialog
     exitApplication();
   });
+
+  // Check if the dialog element does not support the showModal method
+  if (!dialogElement[0].showModal) {
+    // Register the dialog with dialogPolyfill to enable modal functionality for older browsers
+    dialogPolyfill.registerDialog(dialogElement[0]);
+  }
+
+  // Show the dialog and push the view
+  dialogOverlay.css('display', 'flex');
+  dialogElement[0].showModal();
+  isDialogOpen = true;
+  Navigation.push(Views.ExitMoonlightDialog);
 }
 
 // Puts the CSS style for current app on the app that's currently running
@@ -2410,7 +2694,7 @@ function stylizeBoxArts(freshApi, appsList) {
   appsList.forEach(function(app) {
     var appBox = document.querySelector('#game-container-' + app.id);
     if (!appBox) {
-      console.warn('%c[index.js, stylizeBoxArts]', 'color: green;', 'Warning: No box art found for appId: ' + app.id);
+      console.warn('%c[index.js, stylizeBoxArts]', 'color: orange;', 'Warning: No box art found for appId: ' + app.id);
       return;
     }
     // If the game is currently running, then apply CSS stylization
@@ -2424,26 +2708,30 @@ function stylizeBoxArts(freshApi, appsList) {
   });
 }
 
-// Sort the app titles
+// Sort the app titles in ascending or descending order
 function sortTitles(list, sortOrder) {
   return list.sort((a, b) => {
     // Ascending order (A - Z)
     if (sortOrder === 'ASC') {
-      return a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' });
+      return a.title.localeCompare(b.title, undefined, {
+        numeric: true, sensitivity: 'base'
+      });
     }
 
     // Descending order (Z - A)
     if (sortOrder === 'DESC') {
-      return b.title.localeCompare(a.title, undefined, { numeric: true, sensitivity: 'base' });
+      return b.title.localeCompare(a.title, undefined, {
+        numeric: true, sensitivity: 'base'
+      });
     }
 
     return 0;
   });
 }
 
-// Handle layout elements when displaying the Apps view
-function showAppsMode() {
-  console.log('%c[index.js, showAppsMode]', 'color: green;', 'Entering "Show Apps" mode.');
+// Handle layout elements when entering Apps view
+function enterAppsView() {
+  console.log('%c[index.js, enterAppsView]', 'color: green;', 'Entering Apps View...');
   $('#header-title').html(t('Apps'));
   $('#main-header').show();
   $('#goBackBtn').show();
@@ -2467,18 +2755,20 @@ function showAppsMode() {
   $('#wasm_module').css('display', 'none');
 
   isInGame = false;
-  // We want to eventually poll on the app screen, but we can't now because
+  // We want to eventually poll on the app screen, but we can't now because,
   // it slows down box art loading and we don't update the UI live anyway.
   stopPollingHosts();
   Navigation.start();
+  // Resume the gamepad polling of the UI that was stopped during the streaming session
+  Controller.startWatching();
 }
 
-// Show the Apps grid
+// Show the Apps grid view with the list of apps and games retrieved from the host
 function showApps(host) {
   return new Promise((resolve, reject) => {
     // Safety checking should happen before attempting to show the app list
     if (!host || !host.paired) {
-      console.error('%c[index.js, showApps]', 'color: green;', 'Error: Unable to initialize the host properly! Host object: ', host);
+      console.error('%c[index.js, showApps]', 'color: red;', 'Error: Unable to initialize the host properly! Host object: ', host);
       reject('Unable to initialize the host properly');
       return;
     } else {
@@ -2487,7 +2777,11 @@ function showApps(host) {
 
     // Stop navigation before showing the loading screen
     Navigation.stop();
-    if (typeof window.abortSubnetScan === 'function') window.abortSubnetScan();
+    
+    // Abort any ongoing subnet scan to prevent conflicts with the app list loading
+    if (typeof window.abortSubnetScan === 'function') {
+      window.abortSubnetScan();
+    }
 
     // Hide the main header before showing a loading screen
     $('#main-header').children().hide();
@@ -2515,14 +2809,16 @@ function showApps(host) {
         // Show the game grid section
         $('#game-grid').show();
 
+        // Handle an empty app list without attempting to create game cards
         if (appList.length == 0) {
-          console.warn('%c[index.js, showApps]', 'Warning: Your app list is empty. Please add some apps to your list!');
+          console.warn('%c[index.js, showApps]', 'color: orange;', 'Warning: Your app list is empty. Please add some apps to your list!');
+          // Display the empty-list illustration in place of the game cards
           var emptyAppListImg = new Image();
           emptyAppListImg.src = 'static/res/applist_empty.svg';
           $('#game-grid').html(emptyAppListImg);
           snackbarLogLong('Your list is currently empty. Please add your favorite apps to the list.');
           // Navigate to the Apps view
-          showAppsMode();
+          enterAppsView();
           resolve();
           return;
         }
@@ -2534,12 +2830,16 @@ function showApps(host) {
         // If game grid is populated, sort the app list
         const sortedAppList = sortTitles(appList, sortOrder);
 
+        // Preserve Smart Hub Preview metadata when preview support is available
         if (_isSmartHubSupported) {
+          // Keep existing preview entries so their cached image paths can be reused
           var oldApps = (_previewApps[host.serverUid] && _previewApps[host.serverUid].apps) || [];
 
+          // Rebuild this host's preview data using the current host details and sorted app list
           _previewApps[host.serverUid] = {
             hostname: host.hostname,
             address: host.address,
+            // Create a fresh entry for each app while retaining its existing preview metadata
             apps: sortedAppList.map(function(app) {
               var oldApp = oldApps.find(function(a) {
                 return a.id === app.id;
@@ -2547,10 +2847,13 @@ function showApps(host) {
               var newApp = {
                 id: app.id, title: app.title
               };
+              // Reuse cached preview metadata when the app already has an entry
               if (oldApp) {
+                // Preserve the existing preview image URL if one has been saved
                 if (oldApp.imageUri) {
                   newApp.imageUri = oldApp.imageUri;
                 }
+                // Preserve the existing local image path if one has been saved
                 if (oldApp.txtPath) {
                   newApp.txtPath = oldApp.txtPath;
                 }
@@ -2566,11 +2869,13 @@ function showApps(host) {
         // and trigger cancelRequest, killing all in-flight downloads.
         endBackgroundPollingOfHost(host);
 
+        // Collect the promises for all box art requests so their completion can be tracked
         var boxArtPromises = [];
         
         // Reset preview promises for this showApps invocation
         window.previewPromises = [];
 
+        // Create a game card and load its box art for each app in the sorted list
         sortedAppList.forEach(function(app) {
           // Double clicking the button will cause multiple box arts to appear.
           // To mitigate this, we ensure that we don't add a duplicate box art.
@@ -2629,26 +2934,34 @@ function showApps(host) {
               isClickPrevented = true;
               // Start the game when the Click key is pressed
               startGame(host, app.id);
-              // Reset the click flag after 2 second delay
-              setTimeout(() => isClickPrevented = false, 2000);
+              // Reset the click flag after one second delay
+              setTimeout(() => isClickPrevented = false, 1000);
             });
 
             // Append the game container to the game grid
             $('#game-grid').append(gameContainer);
           }
+
           // Load box art
           var boxArtPlaceholderImg = new Image();
+
+          // Find the corresponding Smart Hub Preview entry for this app, if available
           var appEntry = (_isSmartHubSupported && _previewApps[host.serverUid]) ? _previewApps[host.serverUid].apps.find(function(a) {
             return a.id === app.id; 
           }) : null;
+
+          // Wrap the box art request in a promise so completion can be tracked for all apps
           var boxArtPromise = new Promise(function(resolveBoxArt) {
+            // Retrieve the app's box art, with Smart Hub Preview handling enabled when supported
             host.getBoxArt(app.id, _isSmartHubSupported).then(function(resolvedPromise) {
+              // Display the retrieved box art using its resolved file or data URL
               boxArtPlaceholderImg.src = resolvedPromise;
               // The resolvedPromise is now the absolute file URI (or data URL if it failed to save).
               if (_isSmartHubSupported && _previewApps[host.serverUid] && appEntry) {
                 // Resolve real TV IP because Smart Hub might block 127.0.0.1
                 var tvIp = '127.0.0.1';
                 try {
+                  // Use the TV's actual IPv4 address for the local preview image URL when available
                   if (typeof webapis !== 'undefined' && webapis.network) {
                     tvIp = webapis.network.getIp();
                   }
@@ -2662,16 +2975,19 @@ function showApps(host) {
 
                 // Determine local path from resolvedPromise if it's a file URI
                 if (resolvedPromise.startsWith('file://')) {
+                  // Extract the local filesystem path from the resolved file URI
                   var localPngPath = resolvedPromise.replace('file://', '');
                   appEntry.txtPath = localPngPath;
                   appEntry.imageUri = 'http://' + tvIp + ':8888/' + filename + cacheBuster;
                   resolveBoxArt();
                 } else {
                   try {
+                    // Resolve the Tizen Documents directory to obtain the local preview image path
                     var documentsPath = tizen.filesystem.toURI('documents').replace('file://', '');
                     appEntry.txtPath = documentsPath + '/' + filename;
                     appEntry.imageUri = 'http://' + tvIp + ':8888/' + filename + cacheBuster;
                   } catch(err) {
+                    // Fall back to the default Tizen Documents path if the directory URI cannot be resolved
                     appEntry.txtPath = '/opt/usr/home/owner/content/Documents/' + filename;
                     appEntry.imageUri = 'http://' + tvIp + ':8888/' + filename + cacheBuster;
                   }
@@ -2683,12 +2999,14 @@ function showApps(host) {
               }
               resolveBoxArt();
             }, function(failedPromise) {
-              console.error('%c[index.js, showApps]', 'color: green;', 'Error: Failed to retrieve box art for app ID: ' + app.id + '. Returned value was: ' + failedPromise + '. Host object: ', host, '\n' + host.toString()); // Logging both object (for console) and toString-ed object (for text logs)
+              console.error('%c[index.js, showApps]', 'color: red;', 'Error: Failed to retrieve box art for app ID: ' + app.id + '. Returned value was: ' + failedPromise + '. Host object: ', host, '\n' + host.toString()); // Logging both object (for console) and toString-ed object (for text logs)
+              // Display an error placeholder when the app's box art cannot be retrieved
               boxArtPlaceholderImg.src = 'static/res/placeholder_error.svg';
               resolveBoxArt();
             });
           });
 
+          // Fade in the box art once the image has loaded
           boxArtPlaceholderImg.onload = e => boxArtPlaceholderImg.classList.add('fade-in');
           $(gameContainer).append(boxArtPlaceholderImg);
           boxArtPromises.push(boxArtPromise);
@@ -2697,17 +3015,23 @@ function showApps(host) {
         // Check all game containers for the current running app and apply CSS styling accordingly
         stylizeBoxArts(host, sortedAppList);
 
+        // Convert each box art promise into a promise that handles rejection, allowing the remaining tasks to finish
         var settledPromises = boxArtPromises.map(function(p) {
           return p.catch(function(e) {
-            console.error('%c[index.js, showApps]', 'color: green;', 'Error: Box art promise rejected with error: ', e);
+            console.error('%c[index.js, showApps]', 'color: red;', 'Error: Box art promise rejected with error: ', e);
             return e;
           });
         });
 
+        // Prefer the currently running app; otherwise, restore the last opened app for this host
         var appToSelect = (host.currentGame != 0) ? host.currentGame : localStorage.getItem('lastOpenedApp_' + host.serverUid);
+
+        // Restore the selected app's position in the Apps view when the view is available
         if (appToSelect && window.Views && Views.Apps && Views.Apps.view) {
           var children = Views.Apps.view.func();
+          // Find the game card matching the app ID so the Apps view can restore its selection
           for (var i = 0; i < children.length; i++) {
+            // Match the view item by its game-container element ID
             if (children[i].id === 'game-container-' + appToSelect) {
               Views.Apps.view.index = i;
               break;
@@ -2716,16 +3040,16 @@ function showApps(host) {
         }
 
         // Navigate to the Apps view
-        showAppsMode();
+        enterAppsView();
         resolve();
 
         Promise.all(settledPromises).then(function() {
           // Resume background polling now that all box art downloads are complete
           beginBackgroundPollingOfHost(host);
-
           // Wait for all Smart Hub Preview JPEGs to finish encoding and saving to disk
           // before sending the updated data to the background service.
           var previewsDone = window.previewPromises || [];
+          // Save and publish preview metadata only after all queued preview operations have completed
           Promise.all(previewsDone).then(function() {
             savePreviewApps();
             updatePreviewData();
@@ -2739,72 +3063,96 @@ function showApps(host) {
         $('#main-header').children().show();
         $('#main-header').css({'backgroundColor': 'transparent', 'boxShadow': 'none'});
 
-        console.error('%c[index.js, showApps]', 'color: green;', 'Error: Failed to get app list from ' + host.hostname + '. Host object: ', host, '\n' + host.toString()); // Logging both object (for console) and toString-ed object (for text logs)
+        console.error('%c[index.js, showApps]', 'color: red;', 'Error: Failed to get app list from ' + host.hostname + '. Host object: ', host, '\n' + host.toString()); // Logging both object (for console) and toString-ed object (for text logs)
+        // Display an error illustration when the app list cannot be retrieved
         var errorAppListImg = new Image();
         errorAppListImg.src = 'static/res/applist_error.svg';
         $('#game-grid').html(errorAppListImg);
         snackbarLogLong('Unable to retrieve your list of apps at this time. Please refresh the list of apps or try again later!');
 
         // Navigate to the Apps view
-        showAppsMode();
+        enterAppsView();
         reject(failedAppList);
       });
     }, 500);
   });
 }
 
+// Navigate to the Apps view after the apps list has fully loaded
+function navigateToAppsView() {
+  // Scroll to the current game row
+  Navigation.hover();
+  // Switch to Apps view
+  if (!window.isDialogOpen) {
+    Navigation.change(Views.Apps);
+  }
+}
+
 // Show a confirmation with the Quit App dialog before stopping the running app
 function quitAppDialog() {
+  // If no game is running, show a toast message
   if (api.currentGame === 0) {
-    // If no app is running, show snackbar message
     snackbarLog('No app is currently running.');
     return;
   } else {
     api.getAppById(api.currentGame).then(function(currentGame) {
       // Find the existing overlay and dialog elements
-      var quitAppOverlay = document.querySelector('#quitAppDialogOverlay');
-      var quitAppDialog = document.querySelector('#quitAppDialog');
+      var dialogOverlay = $('#quitAppDialogOverlay');
+      var dialogElement = $('#quitAppDialog');
 
-      // Change the dialog text element to include the game title
-      document.getElementById('quitAppDialogText').innerHTML = t('Are you sure you want to quit %1$s? All unsaved data will be lost.', escapeHTML(currentGame.title));
-      
-      // Show the dialog and push the view
-      quitAppOverlay.style.display = 'flex';
-      quitAppDialog.showModal();
-      isDialogOpen = true;
-      Navigation.push(Views.QuitAppDialog);
+      // Update the dialog text dynamically
+      $('#quitAppDialogText').html(
+        t('Are you sure you want to quit %1$s? All unsaved data will be lost.', escapeHTML(currentGame.title))
+      );
 
-      // Cancel the operation if the Cancel button is pressed
-      $('#cancelQuitApp').off('click');
-      $('#cancelQuitApp').on('click', function() {
+      // Function to clean up the Quit App dialog and return to the previous view
+      var cleanupDialog = function() {
         console.log('%c[index.js, quitAppDialog]', 'color: green;', 'Closing app dialog and returning.');
-        quitAppOverlay.style.display = 'none';
-        quitAppDialog.close();
+        // Hide the overlay and close the dialog
+        dialogOverlay.css('display', 'none');
+        dialogElement[0].close();
         isDialogOpen = false;
         Navigation.pop();
-        Navigation.switch();
+      };
+
+      // Set up the Cancel button
+      $('#cancelQuitApp').off('click').on('click', function() {
+        // Clean up the dialog and return to the previous view
+        cleanupDialog();
+        // Restore the navigation focus state after closing the dialog
+        Navigation.hover();
       });
 
-      // Quit the running app if the Continue button is pressed
-      $('#continueQuitApp').off('click');
-      $('#continueQuitApp').on('click', function() {
-        console.log('%c[index.js, quitAppDialog]', 'color: green;', 'Quitting game, closing app dialog, and returning.');
-        quitAppOverlay.style.display = 'none';
-        quitAppDialog.close();
-        isDialogOpen = false;
-        Navigation.pop();
+      // Set up the Continue button
+      $('#continueQuitApp').off('click').on('click', function() {
+        // Clean up the dialog and return to the previous view
+        cleanupDialog();
+        // Stop the running game
         stopGame(api, function() {
-          // After stopping the game, set focus back to the 'Quit Running App' button
-          setTimeout(() => Navigation.switch(), 3000);
+          // Restore the navigation focus state after stopping the game
+          setTimeout(() => Navigation.hover(), 3000);
         });
       });
+
+      // Check if the dialog element does not support the showModal method
+      if (!dialogElement[0].showModal) {
+        // Register the dialog with dialogPolyfill to enable modal functionality for older browsers
+        dialogPolyfill.registerDialog(dialogElement[0]);
+      }
+
+      // Show the dialog and push the view
+      dialogOverlay.css('display', 'flex');
+      dialogElement[0].showModal();
+      isDialogOpen = true;
+      Navigation.push(Views.QuitAppDialog);
     });
   }
 }
 
-// Handle layout elements when displaying the Stream view
-function showStreamMode() {
-  console.log('%c[index.js, showStreamMode]', 'color: green;', 'Entering "Show Stream" mode.');
+// Handle layout elements when entering Stream view
+function enterStreamView() {
+  console.log('%c[index.js, enterStreamView]', 'color: green;', 'Entering Stream View...');
+  // Add the video stream now
   $('#main-header').hide();
   $('#main-content').children().not('#listener, #loadingSpinner').hide();
   $('#main-content').addClass('fullscreen');
@@ -2815,6 +3163,9 @@ function showStreamMode() {
   fullscreenWasmModule();
   handleOnScreenOverlays();
   Navigation.stop();
+  // Stop the gamepad polling of the UI for the duration of the streaming session,
+  // since the native input thread already covers the gamepads poll handling.
+  Controller.stopWatching();
 }
 
 // Maximize the size of the Wasm module by scaling and resizing appropriately
@@ -2848,10 +3199,238 @@ function handleOnScreenOverlays() {
   performanceStatsSwitch.checked ? $('#performance-stats').css('display', 'inline-block') : $('#performance-stats').css('display', 'none');
 }
 
-// Start the given appID. If another app is running, offer to quit it. Otherwise, if the given app is already running, just resume it.
+// Send the Escape key using the keyboard event to the host
+function sendEscapeKeyToHost() {
+  Module.sendKeyboardEvent(0x80 << 8 | 0x1B, 0x03, 0); // Key down
+  Module.sendKeyboardEvent(0x80 << 8 | 0x1B, 0x04, 0); // Key up
+}
+
+// Send a key combination to the host, pressing the keys in order and releasing them in reverse order
+function sendKeyCombinationToHost(keyCodes) {
+  var modifiers = 0;
+  // Modifier flags of the modifier keys: Left Shift, Left Ctrl, Left Alt and Left Windows
+  const modifierFlags = { 0xA0: 0x01, 0xA2: 0x02, 0xA4: 0x04, 0x5B: 0x08 };
+
+  // Press the keys in order, sending the modifier flags for each key down event
+  keyCodes.forEach(function(keyCode) {
+    modifiers |= modifierFlags[keyCode] || 0;
+    Module.sendKeyboardEvent(0x80 << 8 | keyCode, 0x03, modifiers); // Key down
+  });
+
+  // Release the keys in reverse order, sending the modifier flags for each key up event
+  keyCodes.slice().reverse().forEach(function(keyCode) {
+    modifiers &= ~(modifierFlags[keyCode] || 0);
+    Module.sendKeyboardEvent(0x80 << 8 | keyCode, 0x04, modifiers); // Key up
+  });
+}
+
+// Create a Stream Menu option that sends a key combination to the host
+function sendKeysMenuOption(id, keysLabel, keyCodes) {
+  return {
+    id: id,
+    text: t('Send %1$s', keysLabel),
+    action: function() {
+      // Send the key combination to the host when the menu option is selected
+      sendKeyCombinationToHost(keyCodes);
+    }
+  };
+}
+
+// Stop a mouse movement event before it reaches the navigation and the streaming session
+function stopMouseMovePropagation(e) {
+  e.stopPropagation();
+}
+
+// Show the Stream Menu dialog over the streaming session
+function streamMenuDialog() {
+  // Create an overlay for the dialog and append it to the body
+  var dialogOverlay = $('<div>', {
+    id: 'streamMenuDialogOverlay',
+    class: 'dialog-overlay'
+  }).appendTo(document.body);
+
+  // Create the dialog element and append it to the overlay
+  var dialogElement = $('<dialog>', {
+    id: 'streamMenuDialog',
+    class: 'mdl-dialog'
+  }).appendTo(dialogOverlay);
+
+  // Add a dialog title named Stream Menu
+  $('<h3>', {
+    id: 'streamMenuDialogTitle',
+    class: 'mdl-dialog__title',
+    'data-i18n': 'Stream Menu',
+    text: t('Stream Menu')
+  }).appendTo(dialogElement);
+
+  // Create a content section inside the dialog
+  var dialogContent = $('<div>', {
+    class: 'mdl-dialog__content'
+  }).appendTo(dialogElement);
+
+  // Define the options for the menu with the corresponding attributes
+  var dialogOptions = [
+    // Send the Windows key to the host that opens the Start menu or Start screen
+    sendKeysMenuOption('streamMenuSendWin', 'WIN', [0x5B]),
+    // Send the ALT + TAB key combination to the host that switches between open applications
+    sendKeysMenuOption('streamMenuSendAltTab', 'ALT + TAB', [0xA4, 0x09]),
+    // Send the ALT + F4 key combination to the host that closes the current window or application
+    sendKeysMenuOption('streamMenuSendAltF4', 'ALT + F4', [0xA4, 0x73]),
+    // Send the F11 key to the host that toggles full-screen mode
+    sendKeysMenuOption('streamMenuSendF11', 'F11', [0x7A]),
+    {
+      id: 'streamMenuToggleStats',
+      text: t('Toggle performance stats'),
+      action: function() {
+        // Toggle performance stats overlay
+        Module.toggleStats();
+      }
+    },
+    {
+      id: 'streamMenuDisconnect',
+      text: t('Disconnect'),
+      action: function() {
+        // Terminate the connection
+        Module.stopStream();
+      }
+    },
+  ];
+
+  // Loop through each option to create a button in the dialog
+  dialogOptions.forEach(function(menuOption) {
+    var dialogOption = $('<button>', {
+      type: 'button',
+      id: menuOption.id,
+      class: 'mdl-button mdl-js-button mdl-button--raised mdl-button--colored mdl-js-ripple-effect',
+      text: menuOption.text
+    });
+    // Close the dialog and trigger the action if the Option button is pressed
+    dialogOption.off('click').click(function() {
+      // Clean up the dialog and return to the previous view
+      closeStreamMenuDialog(true);
+      menuOption.action();
+    });
+    // Append the button to the dialog content
+    dialogOption.appendTo(dialogContent);
+  });
+
+  // Create the actions section inside the dialog
+  var dialogActions = $('<div>', {
+    class: 'mdl-dialog__actions'
+  }).appendTo(dialogElement);
+
+  // Create and set up the Close button
+  var closeDialogBtn = $('<button>', {
+    type: 'button',
+    id: 'closeStreamMenu',
+    class: 'mdl-button mdl-js-button mdl-button--raised mdl-button--colored mdl-js-ripple-effect',
+    'data-i18n': 'Close',
+    text: t('Close')
+  });
+
+  // Close the dialog if the Close button is pressed
+  closeDialogBtn.off('click').click(function() {
+    // Clean up the dialog and return to the previous view
+    closeStreamMenuDialog(true);
+  }).appendTo(dialogActions);
+
+  // Check if the dialog element does not support the showModal method
+  if (!dialogElement[0].showModal) {
+    // Register the dialog with dialogPolyfill to enable modal functionality for older browsers
+    dialogPolyfill.registerDialog(dialogElement[0]);
+  }
+
+  // Release the mouse while the dialog is open, otherwise the 'RETURN' key releases the mouse instead of closing the dialog
+  if (document.pointerLockElement) {
+    document.exitPointerLock();
+  }
+  // Ignore the mouse movement while the dialog is open, since releasing the mouse moves the pointer and removes the focus from the dialog
+  window.addEventListener('mousemove', stopMouseMovePropagation, true);
+
+  // Show the dialog, enable the navigation, and push the view
+  $(dialogOverlay).css('display', 'flex');
+  dialogElement[0].showModal();
+  isDialogOpen = true;
+  Navigation.start();
+  Navigation.push(Views.StreamMenuDialog);
+  setTimeout(() => Navigation.hover(), 100);
+}
+
+// Close the Stream Menu dialog if it is open, and optionally return the input to the streaming session
+function closeStreamMenuDialog(returnToStream) {
+  // Find the existing overlay and dialog elements
+  var dialogOverlay = $('#streamMenuDialogOverlay');
+  var dialogElement = $('#streamMenuDialog');
+
+  // Check if the Stream Menu dialog is already open, and return if it is not
+  if (dialogOverlay.length === 0) {
+    return;
+  }
+
+  console.log('%c[index.js, closeStreamMenuDialog]', 'color: green;', 'Closing app dialog and returning.');
+  Navigation.pop();
+  Navigation.stop();
+  // Remove the mouse movement event listener that was added when the dialog was opened
+  window.removeEventListener('mousemove', stopMouseMovePropagation, true);
+  // Hide the overlay and close the dialog
+  dialogOverlay.css('display', 'none');
+  dialogElement[0].close();
+  dialogOverlay.remove();
+  isDialogOpen = false;
+
+  // Check if the user wants to return the input focus to the streaming session
+  if (returnToStream) {
+    // Move focus back to the streaming session, so the keys are sent to the host again
+    var videoElement = document.getElementById('wasm_module');
+    videoElement.focus();
+    // Simulate mouse to lock the mouse again only if the lock was lost, since a locked mouse would send a click to the host
+    if (document.pointerLockElement !== videoElement) {
+      videoElement.dispatchEvent(new MouseEvent('mousedown', { view: window, bubbles: true, cancelable: true, clientX: 0, clientY: 0 }));
+    }
+  }
+}
+
+// Open or close the Stream Menu dialog while the video stream is displayed
+function toggleStreamMenuDialog() {
+  // Find the existing dialog overlay and video element
+  var dialogOverlay = $('#streamMenuDialogOverlay');
+  var videoElement = document.getElementById('wasm_module');
+
+  // If the Stream Menu dialog is already open, close it
+  if (dialogOverlay.length > 0) {
+    closeStreamMenuDialog(true);
+  } else if (!isDialogOpen && videoElement.style.display !== 'none') {
+    // Otherwise, if the video stream is displayed and no other dialog is open, show the Stream Menu dialog
+    streamMenuDialog();
+  }
+}
+
+// Handle layout elements when leaving Stream view
+function leaveStreamView() {
+  console.log('%c[index.js, leaveStreamView]', 'color: green;', 'Leaving Stream View...');
+  isInGame = false;
+
+  // Close the Stream Menu if it is open
+  closeStreamMenuDialog(false);
+
+  // Release the audio scheduler of the Web Audio backend, which is a no-op for the EMSS backend
+  stopAudioScheduler();
+
+  // Remove the on-screen overlays
+  $('#connection-warnings, #performance-stats').css('display', 'none');
+
+  // Remove the video stream now
+  $('#listener').removeClass('fullscreen');
+  $('#loadingSpinner').css('display', 'none');
+  $('#loadingSpinnerMessage').text('');
+  $('body').css('backgroundColor', 'var(--theme-background)');
+  $('#wasm_module').css('display', 'none');
+}
+
+// Start the given appID. If another game is running, offer to quit it. Otherwise, if the given app is already running, just resume it.
 function startGame(host, appID) {
   if (!host || !host.paired) {
-    console.error('%c[index.js, startGame]', 'color: green;', 'Error: Attempted to start a game, but the host was not initialized properly! Host object: ', host);
+    console.error('%c[index.js, startGame]', 'color: red;', 'Error: Attempted to start a game, but the host was not initialized properly! Host object: ', host);
     return;
   }
   localStorage.setItem('lastOpenedApp_' + host.serverUid, appID);
@@ -2869,51 +3448,57 @@ function startGame(host, appID) {
       if (host.currentGame != 0 && host.currentGame != appID) {
         host.getAppById(host.currentGame).then(function(currentApp) {
           // Find the existing overlay and dialog elements
-          var quitAppOverlay = document.querySelector('#quitAppDialogOverlay');
-          var quitAppDialog = document.querySelector('#quitAppDialog');
+          var dialogOverlay = $('#quitAppDialogOverlay');
+          var dialogElement = $('#quitAppDialog');
 
-          // Change the dialog text element to include the game title
-          document.getElementById('quitAppDialogText').innerHTML = t('%1$s is already running. Would you like to quit it and start %2$s?', escapeHTML(currentApp.title), escapeHTML(appToStart.title));
+          // Update the dialog text dynamically
+          $('#quitAppDialogText').html(
+            t('%1$s is already running. Would you like to quit it and start %2$s?', escapeHTML(currentApp.title), escapeHTML(appToStart.title))
+          );
 
-          // Show the dialog and push the view
-          quitAppOverlay.style.display = 'flex';
-          quitAppDialog.showModal();
-          isDialogOpen = true;
-          Navigation.push(Views.QuitAppDialog);
-
-          // Cancel the operation if the Cancel button is pressed
-          $('#cancelQuitApp').off('click');
-          $('#cancelQuitApp').on('click', function() {
-            console.log('%c[index.js, startGame]', 'color: green;', 'Closing app dialog and returning.');
-            quitAppOverlay.style.display = 'none';
-            quitAppDialog.close();
+          // Function to clean up the Quit App dialog and return to the previous view
+          var cleanupDialog = function() {
+            console.log('%c[index.js, quitAppDialog]', 'color: green;', 'Closing app dialog and returning.');
+            // Hide the overlay and close the dialog
+            dialogOverlay.css('display', 'none');
+            dialogElement[0].close();
             isDialogOpen = false;
             Navigation.pop();
+          };
+
+          // Set up the Cancel button
+          $('#cancelQuitApp').off('click').on('click', function() {
+            // Clean up the dialog and return to the previous view
+            cleanupDialog();
           });
 
-          // Quit the running app if the Continue button is pressed
-          $('#continueQuitApp').off('click');
-          $('#continueQuitApp').on('click', function() {
-            console.log('%c[index.js, startGame]', 'color: green;', 'Quitting game, closing app dialog, and returning.');
+          // Set up the Continue button
+          $('#continueQuitApp').off('click').on('click', function() {
+            // Clean up the dialog and return to the previous view
+            cleanupDialog();
+            // Stop the current game, return to the Apps view, and start streaming with a new game
             stopGame(host, function() {
-              setTimeout(() => {
-                // Scroll to the current game row
-                Navigation.switch();
-                // Switch to Apps view
-                Navigation.change(Views.Apps);
-              }, 1500);
+              // After stopping the game, navigate to the Apps view
+              setTimeout(() => navigateToAppsView(), 1500);
               // Please, don't infinite loop with recursion
               setTimeout(() => startGame(host, appID), 3000);
             });
-            quitAppOverlay.style.display = 'none';
-            quitAppDialog.close();
-            isDialogOpen = false;
-            Navigation.pop();
           });
 
+          // Check if the dialog element does not support the showModal method
+          if (!dialogElement[0].showModal) {
+            // Register the dialog with dialogPolyfill to enable modal functionality for older browsers
+            dialogPolyfill.registerDialog(dialogElement[0]);
+          }
+
+          // Show the dialog and push the view
+          dialogOverlay.css('display', 'flex');
+          dialogElement[0].showModal();
+          isDialogOpen = true;
+          Navigation.push(Views.QuitAppDialog);
           return;
         }, function(failedCurrentApp) {
-          console.error('%c[index.js, startGame]', 'color: green;', 'Error: Failed to get the current running app from ' + host.hostname + '\n Returned error was: ' + failedCurrentApp + '!', '\n Host object: ' + '\n', host, '\n' + host.toString()); // Logging both object (for console) and toString-ed object (for text logs)
+          console.error('%c[index.js, startGame]', 'color: red;', 'Error: Failed to get the current running app from ' + host.hostname + '\n Returned error was: ' + failedCurrentApp + '!', '\n Host object: ' + '\n', host, '\n' + host.toString()); // Logging both object (for console) and toString-ed object (for text logs)
           return;
         });
         return;
@@ -2935,7 +3520,7 @@ function startGame(host, appID) {
       const flipABfaceButtons = $('#flipABfaceButtonsSwitch').parent().hasClass('is-checked') ? 1 : 0;
       const flipXYfaceButtons = $('#flipXYfaceButtonsSwitch').parent().hasClass('is-checked') ? 1 : 0;
       var audioBackend = $('#selectAudioBackend').data('value').toString();
-      var audioConfig = $('#selectAudio').data('value').toString();
+      var audioConfig = $('#selectAudioConfig').data('value').toString();
       const audioSync = $('#audioSyncSwitch').parent().hasClass('is-checked') ? 1 : 0;
       const audioJitter = parseInt($('#jitterSlider').val());
       const playHostAudio = $('#playHostAudioSwitch').parent().hasClass('is-checked') ? 1 : 0;
@@ -2947,37 +3532,38 @@ function startGame(host, appID) {
       const disableWarnings = $('#disableWarningsSwitch').parent().hasClass('is-checked') ? 1 : 0;
       const performanceStats = $('#performanceStatsSwitch').parent().hasClass('is-checked') ? 1 : 0;
 
-      console.log('%c[index.js, startGame]', 'color: green;', 'startRequest:' + 
-      '\n Host address: ' + host.address + ':' + host.httpPort + 
-      '\n Video resolution: ' + streamWidth + 'x' + streamHeight + 
-      '\n Video frame rate: ' + frameRate + ' FPS' + 
-      '\n Video bitrate: ' + bitrate + ' Kbps' + 
-      '\n Video frame pacing: ' + framePacing + 
-      '\n Optimize game settings: ' + optimizeGames + 
-      '\n Swap mouse buttons: ' + swapMouseButtons + 
-      '\n Rumble feedback: ' + rumbleFeedback + 
-      '\n Mouse emulation: ' + mouseEmulation + 
-      '\n Flip A/B face buttons: ' + flipABfaceButtons + 
-      '\n Flip X/Y face buttons: ' + flipXYfaceButtons + 
-      '\n Audio backend: ' + audioBackend + 
-      '\n Audio configuration: ' + audioConfig + 
-      '\n Audio synchronization: ' + audioSync + 
-      '\n Audio jitter buffer: ' + audioJitter + ' ms' +
-      '\n Play host audio: ' + playHostAudio + 
-      '\n Decrypt host audio: ' + decryptHostAudio + 
-      '\n Video codec: ' + videoCodec + 
-      '\n Video HDR mode: ' + hdrMode + 
-      '\n Full color range: ' + fullRange + 
-      '\n Game Mode: ' + gameMode + 
-      '\n Disable connection warnings: ' + disableWarnings + 
-      '\n Performance statistics: ' + performanceStats);
+      console.log('%c[index.js, startGame]', 'color: green;', 'startRequest:' +
+        '\n Host Address: ' + host.address + ':' + host.httpPort +
+        '\n Video Resolution: ' + streamWidth + 'x' + streamHeight +
+        '\n Video Frame Rate: ' + frameRate + ' FPS' +
+        '\n Video Bitrate: ' + bitrate + ' Kbps' +
+        '\n Video Frame Pacing: ' + framePacing +
+        '\n Optimize Game Settings: ' + optimizeGames +
+        '\n Swap Mouse Buttons: ' + swapMouseButtons +
+        '\n Rumble Feedback: ' + rumbleFeedback + 
+        '\n Mouse Emulation: ' + mouseEmulation + 
+        '\n Flip A/B Face Buttons: ' + flipABfaceButtons + 
+        '\n Flip X/Y Face Buttons: ' + flipXYfaceButtons + 
+        '\n Audio Backend: ' + audioBackend + 
+        '\n Audio Configuration: ' + audioConfig + 
+        '\n Audio Synchronization: ' + audioSync + 
+        '\n Audio Jitter Buffer: ' + audioJitter + ' ms' +
+        '\n Play Host Audio: ' + playHostAudio + 
+        '\n Decrypt Host Audio: ' + decryptHostAudio + 
+        '\n Video Codec: ' + videoCodec + 
+        '\n Video HDR: ' + hdrMode + 
+        '\n Full Color Range: ' + fullRange + 
+        '\n Game Mode: ' + gameMode + 
+        '\n Disable Connection Warnings: ' + disableWarnings + 
+        '\n Performance Statistics: ' + performanceStats
+      );
 
       // Hide on-screen overlays until the streaming session begins
       $('#connection-warnings, #performance-stats').css('background', 'transparent').text('');
 
       // Shows a loading message to launch the application and start stream mode
       $('#loadingSpinnerMessage').text(t('Starting %1$s...', appToStart.title));
-      showStreamMode();
+      enterStreamView();
 
       // Check if user wants to resume the already-running app
       if (host.currentGame == appID) {
@@ -2986,7 +3572,7 @@ function startGame(host, appID) {
           streamWidth + 'x' + streamHeight + 'x' + frameRate, // Resolution and frame rate
           optimizeGames, // Optimize game settings (SOPS)
           rikey, rikeyid, // Remote input key and key ID
-          hdrMode, // Auto HDR video streaming
+          hdrMode, // HDR video streaming
           playHostAudio, // Play audio on host and client device
           0x030002, // Surround channel mask << 16 | Surround channel count
           gamepadMask // Connect gamepad mask
@@ -2996,14 +3582,16 @@ function startGame(host, appID) {
           var status_code = $root.attr('status_code');
           var status_message = $root.attr('status_message');
           if (status_code != 200) {
-            $('#loadingSpinnerMessage').text('');
-            snackbarLogLong('Error %1$s: %2$s', status_code, status_message);
-            showApps(host).then(() => {
-              // Scroll to the current game row
-              Navigation.switch();
-              // Switch to Apps view
-              Navigation.change(Views.Apps);
-            });
+            // Prepare the transition to leave the stream view and show the app list afterwards
+            leaveStreamView();
+            // Show a termination message for any unexpected error code
+            setTimeout(() => {
+              warningDialog(t('Connection Error'),
+                t('Error %1$s: %2$s', status_code, status_message)
+              );
+            }, 1200);
+            // Return to the app list and push the Apps view
+            showApps(host).then(() => navigateToAppsView());
             return;
           }
           // Start stream request
@@ -3015,14 +3603,10 @@ function startGame(host, appID) {
             videoCodec, hdrMode, fullRange, gameMode, disableWarnings, performanceStats
           ]);
         }, function(failedResumeApp) {
-          console.error('%c[index.js, startGame]', 'color: green;', 'Error: Failed to resume app with id: ' + appID + '\n Returned error was: ' + failedResumeApp + '!');
+          console.error('%c[index.js, startGame]', 'color: red;', 'Error: Failed to resume app with id: ' + appID + '\n Returned error was: ' + failedResumeApp + '!');
           snackbarLog('Failed to resume %1$s', appToStart.title);
-          showApps(host).then(() => {
-            // Scroll to the current game row
-            Navigation.switch();
-            // Switch to Apps view
-            Navigation.change(Views.Apps);
-          });
+          // Return to the app list and push the Apps view
+          showApps(host).then(() => navigateToAppsView());
           return;
         });
       }
@@ -3033,7 +3617,7 @@ function startGame(host, appID) {
         streamWidth + 'x' + streamHeight + 'x' + frameRate, // Resolution and frame rate
         optimizeGames, // Optimize game settings (SOPS)
         rikey, rikeyid, // Remote input key and key ID
-        hdrMode, // Auto HDR video streaming
+        hdrMode, // HDR video streaming
         playHostAudio, // Play audio on host and client device
         0x030002, // Surround channel mask << 16 | Surround channel count
         gamepadMask // Connect gamepad mask
@@ -3048,14 +3632,16 @@ function startGame(host, appID) {
             status_code = 418;
             status_message = t('Audio capture device is missing. Please reinstall the audio drivers.');
           }
-          $('#loadingSpinnerMessage').text('');
-          snackbarLogLong('Error %1$s: %2$s', status_code, status_message);
-          showApps(host).then(() => {
-            // Scroll to the current game row
-            Navigation.switch();
-            // Switch to Apps view
-            Navigation.change(Views.Apps);
-          });
+          // Prepare the transition to leave the stream view and show the app list afterwards
+          leaveStreamView();
+          // Show a termination message for any unexpected error code
+          setTimeout(() => {
+            warningDialog(t('Connection Error'),
+              t('Error %1$s: %2$s', status_code, status_message)
+            );
+          }, 1200);
+          // Return to the app list and push the Apps view
+          showApps(host).then(() => navigateToAppsView());
           return;
         }
         // Start stream request
@@ -3067,19 +3653,15 @@ function startGame(host, appID) {
           videoCodec, hdrMode, fullRange, gameMode, disableWarnings, performanceStats
         ]);
       }, function(failedLaunchApp) {
-        console.error('%c[index.js, startGame]', 'color: green;', 'Error: Failed to launch app with id: ' + appID + '\n Returned error was: ' + failedLaunchApp + '!');
+        console.error('%c[index.js, startGame]', 'color: red;', 'Error: Failed to launch app with id: ' + appID + '\n Returned error was: ' + failedLaunchApp + '!');
         snackbarLog('Failed to launch %1$s', appToStart.title);
-        showApps(host).then(() => {
-          // Scroll to the current game row
-          Navigation.switch();
-          // Switch to Apps view
-          Navigation.change(Views.Apps);
-        });
+        // Return to the app list and push the Apps view
+        showApps(host).then(() => navigateToAppsView());
         return;
       });
     });
   }, function(failedRefreshInfo) {
-    console.error('%c[index.js, startGame]', 'color: green;', 'Error: Failed to refresh server info! Returned error was: ' + failedRefreshInfo + ' and failed server was: ' + '\n', host, '\n' + host.toString()); // Logging both object (for console) and toString-ed object (for text logs)
+    console.error('%c[index.js, startGame]', 'color: red;', 'Error: Failed to refresh server info! Returned error was: ' + failedRefreshInfo + ' and failed server was: ' + '\n', host, '\n' + host.toString()); // Logging both object (for console) and toString-ed object (for text logs)
   });
 }
 
@@ -3107,214 +3689,28 @@ function stopGame(host, callbackFunction) {
             if (typeof(callbackFunction) === "function") callbackFunction();
           });
         }, function(failedRefreshInfo2) {
-          console.error('%c[index.js, stopGame]', 'color: green;', 'Error: Failed to refresh server info! Returned error was: ' + failedRefreshInfo2 + '! Failed server was: ' + '\n', host, '\n' + host.toString()); // Logging both object (for console) and toString-ed object (for text logs)
+          console.error('%c[index.js, stopGame]', 'color: red;', 'Error: Failed to refresh server info! Returned error was: ' + failedRefreshInfo2 + '! Failed server was: ' + '\n', host, '\n' + host.toString()); // Logging both object (for console) and toString-ed object (for text logs)
         });
       }, function(failedQuitApp) {
-        console.error('%c[index.js, stopGame]', 'color: green;', 'Error: Failed to quit app! Returned error was: ' + failedQuitApp + '!');
+        console.error('%c[index.js, stopGame]', 'color: red;', 'Error: Failed to quit app! Returned error was: ' + failedQuitApp + '!');
       });
     }, function(failedGetApp) {
-      console.error('%c[index.js, stopGame]', 'color: green;', 'Error: Failed to get app ID! Returned error was: ' + failedGetApp + '!');
+      console.error('%c[index.js, stopGame]', 'color: red;', 'Error: Failed to get app ID! Returned error was: ' + failedGetApp + '!');
     });
   }, function(failedRefreshInfo) {
-    console.error('%c[index.js, stopGame]', 'color: green;', 'Error: Failed to refresh server info! Returned error was: ' + failedRefreshInfo + '!');
+    console.error('%c[index.js, stopGame]', 'color: red;', 'Error: Failed to refresh server info! Returned error was: ' + failedRefreshInfo + '!');
   });
 }
 
-// Send the Escape key using the keyboard event to the host
-function sendEscapeKeyToHost() {
-  Module.sendKeyboardEvent(0x80 << 8 | 0x1B, 0x03, 0); // Key down
-  Module.sendKeyboardEvent(0x80 << 8 | 0x1B, 0x04, 0); // Key up
-}
-
-// Send a key combination to the host, pressing the keys in order and releasing them in reverse order
-function sendKeyCombinationToHost(keyCodes) {
-  // Modifier flags of the modifier keys: Left Shift, Left Ctrl, Left Alt and Left Windows
-  const modifierFlags = { 0xA0: 0x01, 0xA2: 0x02, 0xA4: 0x04, 0x5B: 0x08 };
-  var modifiers = 0;
-  keyCodes.forEach(function(keyCode) {
-    modifiers |= modifierFlags[keyCode] || 0;
-    Module.sendKeyboardEvent(0x80 << 8 | keyCode, 0x03, modifiers); // Key down
-  });
-  keyCodes.slice().reverse().forEach(function(keyCode) {
-    modifiers &= ~(modifierFlags[keyCode] || 0);
-    Module.sendKeyboardEvent(0x80 << 8 | keyCode, 0x04, modifiers); // Key up
-  });
-}
-
-// Create a Stream Menu option that sends a key combination to the host
-function sendKeysMenuOption(id, keysLabel, keyCodes) {
-  return {
-    id: id,
-    text: t('Send %1$s', keysLabel),
-    action: function() {
-      sendKeyCombinationToHost(keyCodes);
-    }
-  };
-}
-
-// Define the options of the Stream Menu in display order, add, remove or reorder entries here to change the menu
-function getStreamMenuOptions() {
-  return [
-    sendKeysMenuOption('streamMenuSendWin', 'WIN', [0x5B]),
-    sendKeysMenuOption('streamMenuSendAltTab', 'ALT + TAB', [0xA4, 0x09]),
-    sendKeysMenuOption('streamMenuSendAltF4', 'ALT + F4', [0xA4, 0x73]),
-    sendKeysMenuOption('streamMenuSendF11', 'F11', [0x7A]),
-    {
-      id: 'streamMenuToggleStats',
-      text: t('Toggle performance stats'),
-      action: function() {
-        // Toggle performance stats overlay
-        Module.toggleStats();
-      }
-    },
-    {
-      id: 'streamMenuDisconnect',
-      text: t('Disconnect'),
-      action: function() {
-        // Terminate the connection
-        Module.stopStream();
-      }
-    },
-  ];
-}
-
-// Show the Stream Menu dialog over the streaming session
-function streamMenuDialog() {
-  // Create an overlay for the dialog and append it to the body
-  var streamMenuDialogOverlay = $('<div>', {
-    id: 'streamMenuDialogOverlay',
-    class: 'dialog-overlay'
-  }).appendTo(document.body);
-
-  // Create the dialog element and append it to the overlay
-  var streamMenuDialog = $('<dialog>', {
-    id: 'streamMenuDialog',
-    class: 'mdl-dialog'
-  }).appendTo(streamMenuDialogOverlay);
-
-  // Add the dialog title
-  $('<h3>', {
-    id: 'streamMenuDialogTitle',
-    class: 'mdl-dialog__title',
-    'data-i18n': 'Stream Menu',
-    text: t('Stream Menu')
-  }).appendTo(streamMenuDialog);
-
-  // Create a content section inside the dialog
-  var streamMenuDialogContent = $('<div>', {
-    class: 'mdl-dialog__content'
-  }).appendTo(streamMenuDialog);
-
-  // Loop through each option to create a button in the dialog
-  getStreamMenuOptions().forEach(function(menuOption) {
-    var streamMenuDialogOption = $('<button>', {
-      type: 'button',
-      id: menuOption.id,
-      class: 'mdl-button mdl-js-button mdl-button--raised mdl-button--colored mdl-js-ripple-effect',
-      text: menuOption.text
-    });
-    // Close the dialog and trigger the action if the Option button is pressed
-    streamMenuDialogOption.click(function() {
-      closeStreamMenuDialog(true);
-      menuOption.action();
-    });
-    // Append the button to the dialog content
-    streamMenuDialogOption.appendTo(streamMenuDialogContent);
-  });
-
-  // Create the actions section inside the dialog
-  var streamMenuDialogActions = $('<div>', {
-    class: 'mdl-dialog__actions'
-  }).appendTo(streamMenuDialog);
-
-  // Create and set up the Close button, and close the dialog if it is pressed
-  $('<button>', {
-    type: 'button',
-    id: 'closeStreamMenu',
-    class: 'mdl-button mdl-js-button mdl-button--raised mdl-button--colored mdl-js-ripple-effect',
-    'data-i18n': 'Close',
-    text: t('Close')
-  }).click(function() {
-    console.log('%c[index.js, streamMenuDialog]', 'color: green;', 'Closing app dialog and returning.');
-    closeStreamMenuDialog(true);
-  }).appendTo(streamMenuDialogActions);
-
-  // If the dialog element doesn't support the showModal method, register it with dialogPolyfill
-  if (!streamMenuDialog[0].showModal) {
-    dialogPolyfill.registerDialog(streamMenuDialog[0]);
-  }
-
-  // Release the mouse while the dialog is open, otherwise the 'Back' key releases the mouse instead of closing the dialog
-  if (document.pointerLockElement) {
-    document.exitPointerLock();
-  }
-  // Ignore the mouse movement while the dialog is open, since releasing the mouse moves the pointer and removes the focus from the dialog
-  window.addEventListener('mousemove', stopMouseMovePropagation, true);
-
-  // Show the dialog, start on the first option, and enable the navigation while the dialog is open
-  $(streamMenuDialogOverlay).css('display', 'flex');
-  streamMenuDialog[0].showModal();
-  isDialogOpen = true;
-  Views.StreamMenuDialog.view.index = 0;
-  Navigation.start();
-  Navigation.push(Views.StreamMenuDialog);
-  setTimeout(() => Navigation.switch(), 5);
-}
-
-// Close the Stream Menu dialog if it is open, and optionally return the input to the streaming session
-function closeStreamMenuDialog(returnToStream) {
-  var streamMenuDialogOverlay = $('#streamMenuDialogOverlay');
-  if (streamMenuDialogOverlay.length === 0) {
-    return;
-  }
-
-  Navigation.pop();
-  Navigation.stop();
-  window.removeEventListener('mousemove', stopMouseMovePropagation, true);
-  $('#streamMenuDialog')[0].close();
-  streamMenuDialogOverlay.remove();
-  isDialogOpen = false;
-
-  if (returnToStream) {
-    // Move focus back to the streaming session, so the keys are sent to the host again
-    var videoElement = document.getElementById('wasm_module');
-    videoElement.focus();
-    // Simulate mouse to lock the mouse again only if the lock was lost, since a locked mouse would send a click to the host
-    if (document.pointerLockElement !== videoElement) {
-      videoElement.dispatchEvent(new MouseEvent('mousedown', {
-        bubbles: true, cancelable: true, view: window, clientX: 0, clientY: 0
-      }));
-    }
-  }
-}
-
-// Stop a mouse movement event before it reaches the navigation and the streaming session
-function stopMouseMovePropagation(e) {
-  e.stopPropagation();
-}
-
-// Open or close the Stream Menu dialog while the video stream is displayed
-function toggleStreamMenuDialog() {
-  if ($('#streamMenuDialogOverlay').length > 0) {
-    closeStreamMenuDialog(true);
-  } else if (!isDialogOpen && document.getElementById('wasm_module').style.display !== 'none') {
-    streamMenuDialog();
-  }
-}
-
-let indexedDB = null;
-const dbVersion = 1.0;
-let db = null;
-const dbName = 'GameStreamingDB';
-const storeName = 'GameStreamingStore';
-
+// Create an object store in the IndexedDB database if it doesn't already exist
 // Based on example from https://hacks.mozilla.org/2012/02/storing-images-and-files-in-indexeddb/
 function createObjectStore(dataBase) {
-  if (!dataBase.objectStoreNames.contains(storeName)) {
-    dataBase.createObjectStore(storeName);
+  if (!dataBase.objectStoreNames.contains(STORE_NAME)) {
+    dataBase.createObjectStore(STORE_NAME);
   }
 }
 
+// Open the IndexedDB database and create an object store if it doesn't exist
 function openIndexDB(callback) {
   if (db) {
     // Database already opened
@@ -3332,7 +3728,7 @@ function openIndexDB(callback) {
       }
     });
   } else {
-    console.warn('%c[index.js, openIndexDB]', 'color: green;', 'Warning: Persistent storage is not available!');
+    console.warn('%c[index.js, openIndexDB]', 'color: orange;', 'Warning: Persistent storage is not available!');
   }
 
   if (!indexedDB) {
@@ -3340,10 +3736,10 @@ function openIndexDB(callback) {
   }
 
   // Create/open database
-  const request = indexedDB.open(dbName, dbVersion);
+  const request = indexedDB.open(DB_NAME, DB_VERSION);
 
   request.onerror = function(e) {
-    console.error('%c[index.js, openIndexDB]', 'color: green;', 'Error: Cannot create or access the IndexedDB database: ', e);
+    console.error('%c[index.js, openIndexDB]', 'color: red;', 'Error: Cannot create or access the IndexedDB database: ', e);
   };
 
   request.onsuccess = function(e) {
@@ -3351,12 +3747,12 @@ function openIndexDB(callback) {
     db = request.result;
 
     db.onerror = function(e) {
-      console.error('%c[index.js, openIndexDB]', 'color: green;', 'Error: Failed to create or access the IndexedDB database: ', e);
+      console.error('%c[index.js, openIndexDB]', 'color: red;', 'Error: Failed to create or access the IndexedDB database: ', e);
     };
 
     // Interim solution to create an objectStore
-    if (db.setVersion && db.version != dbVersion) {
-      const setVersion = db.setVersion(dbVersion);
+    if (db.setVersion && db.version != DB_VERSION) {
+      const setVersion = db.setVersion(DB_VERSION);
       setVersion.onsuccess = function() {
         createObjectStore(db);
         callback();
@@ -3371,19 +3767,20 @@ function openIndexDB(callback) {
   };
 }
 
+// Call the callback function with the given key and value as an object
 function callCb(key, value, callbackFunction) {
   let obj = {};
   obj[key] = value;
   callbackFunction(obj);
 }
 
+// Retrieve data from the IndexedDB database using the given key and call the callback function with the retrieved value
 function getData(key, callbackFunction) {
   let cb = function() {
     try {
       // Open a transaction to the database
-      const transaction = db.transaction(storeName, 'readonly');
-      const readRequest = transaction.objectStore(storeName).get(key);
-
+      const transaction = db.transaction(STORE_NAME, 'readonly');
+      const readRequest = transaction.objectStore(STORE_NAME).get(key);
       // Retrieve the data that was stored
       readRequest.onsuccess = function(e) {
         console.log('%c[index.js, getData]', 'color: green;', 'Reading data from DB key: ' + key + ' with value: ' + readRequest.result);
@@ -3393,17 +3790,17 @@ function getData(key, callbackFunction) {
         }
         callCb(key, value, callbackFunction);
       };
-
+      // Handle the error event for the transaction
       transaction.onerror = function(e) {
-        console.error('%c[index.js, getData]', 'color: green;', 'Error: Unable to read data at the: ' + key + ' from IndexedDB: ' + e);
+        console.error('%c[index.js, getData]', 'color: red;', 'Error: Unable to read data at the: ' + key + ' from IndexedDB: ' + e);
         callCb(key, value, callbackFunction);
       };
     } catch (err) {
-      console.error('%c[index.js, getData]', 'color: green;', 'Error: Something went wrong while reading data at the key: ' + key + ' from IndexedDB: ' + err);
+      console.error('%c[index.js, getData]', 'color: red;', 'Error: Something went wrong while reading data at the key: ' + key + ' from IndexedDB: ' + err);
       callCb(key, value, callbackFunction);
     }
   };
-
+  // If the database is already open, call the callback function. Otherwise, open the database first.
   if (db) {
     cb();
   } else {
@@ -3411,29 +3808,30 @@ function getData(key, callbackFunction) {
   }
 }
 
+// Store data in the IndexedDB database using the given key and value, and call the callback function when done
 function storeData(key, data, callbackFunction) {
   let cb = function() {
     try {
       // Open a transaction to the database
-      const transaction = db.transaction(storeName, 'readwrite');
+      const transaction = db.transaction(STORE_NAME, 'readwrite');
       // Put the text into the database
-      const put = transaction.objectStore(storeName).put(JSON.stringify(data), key);
-
+      const put = transaction.objectStore(STORE_NAME).put(JSON.stringify(data), key);
+      // Handle the success and error events for the transaction
       transaction.oncomplete = function(e) {
         console.log('%c[index.js, storeData]', 'color: green;', 'Storing data at key: ' + key + ' with data: ' + JSON.stringify(data));
         if (callbackFunction) {
           callbackFunction();
         }
       };
-
+      // Handle the error event for the transaction
       transaction.onerror = function(e) {
-        console.error('%c[index.js, storeData]', 'color: green;', 'Error: Unable to store data in IndexedDB: ' + e);
+        console.error('%c[index.js, storeData]', 'color: red;', 'Error: Unable to store data in IndexedDB: ' + e);
       };
     } catch (err) {
-      console.error('%c[index.js, storeData]', 'color: green;', 'Error: Something went wrong while storing data at the key: ' + key + ' from IndexedDB: ' + err);
+      console.error('%c[index.js, storeData]', 'color: red;', 'Error: Something went wrong while storing data at the key: ' + key + ' from IndexedDB: ' + err);
     }
   };
-
+  // If the database is already open, call the callback function. Otherwise, open the database first.
   if (db) {
     cb();
   } else {
@@ -3448,14 +3846,16 @@ function saveHosts() {
   storeData('hosts', hosts, null);
 }
 
+// Save the preview apps data to IndexedDB for Smart Hub support
 function savePreviewApps() {
+  // Check if Smart Hub is supported before saving preview apps data
   if (!_isSmartHubSupported) {
     return;
   }
-  console.log('%c[index.js, savePreviewApps]', 'color: green;', 'Saving preview apps data: ' + JSON.stringify(_previewApps));
   storeData('previewApps', _previewApps, null);
 }
 
+// Save the selected video resolution value to IndexedDB
 function saveResolution() {
   var chosenResolution = $(this).data('value');
   $('#selectResolution').text($(this).text()).attr('data-value', chosenResolution).data('value', chosenResolution);
@@ -3468,10 +3868,11 @@ function saveResolution() {
   warnResolutionFramerate();
 }
 
+// Save the selected video frame rate value to IndexedDB
 function saveFramerate() {
   var chosenFramerate = $(this).data('value');
   $('#selectFramerate').text($(this).text()).attr('data-value', chosenFramerate).data('value', chosenFramerate);
-  console.log('%c[index.js, saveFramerate]', 'color: green;', 'Saving framerate value: ' + chosenFramerate);
+  console.log('%c[index.js, saveFramerate]', 'color: green;', 'Saving frame rate value: ' + chosenFramerate);
   storeData('frameRate', chosenFramerate, null);
 
   // Update the bitrate value based on the selected frame rate
@@ -3480,6 +3881,7 @@ function saveFramerate() {
   warnResolutionFramerate();
 }
 
+// Warn the user if the selected high video resolution and frame rate combination may cause issues
 function warnResolutionFramerate() {
   var chosenResolutionWidth = $('#selectResolution').data('value').split(':')[0];
   var chosenResolutionHeight = $('#selectResolution').data('value').split(':')[1];
@@ -3497,6 +3899,7 @@ function warnResolutionFramerate() {
   }
 }
 
+// Save the selected video bitrate value to IndexedDB
 function saveBitrate() {
   var chosenBitrate = $('#bitrateSlider').val();
   $('#selectBitrate').html(chosenBitrate + ' Mbps');
@@ -3507,6 +3910,7 @@ function saveBitrate() {
   warnBitrate();
 }
 
+// Warn the user if the selected high video bitrate may cause issues
 function warnBitrate() {
   var chosenBitrate = $('#bitrateSlider').val();
 
@@ -3522,6 +3926,7 @@ function warnBitrate() {
   }
 }
 
+// Apply standard bitrate presets based on the selected resolution and frame rate
 function standardBitratePresets() {
   console.log('%c[index.js, standardBitratePresets]', 'color: green;', 'Applying standard bitrate presets...');
   var res = $('#selectResolution').data('value');
@@ -3587,6 +3992,7 @@ function standardBitratePresets() {
   saveBitrate();
 }
 
+// Apply optimized bitrate presets based on the selected resolution, frame rate, codec efficiency, and HDR state
 function optimizeBitratePresets() {
   console.log('%c[index.js, optimizeBitratePresets]', 'color: green;', 'Applying optimize bitrate presets...');
   var width = parseInt($('#selectResolution').data('value').split(':')[0]);
@@ -3622,7 +4028,9 @@ function optimizeBitratePresets() {
   saveBitrate();
 }
 
+// Save the selected frame pacing value to IndexedDB
 function saveFramePacing() {
+  // MDL uses the `mouseup` trigger, so we give it some time to change the class name before checking the new state
   setTimeout(() => {
     const chosenFramePacing = $('#framePacingSwitch').parent().hasClass('is-checked');
     console.log('%c[index.js, saveFramePacing]', 'color: green;', 'Saving frame pacing state: ' + chosenFramePacing);
@@ -3630,18 +4038,22 @@ function saveFramePacing() {
   }, 100);
 }
 
+// Save the selected language value to IndexedDB
 function saveLanguagePreference() {
   var chosenLanguage = $(this).data('value') || 'auto';
   $('#selectLanguage').text($(this).text()).attr('data-value', chosenLanguage).data('value', chosenLanguage);
   console.log('%c[index.js, saveLanguagePreference]', 'color: green;', 'Saving language preference value: ' + chosenLanguage);
+  // Apply the selected language preference to the i18n object if it is available
   if (window.i18n && typeof window.i18n.applyLanguagePreference === 'function') {
     window.i18n.applyLanguagePreference(chosenLanguage).catch((error) => {
-      console.warn('%c[index.js, saveLanguagePreference]', 'color: green;', 'Warning: failed to apply language: ' + error);
+      console.warn('%c[index.js, saveLanguagePreference]', 'color: orange;', 'Warning: failed to apply language: ' + error);
     });
   }
 }
 
+// Save the selected dark mode value to IndexedDB
 function saveDarkMode() {
+  // MDL uses the `mouseup` trigger, so we give it some time to change the class name before checking the new state
   setTimeout(() => {
     const chosenDarkMode = $('#darkModeSwitch').parent().hasClass('is-checked');
     console.log('%c[index.js, saveDarkMode]', 'color: green;', 'Saving dark mode state: ' + chosenDarkMode);
@@ -3649,37 +4061,47 @@ function saveDarkMode() {
   }, 100);
 }
 
-function saveIpAddressFieldMode() {
+// Save the selected host address field mode value to IndexedDB
+function saveHostAddressFieldMode() {
+  // MDL uses the `mouseup` trigger, so we give it some time to change the class name before checking the new state
   setTimeout(() => {
-    const chosenIpAddressFieldMode = $('#ipAddressFieldModeSwitch').parent().hasClass('is-checked');
-    console.log('%c[index.js, saveIpAddressFieldMode]', 'color: green;', 'Saving IP address field mode state: ' + chosenIpAddressFieldMode);
-    storeData('ipAddressFieldMode', chosenIpAddressFieldMode, null);
+    const chosenHostAddressFieldMode = $('#hostAddressFieldModeSwitch').parent().hasClass('is-checked');
+    console.log('%c[index.js, saveHostAddressFieldMode]', 'color: green;', 'Saving host address field mode state: ' + chosenHostAddressFieldMode);
+    storeData('hostAddressFieldMode', chosenHostAddressFieldMode, null);
   }, 100);
 }
 
+// Save the selected sort apps list value to IndexedDB
 function saveSortAppsList() {
+  // MDL uses the `mouseup` trigger, so we give it some time to change the class name before checking the new state
   setTimeout(() => {
     const chosenSortAppsList = $('#sortAppsListSwitch').parent().hasClass('is-checked');
     console.log('%c[index.js, saveSortAppsList]', 'color: green;', 'Saving sort apps list state: ' + chosenSortAppsList);
     storeData('sortAppsList', chosenSortAppsList, null);
-    
+
+    // Flag to track if the preview apps data was updated
+    var isPreviewAppsUpdated = false;
     // Instantly update the Smart Hub Preview to reflect the new sort order
     const sortOrder = chosenSortAppsList ? 'DESC' : 'ASC';
-    let updated = false;
+    // Sort the apps list for each server based on the selected sort order
     Object.keys(_previewApps).forEach(function(serverUid) {
+      // Check if the server has preview apps data before attempting to sort
       if (_previewApps[serverUid] && _previewApps[serverUid].apps) {
         _previewApps[serverUid].apps = sortTitles(_previewApps[serverUid].apps, sortOrder);
-        updated = true;
+        isPreviewAppsUpdated = true;
       }
     });
-    if (updated) {
+    // If the preview apps data was updated, save it to IndexedDB and update the Smart Hub Preview
+    if (isPreviewAppsUpdated) {
       savePreviewApps();
       updatePreviewData();
     }
   }, 100);
 }
 
+// Save the selected optimize games value to IndexedDB
 function saveOptimizeGames() {
+  // MDL uses the `mouseup` trigger, so we give it some time to change the class name before checking the new state
   setTimeout(() => {
     const chosenOptimizeGames = $('#optimizeGamesSwitch').parent().hasClass('is-checked');
     console.log('%c[index.js, saveOptimizeGames]', 'color: green;', 'Saving optimize games state: ' + chosenOptimizeGames);
@@ -3687,7 +4109,9 @@ function saveOptimizeGames() {
   }, 100);
 }
 
+// Save the selected quit app after session value to IndexedDB
 function saveQuitAppAfter() {
+  // MDL uses the `mouseup` trigger, so we give it some time to change the class name before checking the new state
   setTimeout(() => {
     const chosenQuitAppAfter = $('#quitAppAfterSwitch').parent().hasClass('is-checked');
     console.log('%c[index.js, saveQuitAppAfter]', 'color: green;', 'Saving quit app after session state: ' + chosenQuitAppAfter);
@@ -3700,7 +4124,9 @@ function saveQuitAppAfter() {
   }, 100);
 }
 
+// Save the selected swap mouse buttons value to IndexedDB
 function saveSwapMouseButtons() {
+  // MDL uses the `mouseup` trigger, so we give it some time to change the class name before checking the new state
   setTimeout(() => {
     const chosenSwapMouseButtons = $('#swapMouseButtonsSwitch').parent().hasClass('is-checked');
     console.log('%c[index.js, saveSwapMouseButtons]', 'color: green;', 'Saving swap mouse buttons state: ' + chosenSwapMouseButtons);
@@ -3708,7 +4134,9 @@ function saveSwapMouseButtons() {
   }, 100);
 }
 
+// Save the selected rumble feedback value to IndexedDB
 function saveRumbleFeedback() {
+  // MDL uses the `mouseup` trigger, so we give it some time to change the class name before checking the new state
   setTimeout(() => {
     const chosenRumbleFeedback = $('#rumbleFeedbackSwitch').parent().hasClass('is-checked');
     console.log('%c[index.js, saveRumbleFeedback]', 'color: green;', 'Saving rumble feedback state: ' + chosenRumbleFeedback);
@@ -3716,7 +4144,9 @@ function saveRumbleFeedback() {
   }, 100);
 }
 
+// Save the selected mouse emulation value to IndexedDB
 function saveMouseEmulation() {
+  // MDL uses the `mouseup` trigger, so we give it some time to change the class name before checking the new state
   setTimeout(() => {
     const chosenMouseEmulation = $('#mouseEmulationSwitch').parent().hasClass('is-checked');
     console.log('%c[index.js, saveMouseEmulation]', 'color: green;', 'Saving mouse emulation state: ' + chosenMouseEmulation);
@@ -3724,7 +4154,9 @@ function saveMouseEmulation() {
   }, 100);
 }
 
+// Save the selected flip A/B face buttons value to IndexedDB
 function saveFlipABfaceButtons() {
+  // MDL uses the `mouseup` trigger, so we give it some time to change the class name before checking the new state
   setTimeout(() => {
     const chosenFlipABfaceButtons = $('#flipABfaceButtonsSwitch').parent().hasClass('is-checked');
     console.log('%c[index.js, saveFlipABfaceButtons]', 'color: green;', 'Saving flip A/B face buttons state: ' + chosenFlipABfaceButtons);
@@ -3732,7 +4164,9 @@ function saveFlipABfaceButtons() {
   }, 100);
 }
 
+// Save the selected flip X/Y face buttons value to IndexedDB
 function saveFlipXYfaceButtons() {
+  // MDL uses the `mouseup` trigger, so we give it some time to change the class name before checking the new state
   setTimeout(() => {
     const chosenFlipXYfaceButtons = $('#flipXYfaceButtonsSwitch').parent().hasClass('is-checked');
     console.log('%c[index.js, saveFlipXYfaceButtons]', 'color: green;', 'Saving flip X/Y face buttons state: ' + chosenFlipXYfaceButtons);
@@ -3740,10 +4174,11 @@ function saveFlipXYfaceButtons() {
   }, 100);
 }
 
+// Save the selected audio backend value to IndexedDB
 function saveAudioBackend() {
   var chosenAudioBackend = $(this).data('value');
   $('#selectAudioBackend').text($(this).text()).attr('data-value', chosenAudioBackend).data('value', chosenAudioBackend);
-  console.log('%c[index.js, saveAudioBackend]', 'color: green;', 'Saving audioBackend value: ' + chosenAudioBackend);
+  console.log('%c[index.js, saveAudioBackend]', 'color: green;', 'Saving audio backend value: ' + chosenAudioBackend);
   storeData('audioBackend', chosenAudioBackend, null);
 
   // Show only the settings that apply to the selected audio backend
@@ -3787,18 +4222,20 @@ function isAudioOutputDisabled() {
   return $('#selectAudioBackend').data('value') === 'Disabled';
 }
 
-function saveAudioConfiguration() {
+// Save the selected audio configuration value to IndexedDB
+function saveAudioConfig() {
   var chosenAudioConfig = $(this).data('value');
-  $('#selectAudio').text($(this).text()).attr('data-value', chosenAudioConfig).data('value', chosenAudioConfig);
-  console.log('%c[index.js, saveAudioConfiguration]', 'color: green;', 'Saving audioConfig value: ' + chosenAudioConfig);
+  $('#selectAudioConfig').text($(this).text()).attr('data-value', chosenAudioConfig).data('value', chosenAudioConfig);
+  console.log('%c[index.js, saveAudioConfig]', 'color: green;', 'Saving audio config value: ' + chosenAudioConfig);
   storeData('audioConfig', chosenAudioConfig, null);
 
   // Trigger warning check after changing audio configuration
-  warnAudioConfiguration();
+  warnAudioConfig();
 }
 
-function warnAudioConfiguration() {
-  var chosenAudioConfig = $('#selectAudio').data('value');
+// Warn the user if the selected high audio configuration may cause issues
+function warnAudioConfig() {
+  var chosenAudioConfig = $('#selectAudioConfig').data('value');
 
   // Audio configuration warning
   if (!audioWarning && (chosenAudioConfig === '71Surround' || chosenAudioConfig === '51Surround')) {
@@ -3812,7 +4249,9 @@ function warnAudioConfiguration() {
   }
 }
 
+// Save the selected audio sync value to IndexedDB
 function saveAudioSync() {
+  // MDL uses the `mouseup` trigger, so we give it some time to change the class name before checking the new state
   setTimeout(() => {
     const chosenAudioSync = $('#audioSyncSwitch').parent().hasClass('is-checked');
     console.log('%c[index.js, saveAudioSync]', 'color: green;', 'Saving audio sync state: ' + chosenAudioSync);
@@ -3820,6 +4259,7 @@ function saveAudioSync() {
   }, 100);
 }
 
+// Save the selected audio jitter buffer value to IndexedDB
 function saveAudioJitter() {
   var chosenAudioJitter = $('#jitterSlider').val();
   $('#selectAudioJitter').html(chosenAudioJitter + ' ms');
@@ -3827,7 +4267,9 @@ function saveAudioJitter() {
   storeData('audioJitter', chosenAudioJitter, null);
 }
 
+// Save the selected play host audio value to IndexedDB
 function savePlayHostAudio() {
+  // MDL uses the `mouseup` trigger, so we give it some time to change the class name before checking the new state
   setTimeout(() => {
     const chosenPlayHostAudio = $('#playHostAudioSwitch').parent().hasClass('is-checked');
     console.log('%c[index.js, savePlayHostAudio]', 'color: green;', 'Saving play host audio state: ' + chosenPlayHostAudio);
@@ -3835,7 +4277,9 @@ function savePlayHostAudio() {
   }, 100);
 }
 
+// Save the selected decrypt host audio value to IndexedDB
 function saveDecryptHostAudio() {
+  // MDL uses the `mouseup` trigger, so we give it some time to change the class name before checking the new state
   setTimeout(() => {
     const chosenDecryptHostAudio = $('#decryptHostAudioSwitch').parent().hasClass('is-checked');
     console.log('%c[index.js, saveDecryptHostAudio]', 'color: green;', 'Saving decrypt host audio state: ' + chosenDecryptHostAudio);
@@ -3849,6 +4293,7 @@ function saveDecryptHostAudio() {
   }, 100);
 }
 
+// Save the selected video codec value and handle HDR compatibility
 function saveVideoCodec() {
   var chosenVideoCodec = $(this).data('value');
   const selectedH264Codec = $('#h264').data('value');
@@ -3868,6 +4313,7 @@ function saveVideoCodec() {
   }
 }
 
+// Update the selected video codec value in IndexedDB
 function updateVideoCodec(chosenCodecId, chosenCodecValue) {
   $('#selectCodec').text($(chosenCodecId).text()).attr('data-value', chosenCodecValue).data('value', chosenCodecValue);
   console.log('%c[index.js, updateVideoCodec]', 'color: green;', 'Saving video codec value: ' + chosenCodecValue);
@@ -3877,25 +4323,9 @@ function updateVideoCodec(chosenCodecId, chosenCodecValue) {
   if ($('#optimizeBitrateSwitch').prop('checked')) {
     optimizeBitratePresets();
   }
-  // Trigger warning check after changing video codec
-  warnVideoCodec();
 }
 
-function warnVideoCodec() {
-  var chosenVideoCodec = $('#selectCodec').data('value');
-
-  // Video codec warning
-  if (!codecWarning && (chosenVideoCodec === 'AV1')) {
-    // Warn only if video codec is selected to AV1
-    snackbarLogLong('Warning: Selected codec may not be supported by your host PC and may significantly slow down performance!');
-    // Set flag for video codec warning
-    codecWarning = true;
-  } else if (codecWarning && (chosenVideoCodec === 'HEVC' || chosenVideoCodec === 'H264')) {
-    // Reset the flag for video codec warning if the condition goes back to normal (HEVC or H.264)
-    codecWarning = false;
-  }
-}
-
+// Save the selected video HDR value and handle codec compatibility
 function saveHdrMode() {
   setTimeout(() => {
     var selectedVideoCodec = $('#selectCodec').data('value');
@@ -3928,7 +4358,9 @@ function saveHdrMode() {
   }, 100);
 }
 
+// Update the video HDR value in IndexedDB
 function updateHdrMode() {
+  // MDL uses the `mouseup` trigger, so we give it some time to change the class name before checking the new state
   setTimeout(() => {
     const chosenHdrMode = $('#hdrModeSwitch').parent().hasClass('is-checked');
     console.log('%c[index.js, updateHdrMode]', 'color: green;', 'Saving HDR mode state: ' + chosenHdrMode);
@@ -3941,7 +4373,9 @@ function updateHdrMode() {
   }, 100);
 }
 
+// Save the selected color range value to IndexedDB
 function saveFullRange() {
+  // MDL uses the `mouseup` trigger, so we give it some time to change the class name before checking the new state
   setTimeout(() => {
     const chosenFullRange = $('#fullRangeSwitch').parent().hasClass('is-checked');
     console.log('%c[index.js, saveFullRange]', 'color: green;', 'Saving full range state: ' + chosenFullRange);
@@ -3949,7 +4383,9 @@ function saveFullRange() {
   }, 100);
 }
 
+// Save the selected game mode value to IndexedDB
 function saveGameMode() {
+  // MDL uses the `mouseup` trigger, so we give it some time to change the class name before checking the new state
   setTimeout(() => {
     const chosenGameMode = $('#gameModeSwitch').parent().hasClass('is-checked');
     console.log('%c[index.js, saveGameMode]', 'color: green;', 'Saving game mode state: ' + chosenGameMode);
@@ -3972,7 +4408,9 @@ function saveGameMode() {
   }, 100);
 }
 
+// Save the selected unlock all FPS value to IndexedDB
 function saveUnlockAllFps() {
+  // MDL uses the `mouseup` trigger, so we give it some time to change the class name before checking the new state
   setTimeout(() => {
     const chosenUnlockAllFps = $('#unlockAllFpsSwitch').parent().hasClass('is-checked');
     console.log('%c[index.js, saveUnlockAllFps]', 'color: green;', 'Saving unlock all FPS state: ' + chosenUnlockAllFps);
@@ -3986,6 +4424,7 @@ function saveUnlockAllFps() {
   }, 100);
 }
 
+// Handle the addition or removal of higher frame rate options based on the switch state
 function handleUnlockAllFps() {
   var currentFps = $('#selectFramerate').data('value');
   const addFramerate = $('.videoFramerateMenu').find('li[data-value="60"]');
@@ -4009,7 +4448,7 @@ function handleUnlockAllFps() {
     $('.videoFramerateMenu li[data-value="90"], li[data-value="120"]').remove();
     // After removal, if a higher FPS option remains selected, then reset it to the default option
     if (['90', '120'].includes(String(currentFps))) {
-      $('#selectFramerate').text('60 FPS').attr('data-value', '60').data('value', '60');
+      $('#selectFramerate').text(t('60 FPS')).attr('data-value', '60').data('value', '60');
       console.log('%c[index.js, handleUnlockAllFps]', 'color: green;', 'Resetting frame rate value to 60 FPS');
       storeData('frameRate', '60', null);
       // Update the bitrate value based on the selected frame rate
@@ -4018,7 +4457,9 @@ function handleUnlockAllFps() {
   }
 }
 
+// Save the selected optimize bitrate value to IndexedDB
 function saveOptimizeBitrate() {
+  // MDL uses the `mouseup` trigger, so we give it some time to change the class name before checking the new state
   setTimeout(() => {
     const chosenOptimizeBitrate = $('#optimizeBitrateSwitch').parent().hasClass('is-checked');
     console.log('%c[index.js, saveOptimizeBitrate]', 'color: green;', 'Saving optimize bitrate state: ' + chosenOptimizeBitrate);
@@ -4029,7 +4470,9 @@ function saveOptimizeBitrate() {
   }, 100);
 }
 
+// Save the selected disable warnings value to IndexedDB
 function saveDisableWarnings() {
+  // MDL uses the `mouseup` trigger, so we give it some time to change the class name before checking the new state
   setTimeout(() => {
     const chosenDisableWarnings = $('#disableWarningsSwitch').parent().hasClass('is-checked');
     console.log('%c[index.js, saveDisableWarnings]', 'color: green;', 'Saving disable warnings state: ' + chosenDisableWarnings);
@@ -4037,7 +4480,9 @@ function saveDisableWarnings() {
   }, 100);
 }
 
+// Save the selected performance stats value to IndexedDB
 function savePerformanceStats() {
+  // MDL uses the `mouseup` trigger, so we give it some time to change the class name before checking the new state
   setTimeout(() => {
     const chosenPerformanceStats = $('#performanceStatsSwitch').parent().hasClass('is-checked');
     console.log('%c[index.js, savePerformanceStats]', 'color: green;', 'Saving performance stats state: ' + chosenPerformanceStats);
@@ -4048,11 +4493,11 @@ function savePerformanceStats() {
 // Reset all settings to their default state and save the value data
 function restoreDefaultsSettingsValues() {
   const defaultResolution = '1280:720';
-  $('#selectResolution').text('1280 x 720 (720p)').attr('data-value', defaultResolution).data('value', defaultResolution);
+  $('#selectResolution').text(t('1280 x 720 (720p)')).attr('data-value', defaultResolution).data('value', defaultResolution);
   storeData('resolution', defaultResolution, null);
 
   const defaultFramerate = '60';
-  $('#selectFramerate').text('60 FPS').attr('data-value', defaultFramerate).data('value', defaultFramerate);
+  $('#selectFramerate').text(t('60 FPS')).attr('data-value', defaultFramerate).data('value', defaultFramerate);
   storeData('frameRate', defaultFramerate, null);
 
   const defaultBitrate = '10';
@@ -4061,16 +4506,23 @@ function restoreDefaultsSettingsValues() {
   storeData('bitrate', defaultBitrate, null);
 
   const defaultFramePacing = true;
-  document.querySelector('#framePacingBtn').MaterialSwitch.off();
+  document.querySelector('#framePacingBtn').MaterialSwitch.on();
   storeData('framePacing', defaultFramePacing, null);
+
+  const defaultLanguage = 'auto';
+  $('#selectLanguage').text(t('Auto')).attr('data-value', defaultLanguage).data('value', defaultLanguage);
+  // Apply the default language preference to the i18n object if it is available
+  if (window.i18n && typeof window.i18n.applyLanguagePreference === 'function') {
+    window.i18n.applyLanguagePreference(defaultLanguage);
+  }
 
   const defaultDarkMode = false;
   document.querySelector('#darkModeBtn').MaterialSwitch.off();
   storeData('darkMode', defaultDarkMode, null);
 
-  const defaultIpAddressFieldMode = true;
-  document.querySelector('#ipAddressFieldModeBtn').MaterialSwitch.off();
-  storeData('ipAddressFieldMode', defaultIpAddressFieldMode, null);
+  const defaultHostAddressFieldMode = false;
+  document.querySelector('#hostAddressFieldModeBtn').MaterialSwitch.off();
+  storeData('hostAddressFieldMode', defaultHostAddressFieldMode, null);
 
   const defaultSortAppsList = false;
   document.querySelector('#sortAppsListBtn').MaterialSwitch.off();
@@ -4105,13 +4557,11 @@ function restoreDefaultsSettingsValues() {
   storeData('flipXYfaceButtons', defaultFlipXYfaceButtons, null);
 
   const defaultAudioBackend = 'EMSS';
-  $('#selectAudioBackend').text('EMSS').attr('data-value', defaultAudioBackend).data('value', defaultAudioBackend);
+  $('#selectAudioBackend').text(t('EMSS')).attr('data-value', defaultAudioBackend).data('value', defaultAudioBackend);
   storeData('audioBackend', defaultAudioBackend, null);
-  // Show the settings of the restored audio backend
-  updateAudioBackendSettings();
 
   const defaultAudioConfig = 'Stereo';
-  $('#selectAudio').text('Stereo').attr('data-value', defaultAudioConfig).data('value', defaultAudioConfig);
+  $('#selectAudioConfig').text(t('Stereo')).attr('data-value', defaultAudioConfig).data('value', defaultAudioConfig);
   storeData('audioConfig', defaultAudioConfig, null);
 
   const defaultAudioSync = false;
@@ -4132,7 +4582,7 @@ function restoreDefaultsSettingsValues() {
   storeData('decryptHostAudio', defaultDecryptHostAudio, null);
 
   const defaultVideoCodec = 'H264';
-  $('#selectCodec').text('H.264').attr('data-value', defaultVideoCodec).data('value', defaultVideoCodec);
+  $('#selectCodec').text(t('H.264')).attr('data-value', defaultVideoCodec).data('value', defaultVideoCodec);
   storeData('videoCodec', defaultVideoCodec, null);
 
   // Reset default Video HDR based on TV capability
@@ -4180,6 +4630,7 @@ function restoreDefaultsSettingsValues() {
   storeData('performanceStats', defaultPerformanceStats, null);
 }
 
+// Initialize Samsung TV keys and register the remote controller buttons
 function initSamsungKeys() {
   console.log('%c[index.js, initSamsungKeys]', 'color: green;', 'Initializing TV keys...');
 
@@ -4217,6 +4668,7 @@ function isStreamMenuKey(e) {
   return e.keyCode === tvKey.KEY_PLAY_PAUSE || e.keyCode === tvKey.KEY_PLAY || (e.keyCode === tvKey.KEY_PAUSE && e.key === 'XF86AudioPause');
 }
 
+// Initialize special keys for handling remote control input during streaming sessions
 function initSpecialKeys() {
   console.log('%c[index.js, initSpecialKeys]', 'color: green;', 'Initializing special TV input keys...');
 
@@ -4225,25 +4677,26 @@ function initSpecialKeys() {
 
   // Listen for keydown events on the video element
   videoElement.addEventListener('keydown', function(e) {
-    // Check if the 'Back' key has been pressed and the streaming is currently active
+    // For explanations on remote control keys, see: https://developer.samsung.com/smarttv/develop/tizen-net-tv/guides/user-interaction.html
+    // Check if the 'RETURN' key was pressed during the streaming session
     if (e.key === 'XF86Back' && isInGame === true) {
-      // Send the Escape key (ESC) to the host while streaming
+      // Send the 'ESC' key to the host while streaming
       sendEscapeKeyToHost();
       // Simulate mouse to move focus back to the streaming session
-      videoElement.dispatchEvent(new MouseEvent('mousedown', {
-        bubbles: true, cancelable: true, view: window, clientX: 0, clientY: 0
-      }));
+      videoElement.dispatchEvent(new MouseEvent('mousedown', { view: window, bubbles: true, cancelable: true, clientX: 0, clientY: 0 }));
     }
   });
 
   // Listen for the 'Play/Pause', 'Play' or 'Pause' key before the streaming session does, so it is never sent to the host
   ['keydown', 'keyup'].forEach(function(eventType) {
     window.addEventListener(eventType, function(e) {
+      // Check if the key event is one of the Stream Menu keys and if the streaming session is active
       if (isStreamMenuKey(e) && isInGame === true) {
         e.preventDefault();
         e.stopPropagation();
-        // Open or close the Stream Menu when the key is pressed
+        // Only trigger the action on the keydown event and ignore repeated keydown events
         if (e.type === 'keydown' && !e.repeat) {
+          // Open or close the Stream Menu dialog when the key is pressed
           toggleStreamMenuDialog();
         }
       }
@@ -4251,6 +4704,7 @@ function initSpecialKeys() {
   });
 }
 
+// Load system information and display them in the system information placeholder
 function loadSystemInfo() {
   console.log('%c[index.js, loadSystemInfo]', 'color: green;', 'Loading system information...');
   const systemInfoPlaceholder = document.getElementById('systemInfoBtn');
@@ -4265,6 +4719,7 @@ function loadSystemInfo() {
     console.log('%c[index.js, loadSystemInfo]', 'color: green;', 'TV Model Name: ' + (modelName ? modelName : 'Unknown'));
     console.log('%c[index.js, loadSystemInfo]', 'color: green;', 'TV Model Group: ' + (modelGroup ? modelGroup : 'Unknown'));
     console.log('%c[index.js, loadSystemInfo]', 'color: green;', '4K Panel: ' + (is4kPanel ? 'Yes' : 'No'));
+    console.log('%c[index.js, loadSystemInfo]', 'color: green;', '8K Panel: ' + (is8kPanel ? 'Yes' : 'No'));
     console.log('%c[index.js, loadSystemInfo]', 'color: green;', 'HDR Capable: ' + (isHdrCapable ? 'Yes' : 'No'));
     // Insert the system information into the placeholder
     systemInfoPlaceholder.innerText =
@@ -4274,16 +4729,18 @@ function loadSystemInfo() {
       t('TV Model Name: %1$s', modelName ? modelName : t('Unknown')) + '\n' +
       t('TV Model Group: %1$s', modelGroup ? modelGroup : t('Unknown'));
   } else {
-    console.error('%c[index.js, loadSystemInfo]', 'color: green;', 'Error: Failed to load system information!');
+    console.error('%c[index.js, loadSystemInfo]', 'color: red;', 'Error: Failed to load system information!');
     systemInfoPlaceholder.innerText = t('Failed to load system information!');
   }
 }
 
+// Load stored user data from IndexedDB and apply the saved preferences to the UI
 function loadUserData() {
   console.log('%c[index.js, loadUserData]', 'color: green;', 'Loading stored user data...');
   openIndexDB(loadUserDataCb);
 }
 
+// Callback function to handle the loaded user data and apply preferences to the UI
 function loadUserDataCb() {
   console.log('%c[index.js, loadUserDataCb]', 'color: green;', 'Load stored darkMode preferences.');
   getData('darkMode', function(previousValue) {
@@ -4302,6 +4759,7 @@ function loadUserDataCb() {
   getData('resolution', function(previousValue) {
     if (previousValue.resolution != null) {
       var resWidth = parseInt(previousValue.resolution.split(':')[0], 10);
+      // Check if the stored resolution exceeds the maximum supported width
       if (resWidth > maxSupportedWidth) {
         previousValue.resolution = maxSupportedWidth >= 3840 ? '3840:2160' : '1920:1080';
         storeData('resolution', previousValue.resolution, null);
@@ -4358,17 +4816,17 @@ function loadUserDataCb() {
     }
   });
 
-  console.log('%c[index.js, loadUserDataCb]', 'color: green;', 'Load stored ipAddressFieldMode preferences.');
-  getData('ipAddressFieldMode', function(previousValue) {
-    if (previousValue.ipAddressFieldMode == null) {
-      document.querySelector('#ipAddressFieldModeBtn').MaterialSwitch.on(); // Set the default state
-    } else if (previousValue.ipAddressFieldMode == false) {
-      document.querySelector('#ipAddressFieldModeBtn').MaterialSwitch.off();
+  console.log('%c[index.js, loadUserDataCb]', 'color: green;', 'Load stored hostAddressFieldMode preferences.');
+  getData('hostAddressFieldMode', function(previousValue) {
+    if (previousValue.hostAddressFieldMode == null) {
+      document.querySelector('#hostAddressFieldModeBtn').MaterialSwitch.off(); // Set the default state
+    } else if (previousValue.hostAddressFieldMode == false) {
+      document.querySelector('#hostAddressFieldModeBtn').MaterialSwitch.off();
     } else {
-      document.querySelector('#ipAddressFieldModeBtn').MaterialSwitch.on();
+      document.querySelector('#hostAddressFieldModeBtn').MaterialSwitch.on();
     }
-    // Handle the IP address field visibility based on switch state
-    handleIpAddressFieldMode();
+    // Handle the host address field visibility based on switch state
+    handleHostAddressFieldMode();
   });
 
   console.log('%c[index.js, loadUserDataCb]', 'color: green;', 'Load stored sortAppsList preferences.');
@@ -4479,7 +4937,7 @@ function loadUserDataCb() {
       $('.audioConfigMenu li').each(function() {
         if ($(this).data('value') === previousValue.audioConfig) {
           // Update the audio configuration field based on the given value
-          $('#selectAudio').text($(this).text()).attr('data-value', previousValue.audioConfig).data('value', previousValue.audioConfig);
+          $('#selectAudioConfig').text($(this).text()).attr('data-value', previousValue.audioConfig).data('value', previousValue.audioConfig);
         }
       });
     }
@@ -4569,12 +5027,12 @@ function loadUserDataCb() {
     const isForceGMVariant = checkForceGMVariant();
     if (previousValue.gameMode == null) {
       if (parseFloat(platformVer) >= 9.0) {
-        document.querySelector('#gameModeBtn').MaterialSwitch.off(); // Turn off for Tizen 9.0 and newer to avoid compatibility issues
+        document.querySelector('#gameModeBtn').MaterialSwitch.off(); // Turn off for Tizen 9.0 and newer to prevent encountering compatibility issues
       } else if (isForceGMVariant || parseFloat(platformVer) === 5.5) {
         document.querySelector('#gameModeBtn').MaterialSwitch.off(); // Turn off for ForceGM variant and Tizen 5.5 due to lack of support
         document.querySelector('#gameModeBtn').MaterialSwitch.disable(); // Disable the switch to prevent user interaction
       } else {
-        document.querySelector('#gameModeBtn').MaterialSwitch.on(); // Turn on for compatible Tizen versions (e.g., 6.0, 6.5, 7.0, 8.0)
+        document.querySelector('#gameModeBtn').MaterialSwitch.on(); // Turn on for compatible Tizen versions to take advantage of Ultra Low Latency mode
       }
     } else if (previousValue.gameMode == false) {
       document.querySelector('#gameModeBtn').MaterialSwitch.off();
@@ -4617,49 +5075,53 @@ function loadUserDataCb() {
   });
 }
 
+// Load stored HTTP certificates and unique ID from IndexedDB
 function loadHTTPCerts() {
   console.log('%c[index.js, loadHTTPCerts]', 'color: green;', 'Loading stored HTTP certificates...');
   openIndexDB(loadHTTPCertsCb);
 }
 
+// Callback function to handle the loaded HTTP certificates and unique ID
 function loadHTTPCertsCb() {
   console.log('%c[index.js, loadHTTPCertsCb]', 'color: green;', 'Load the HTTP certificate and unique ID if they are already available.');
+  // Load the saved certificate from IndexedDB
   getData('cert', function(savedCert) {
-    if (savedCert.cert != null) { // We have a saved cert
+    // Check if a certificate is already saved in IndexedDB
+    if (savedCert.cert != null) {
       pairingCert = savedCert.cert;
     }
-
+    // Load the saved unique ID from IndexedDB
     getData('uniqueid', function(savedUniqueid) {
-      if (savedUniqueid && savedUniqueid.uniqueid != null) { // We have a saved uniqueid
+      // Check if a unique ID is already saved in IndexedDB
+      if (savedUniqueid && savedUniqueid.uniqueid != null) {
         myUniqueid = savedUniqueid.uniqueid;
       } else {
         myUniqueid = uniqueid();
         storeData('uniqueid', myUniqueid, null);
       }
-
-      if (!pairingCert) { // We couldn't load a cert. Let's attempt to generate a new one.
-        console.warn('%c[index.js, loadHTTPCertsCb]', 'color: green;', 'Warning: Local certificate not found! Generating a new one...');
+      // If we couldn't load a certificate, generate a new one and store it in IndexedDB
+      if (!pairingCert) { 
+        console.warn('%c[index.js, loadHTTPCertsCb]', 'color: orange;', 'Warning: Local certificate not found! Generating a new one...');
         sendMessage('makeCert', []).then(function(cert) {
           storeData('cert', cert, null);
           pairingCert = cert;
           console.info('%c[index.js, loadHTTPCertsCb]', 'color: green;', 'Generated new certificate: ', cert);
         }, function(failedCert) {
-          console.error('%c[index.js, loadHTTPCertsCb]', 'color: green;', 'Error: Failed to generate a new certificate! Returned error was: \n', failedCert + '!');
+          console.error('%c[index.js, loadHTTPCertsCb]', 'color: red;', 'Error: Failed to generate a new certificate! Returned error was: \n', failedCert + '!');
         }).then(function(ret) {
           sendMessage('httpInit', [pairingCert.cert, pairingCert.privateKey, myUniqueid]).then(function(ret) {
             restoreUiAfterWasmLoad();
           }, function(failedInit) {
-            console.error('%c[index.js, loadHTTPCertsCb]', 'color: green;', 'Error: Failed HTTP initialization! Returned error was: ', failedInit + '!');
+            console.error('%c[index.js, loadHTTPCertsCb]', 'color: red;', 'Error: Failed HTTP initialization! Returned error was: ', failedInit + '!');
           });
         });
       } else {
         sendMessage('httpInit', [pairingCert.cert, pairingCert.privateKey, myUniqueid]).then(function(ret) {
           restoreUiAfterWasmLoad();
         }, function(failedInit) {
-          console.error('%c[index.js, loadHTTPCertsCb]', 'color: green;', 'Error: Failed HTTP initialization! Returned error was: ', failedInit + '!');
+          console.error('%c[index.js, loadHTTPCertsCb]', 'color: red;', 'Error: Failed HTTP initialization! Returned error was: ', failedInit + '!');
         });
       }
-
       // load previously connected hosts, which have been killed into an object, and revive them back into a class
       getData('hosts', function(previousValue) {
         hosts = previousValue.hosts != null ? previousValue.hosts : {};
@@ -4691,6 +5153,7 @@ function loadHTTPCertsCb() {
         // We wait for all known hosts to finish their initial ping before launching the subnet scanner
         // to guarantee that the 254 scanner requests don't choke the network stack and cause known hosts to timeout.
         startPollingHosts().then(() => {
+          // Start the subnet scanner to discover new hosts on the local network
           if (typeof startSubnetScanner === 'function') {
             snackbarLog('Scanning the local network to discover new hosts...');
             // Stop background polling while sweeping the subnet to prevent network exhaustion
@@ -4718,7 +5181,7 @@ function waitForHostAndNavigate(serverUid) {
   var interval = setInterval(function() {
     attempts++;
     var host = hosts[serverUid];
-    
+    // If the host is found and is online, navigate to it. If the host is not found after 30 seconds, log a warning.
     if (host && (host.online || isSubnetScanFinished)) {
       clearInterval(interval);
       console.log('%c[index.js, waitForHostAndNavigate]', 'color: green;', 'Host found for deep link, navigating: ' + serverUid);
@@ -4727,11 +5190,18 @@ function waitForHostAndNavigate(serverUid) {
       clearInterval(interval);
       console.warn('%c[index.js, waitForHostAndNavigate]', 'color: orange;', 'Host ' + serverUid + ' no longer exists in Moonlight.');
       snackbarLogLong('The selected host is no longer available on Moonlight.');
-      if (typeof updatePreviewData === 'function') updatePreviewData();
+      // Update the Smart Hub Preview tiles to remove the host that no longer exists
+      if (typeof updatePreviewData === 'function') {
+        updatePreviewData();
+      }
     } else if (attempts > 30) {
       clearInterval(interval);
       console.warn('%c[index.js, waitForHostAndNavigate]', 'color: orange;', 'Warning: Timed out waiting for host ' + serverUid + ' to load.');
-      if (host) hostChosen(host); // Fallback to trigger offline error or Auto WOL
+      // If the host is still present in the hosts object, attempt to navigate to it anyway.
+      if (host) {
+        // Fallback to trigger offline error or Auto WOL
+        hostChosen(host);
+      }
     }
   }, 1000);
 }
@@ -4746,7 +5216,7 @@ function waitForHostAndNavigateToApp(serverUid, appId) {
   var interval = setInterval(function() {
     attempts++;
     var host = hosts[serverUid];
-
+    // If the host is found and is online, check whether the requested app still exists. If the host is not found after 30 seconds, log a warning.
     if (host && (host.online || isSubnetScanFinished)) {
       clearInterval(interval);
       console.log('%c[index.js, waitForHostAndNavigateToApp]', 'color: green;', 'Host found for deep link, checking availability: ' + serverUid);
@@ -4769,25 +5239,30 @@ function waitForHostAndNavigateToApp(serverUid, appId) {
         // If game grid is populated, sort the app list
         const sortedAppList = sortTitles(appList, sortOrder);
 
+        // Check if Smart Hub Preview is supported and update the preview cache with the latest app list
         if (_isSmartHubSupported) {
           // Preserve existing image paths from the previous preview cache
           var oldApps = (_previewApps[serverUid] && _previewApps[serverUid].apps) || [];
-
           // Update the preview with the latest app list from this successful connection
           _previewApps[serverUid] = {
             hostname: host.hostname,
             address: host.address,
             apps: sortedAppList.map(function(app) {
+              // Find the corresponding app in the old preview cache by matching the app ID
               var oldApp = oldApps.find(function(a) {
                 return a.id === app.id; 
               });
+              // Create a new app object with the latest title and ID
               var newApp = {
                 id: app.id, title: app.title
               };
+              // If the app existed in the old preview cache, preserve its imageUri and txtPath if they exist
               if (oldApp) {
+                // Preserve the imageUri if it exists in the old app object
                 if (oldApp.imageUri) {
                   newApp.imageUri = oldApp.imageUri;
                 }
+                // Preserve the txtPath if it exists in the old app object
                 if (oldApp.txtPath) {
                   newApp.txtPath = oldApp.txtPath;
                 }
@@ -4795,13 +5270,16 @@ function waitForHostAndNavigateToApp(serverUid, appId) {
               return newApp;
             })
           };
+          // Save the updated preview cache to IndexedDB and update the Smart Hub Preview tiles
           savePreviewApps();
           updatePreviewData();
         }
 
+        // Check if the requested app still exists in the host's app list
         var appExists = appList.some(function(app) {
           return app.id === appId;
         });
+        // If the app exists, connect to the host and navigate to the app list, then auto-launch the app. If the app no longer exists, connect to the host and show the current app list.
         if (appExists) {
           // App still exists: connect, show the app list, and auto-launch the app
           console.log('%c[index.js, waitForHostAndNavigateToApp]', 'color: green;', 'App ' + appId + ' found, launching app from deep link.');
@@ -4813,6 +5291,7 @@ function waitForHostAndNavigateToApp(serverUid, appId) {
           var gameStartInterval = setInterval(function() {
             gameStartAttempts++;
             var gameContainer = document.getElementById('game-container-' + appId);
+            // If the game container is found, scroll to it and start the game. If not found after 30 attempts, log a warning.
             if (gameContainer) {
               clearInterval(gameStartInterval);
               gameContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -4836,11 +5315,18 @@ function waitForHostAndNavigateToApp(serverUid, appId) {
       clearInterval(interval);
       console.warn('%c[index.js, waitForHostAndNavigateToApp]', 'color: orange;', 'Host ' + serverUid + ' no longer exists in Moonlight.');
       snackbarLogLong('The selected host is no longer available on Moonlight.');
-      if (typeof updatePreviewData === 'function') updatePreviewData();
+      // Update the Smart Hub Preview tiles to remove the host that no longer exists
+      if (typeof updatePreviewData === 'function') {
+        updatePreviewData();
+      }
     } else if (attempts > 30) { // 30s timeout
       clearInterval(interval);
       console.warn('%c[index.js, waitForHostAndNavigateToApp]', 'color: orange;', 'Warning: Timed out waiting for host ' + serverUid + ' to load.');
-      if (host) hostChosen(host); // Fallback to trigger offline error or Auto WOL
+      // If the host is still present in the hosts object, attempt to navigate to it anyway.
+      if (host) {
+        // Fallback to trigger offline error or Auto WOL
+        hostChosen(host);
+      }
     }
   }, 1000);
 }
@@ -4848,25 +5334,30 @@ function waitForHostAndNavigateToApp(serverUid, appId) {
 // Handles deep link navigation when the app is launched from a Smart Hub Preview tile.
 // Reads the PAYLOAD from AppControl data and navigates to the appropriate host and app.
 function handleDeepLink() {
+  // Check if Smart Hub Preview is supported on this device. If not, skip deep link handling.
   if (!_isSmartHubSupported) {
     return;
   }
   try {
     var reqAppControl = tizen.application.getCurrentApplication().getRequestedAppControl();
+    // If no requested app control is found, log a warning and skip deep link handling.
     if (!reqAppControl) {
-      console.warn('%c[index.js, handleDeepLink]', 'color: green;', 'Warning: No requested app control found, skipping deep link handling!');
+      console.warn('%c[index.js, handleDeepLink]', 'color: orange;', 'Warning: No requested app control found, skipping deep link handling!');
       return;
     }
 
     var appControlData = reqAppControl.appControl.data;
     console.log('%c[index.js, handleDeepLink]', 'color: green;', 'App control data: ' + JSON.stringify(appControlData));
 
+    // Look for the PAYLOAD key in the app control data, which contains the deep link action data.
     for (var i = 0; i < appControlData.length; i++) {
+      // If PAYLOAD is found, parse the action data and navigate to the appropriate host and app.
       if (appControlData[i].key === 'PAYLOAD') {
         var payload = JSON.parse(appControlData[i].value[0]);
         var actionData = JSON.parse(payload.values);
         console.log('%c[index.js, handleDeepLink]', 'color: green;', 'Deep link action data: ', actionData);
-
+        // Navigate based on the action data: if both serverUid and appId are present, navigate to the specific app;
+        // if only serverUid is present, navigate to the host's app list.
         if (actionData.serverUid && actionData.appId !== null && actionData.appId !== undefined) {
           // App-level deep link from a preview tile: navigate to the specific host and app
           waitForHostAndNavigateToApp(actionData.serverUid, actionData.appId);
@@ -4878,7 +5369,7 @@ function handleDeepLink() {
       }
     }
   } catch (e) {
-    console.error('%c[index.js, handleDeepLink]', 'color: green;', 'Error: No deep link or error processing it: ' + e.message);
+    console.error('%c[index.js, handleDeepLink]', 'color: red;', 'Error: No deep link or error processing it: ' + e.message);
   }
 }
 
@@ -4889,6 +5380,7 @@ function handleDeepLink() {
 function updatePreviewData() {
   try {
     var packageId = tizen.application.getCurrentApplication().appInfo.packageId;
+    // If Smart Hub Preview is not supported on this device, log a message and skip the update.
     if (!_isSmartHubSupported) {
       console.log('%c[index.js, updatePreviewData]', 'color: green;', 'Smart Hub Preview is not supported on this device. Skipping!');
       return;
@@ -4899,22 +5391,22 @@ function updatePreviewData() {
     var sections = [];
     var totalTiles = 0;
     var SMART_HUB_MAX_TILES = 40;
+
+    // Iterate through each host in the _previewApps object to create sections and tiles
     Object.keys(_previewApps).forEach(function(serverUid) {
       var entry = _previewApps[serverUid];
+      // Skip hosts that have no apps or an empty app list
       if (!entry || !entry.apps || entry.apps.length === 0) {
-        console.error('%c[index.js, updatePreviewData]', 'color: green;', 'Error: No apps found for host ' + serverUid);
+        console.error('%c[index.js, updatePreviewData]', 'color: red;', 'Error: No apps found for host ' + serverUid);
         return;
       }
-
       // Stop adding sections once the Smart Hub tile limit is reached
       if (totalTiles >= SMART_HUB_MAX_TILES) {
         return;
       }
-
       // Only include as many apps as can fit within the remaining tile limit
       var remainingTiles = SMART_HUB_MAX_TILES - totalTiles;
       var apps = entry.apps.slice(0, remainingTiles);
-
       // Create a tile for each app in the host's app list, including the title, subtitle, and action data
       var tiles = apps.map(function(app, index) {
         // Each tile object accepts a `position` attribute. By explicitly setting
@@ -4929,18 +5421,18 @@ function updatePreviewData() {
           is_playable: true,
           position: totalTiles + index
         };
+        // Preserve the imageUri from the cached app list if they exist
         if (app.imageUri) {
           tile.image_url = app.imageUri;
         }
+        // Preserve the txtPath from the cached app list if they exist
         if (app.txtPath) {
           tile.txtPath = app.txtPath;
         }
         return tile;
       });
-
       // Update the total tile count after adding this host's tiles
       totalTiles += tiles.length;
-
       // Only add the section if it contains tiles
       if (tiles.length > 0) {
         sections.push({
@@ -4949,15 +5441,18 @@ function updatePreviewData() {
       }
     });
 
+    // If no sections were created, log a message indicating that the Smart Hub Preview will be cleared
     if (sections.length === 0) {
       console.log('%c[index.js, updatePreviewData]', 'color: green;', 'No preview app data found, clearing Smart Hub Preview.');
     }
 
+    // Create the previewData object containing the sections to send to the background service
     var previewData = {
       sections: sections
     };
-    var serviceId = packageId + '.service';
 
+    // Launch the background service with the preview data via AppControl
+    var serviceId = packageId + '.service';
     console.log('%c[index.js, updatePreviewData]', 'color: green;', 'Launching Smart Hub service with preview data: ', previewData);
 
     // Set up local message port to receive responses from the service
@@ -4966,19 +5461,23 @@ function updatePreviewData() {
         _smartHubLocalMessagePort.removeMessagePortListener(_smartHubMessagePortListener);
       } catch (e) {
         // Ignore listener removal errors
-        console.error('%c[index.js, updatePreviewData]', 'color: green;', 'Error removing previous Smart Hub message port listener: ' + e.message);
+        console.error('%c[index.js, updatePreviewData]', 'color: red;', 'Error removing previous Smart Hub message port listener: ' + e.message);
       }
     }
+
+    // Request a local message port for communication with the background service
     _smartHubLocalMessagePort = tizen.messageport.requestLocalMessagePort(packageId);
+    // Add a message port listener to handle responses from the background service
     _smartHubMessagePortListener = _smartHubLocalMessagePort.addMessagePortListener(function(uiData) {
       console.log('%c[index.js, updatePreviewData]', 'color: green;', 'Received from Smart Hub service: ' + uiData[0].value);
+      // If the service indicates that it is stopping or exiting, remove the message port listener to clean up resources
       if (uiData[0].value === 'Service stopping...' || uiData[0].value === 'Service exiting...') {
         try {
           _smartHubLocalMessagePort.removeMessagePortListener(_smartHubMessagePortListener);
           _smartHubMessagePortListener = null;
         } catch (e) {
           // Ignore listener removal errors
-          console.error('%c[index.js, updatePreviewData]', 'color: green;', 'Error removing Smart Hub message port listener: ' + e.message);
+          console.error('%c[index.js, updatePreviewData]', 'color: red;', 'Error removing Smart Hub message port listener: ' + e.message);
         }
       }
     });
@@ -4988,22 +5487,23 @@ function updatePreviewData() {
       new tizen.ApplicationControl(
         'http://tizen.org/appcontrol/operation/pick', null, 'image/jpeg', null,
         [new tizen.ApplicationControlData('Preview', [JSON.stringify(previewData)])]
-      ),
-      serviceId, function() {
+      ), serviceId, function() {
         console.log('%c[index.js, updatePreviewData]', 'color: green;', 'Preview data sent to service: ' + serviceId);
       }, function(err) {
-        console.error('%c[index.js, updatePreviewData]', 'color: green;', 'Failed to launch Smart Hub service: ' + err.message);
+        console.error('%c[index.js, updatePreviewData]', 'color: red;', 'Failed to launch Smart Hub service: ' + err.message);
       }
     );
   } catch (e) {
-    console.error('%c[index.js, updatePreviewData]', 'color: green;', 'Error while updating Smart Hub preview data: ' + e.message);
+    console.error('%c[index.js, updatePreviewData]', 'color: red;', 'Error while updating Smart Hub preview data: ' + e.message);
   }
 }
 
+// Probes the background service to determine whether Smart Hub Preview is supported on this device.
 function probeSmartHubSupport() {
   return new Promise(function(resolve) {
     // Check localStorage cache first
     var cached = localStorage.getItem('smartHubSupported');
+    // If cached value exists, use it to determine Smart Hub support
     if (cached !== null) {
       _isSmartHubSupported = cached === 'true';
       console.log('%c[index.js, probeSmartHubSupport]', 'color: green;', 'Smart Hub support (cached): ' + _isSmartHubSupported);
@@ -5019,10 +5519,11 @@ function probeSmartHubSupport() {
       var probePort = tizen.messageport.requestLocalMessagePort(packageId);
       var probeListener = probePort.addMessagePortListener(function(data) {
         var key = data[0].key;
+        // Only handle messages with the key 'PROBE'; ignore others
         if (key !== 'PROBE') {
           return;
         }
-        
+        // The service responds with a value indicating whether Smart Hub Preview is supported
         var value = data[0].value;
         _isSmartHubSupported = (value === 'SMART_HUB_SUPPORTED');
         localStorage.setItem('smartHubSupported', String(_isSmartHubSupported));
@@ -5030,7 +5531,7 @@ function probeSmartHubSupport() {
         try {
           probePort.removeMessagePortListener(probeListener);
         } catch(e) {
-          console.error('%c[index.js, probeSmartHubSupport]', 'color: green;', 'Error removing Smart Hub probe listener: ' + e.message);
+          console.error('%c[index.js, probeSmartHubSupport]', 'color: red;', 'Error removing Smart Hub probe listener: ' + e.message);
         }
         resolve();
       });
@@ -5040,19 +5541,18 @@ function probeSmartHubSupport() {
         new tizen.ApplicationControl(
           'http://tizen.org/appcontrol/operation/pick', null, null, null,
           [new tizen.ApplicationControlData('Probe', ['check'])]
-        ),
-        serviceId, function() {
+        ), serviceId, function() {
           console.log('%c[index.js, probeSmartHubSupport]', 'color: green;', 'Probe sent to service.');
         }, function(err) {
           // Service launch failed — assume not supported
-          console.warn('%c[index.js, probeSmartHubSupport]', 'color: green;', 'Probe failed: ' + err.message);
+          console.warn('%c[index.js, probeSmartHubSupport]', 'color: orange;', 'Probe failed: ' + err.message);
           _isSmartHubSupported = false;
           localStorage.setItem('smartHubSupported', 'false');
           resolve();
         }
       );
     } catch (e) {
-      console.warn('%c[index.js, probeSmartHubSupport]', 'color: green;', 'Error probing Smart Hub support: ' + e.message);
+      console.warn('%c[index.js, probeSmartHubSupport]', 'color: orange;', 'Error probing Smart Hub support: ' + e.message);
       _isSmartHubSupported = false;
       localStorage.setItem('smartHubSupported', 'false');
       resolve();
@@ -5060,8 +5560,15 @@ function probeSmartHubSupport() {
   });
 }
 
+// Called when the window has finished loading. Initializes Samsung keys, special keys, loads user data, and probes Smart Hub support.
 function onWindowLoad() {
-  console.log('%c[index.js, onWindowLoad]', 'color: green;', 'Moonlight\'s main window loaded.');
+  // Check if the application is running on a Tizen device
+  if (window.tizen === undefined) {
+    console.log('%c[index.js, onWindowLoad]', 'color: green;', 'Moonlight is not running on a Tizen device. Skipping Tizen-specific initialization!');
+    return;
+  } else {
+    console.log('%c[index.js, onWindowLoad]', 'color: green;', 'Moonlight\'s main window loaded successfully.');
+  }
 
   initSamsungKeys();
   initSpecialKeys();
@@ -5075,6 +5582,7 @@ function onWindowLoad() {
   });
 }
 
+// Attach the onWindowLoad function to the window's load event
 window.onload = onWindowLoad;
 
 // Log visibility changes and stop an active stream when the app goes to the background to prevent TV resource issues
@@ -5129,7 +5637,7 @@ window.addEventListener('gamepadconnected', function(e) {
         strongMagnitude: 0.5,
       });
     } else {
-      console.warn('%c[index.js, gamepadconnected]', 'color: green;', 'Warning: Connected gamepad ' + gamepadIndex + ' does not support the rumble feature!');
+      console.warn('%c[index.js, gamepadconnected]', 'color: orange;', 'Warning: Connected gamepad ' + gamepadIndex + ' does not support the rumble feature!');
     }
   }
 });
@@ -5140,5 +5648,5 @@ window.addEventListener('gamepaddisconnected', function(e) {
   const gamepadIndex = disconnectedGamepad.index;
   console.log('%c[index.js, gamepaddisconnected]', 'color: green;', 'Gamepad disconnected:\n' + JSON.stringify(disconnectedGamepad), disconnectedGamepad);
   snackbarLog('Gamepad %1$s has been disconnected.', gamepadIndex);
-  console.warn('%c[index.js, gamepaddisconnected]', 'color: green;', 'Warning: Lost connection to gamepad ' + gamepadIndex + '. Please reconnect your gamepad!');
+  console.warn('%c[index.js, gamepaddisconnected]', 'color: orange;', 'Warning: Lost connection to gamepad ' + gamepadIndex + '. Please reconnect your gamepad!');
 });

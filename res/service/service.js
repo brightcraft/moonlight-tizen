@@ -21,14 +21,14 @@ var fs = null;
 try {
   fs = require('fs');
 } catch (e) {
-  console.error('%c[service.js]', 'color: gray;', '[SmartHub Service] fs module is not available: ' + e.message);
+  console.error('%c[service.js]', 'color: red;', '[SmartHub Service] fs module is not available: ' + e.message);
 }
 
 var http = null;
 try {
   http = require('http');
 } catch (e) {
-  console.error('%c[service.js]', 'color: gray;', '[SmartHub Service] http module is not available: ' + e.message);
+  console.error('%c[service.js]', 'color: red;', '[SmartHub Service] http module is not available: ' + e.message);
 }
 
 var tvIp = '127.0.0.1';
@@ -42,7 +42,7 @@ var routeMap = {};
  * @param {string} value - Message to send and log
  */
 function logAndSend(value) {
-  console.log('%c[service.js, logAndSend]', 'color: gray;', '[SmartHub Service] ' + value);
+  console.log('%c[service.js, logAndSend]', 'color: green;', '[SmartHub Service] ' + value);
   sendMessage(value);
 }
 
@@ -54,19 +54,21 @@ function logAndSend(value) {
  */
 function sendMessage(value, key) {
   key = key || 'KEY';
+  // Request the remote message port if not already obtained
   if (remoteMessagePort === undefined) {
     try {
       remoteMessagePort = tizen.messageport.requestRemoteMessagePort(applicationId, packageId);
     } catch (e) {
-      console.error('%c[service.js, sendMessage]', 'color: gray;', '[SmartHub Service] Could not get remote message port: ' + e.message);
+      console.error('%c[service.js, sendMessage]', 'color: red;', '[SmartHub Service] Could not get remote message port: ' + e.message);
       return;
     }
   }
+  // Send the message if the remote message port is available
   if (remoteMessagePort) {
     try {
       remoteMessagePort.sendMessage([{key: key, value: value}]);
     } catch (e) {
-      console.error('%c[service.js, sendMessage]', 'color: gray;', '[SmartHub Service] Error sending message: ' + e.message);
+      console.error('%c[service.js, sendMessage]', 'color: red;', '[SmartHub Service] Error sending message: ' + e.message);
     }
   }
 }
@@ -75,29 +77,31 @@ function sendMessage(value, key) {
  * Processes incoming app control data to extract and set preview data.
  */
 function startLocalServer() {
+  // Ensure the http and fs modules are available before starting the server
   if (!http) {
     logAndSend('startLocalServer aborted: http module is not available');
     return;
   }
+  // Ensure the fs module is available before starting the server
   if (!fs) {
     logAndSend('startLocalServer aborted: fs module is not available');
     return;
   }
+  // Check if the local server is already running to avoid multiple instances
   if (localServer) {
     logAndSend('Local HTTP server is already running on http://' + tvIp + ':8888');
     return;
   }
-  
+  // Create a local HTTP server to serve box art images for Smart Hub Preview
   localServer = http.createServer(function (req, res) {
     var route = require('url').parse(req.url).pathname; // Strip query string for cache-busting
     logAndSend('Local HTTP server received request for: ' + route);
+    // Check if the requested route exists in the routeMap
     if (routeMap[route]) {
       var imagePath = routeMap[route];
       try {
         var binaryData = fs.readFileSync(imagePath);
-        var contentType = route.toLowerCase().endsWith('.jpg')
-          ? 'image/jpeg'
-          : 'image/png';
+        var contentType = route.toLowerCase().endsWith('.jpg') ? 'image/jpeg' : 'image/png';
         res.writeHead(200, {
           'Content-Type': contentType,
           'Content-Length': binaryData.length
@@ -117,7 +121,7 @@ function startLocalServer() {
           '/opt/usr/home/owner/content/Documents' + route,
           '/home/owner/content/Documents' + route
         ];
-        
+        // Try each fallback path until one succeeds
         for (var i = 0; i < fallbackPaths.length; i++) {
           try {
             var fallbackData = fs.readFileSync(fallbackPaths[i]);
@@ -135,35 +139,35 @@ function startLocalServer() {
           }
         }
       }
-      
       logAndSend('Route not found in routeMap or fallbacks for: ' + route);
       res.writeHead(404);
       res.end();
     }
   });
-  
+  // Handle server errors gracefully and log them
   localServer.on('error', function(err) {
     logAndSend('Local HTTP server error: ' + err.message);
   });
-  
+  // Start listening on port 8888 for incoming HTTP requests
   localServer.listen(8888, '0.0.0.0', function() {
     logAndSend('Local HTTP server listening on http://0.0.0.0:8888 (TV IP: ' + tvIp + ')');
   });
 }
 
+/**
+ * Handles incoming app control data, extracts preview information, and sets it using the webapis.preview API.
+ */
 function handleDataInRequest() {
   var isSupported = false;
   try {
-    isSupported = typeof webapis !== 'undefined'
-      && typeof webapis.preview !== 'undefined'
-      && typeof webapis.preview.setPreviewData === 'function';
+    isSupported = typeof webapis !== 'undefined' && typeof webapis.preview !== 'undefined' && typeof webapis.preview.setPreviewData === 'function';
   } catch (e) {
     logAndSend('Error checking webapis.preview support: ' + e.message);
   }
 
   try {
     var reqAppControl = tizen.application.getCurrentApplication().getRequestedAppControl();
-
+    // If no requested AppControl is found, log and start the local server if supported
     if (!reqAppControl) {
       logAndSend('No requested AppControl found.');
       if (isSupported) {
@@ -173,6 +177,7 @@ function handleDataInRequest() {
     }
 
     var appControlData = reqAppControl.appControl.data;
+    // If the AppControl data is empty, log and start the local server if supported
     if (!appControlData || appControlData.length === 0) {
       logAndSend('AppControl data is empty.');
       if (isSupported) {
@@ -180,13 +185,13 @@ function handleDataInRequest() {
       }
       return;
     }
-    
-    var foundPreview = false;
 
+    var foundPreview = false;
+    // Iterate through the AppControl data to find keys for Probe and Preview
     for (var i = 0; i < appControlData.length; i++) {
       var key = appControlData[i].key;
       var value = appControlData[i].value;
-
+      // Handle the 'Probe' key to check for Smart Hub support and exit the service
       if (key === 'Probe') {
         var probeResult = isSupported ? 'SMART_HUB_SUPPORTED' : 'SMART_HUB_NOT_SUPPORTED';
         sendMessage(probeResult, 'PROBE');
@@ -194,10 +199,10 @@ function handleDataInRequest() {
         tizen.application.getCurrentApplication().exit();
         return;
       }
-
+      // Handle the 'Preview' key to process and set the preview data
       if (key === 'Preview') {
         foundPreview = true;
-        
+        // If the webapis.preview API is not supported, log and exit the service
         if (!isSupported) {
           logAndSend('webapis.preview API is not available on this device. Smart Hub Preview is not supported.');
           tizen.application.getCurrentApplication().exit();
@@ -214,10 +219,13 @@ function handleDataInRequest() {
         var parsedPreviewData = JSON.parse(previewData);
         logAndSend('Preview data received. Size: ' + previewData.length + ' bytes');
 
+        // Map each tile's image_url to its corresponding txtPath for local serving
         if (parsedPreviewData.sections) {
           parsedPreviewData.sections.forEach(function(section) {
+            // Ensure section.tiles exists before iterating
             if (section.tiles) {
               section.tiles.forEach(function(tile) {
+                // Only map routes for tiles that have both image_url and txtPath
                 if (tile.image_url && tile.txtPath) {
                   var parsedUrl = require('url').parse(tile.image_url);
                   var route = parsedUrl.pathname;
@@ -240,8 +248,8 @@ function handleDataInRequest() {
                   tile.image_url = tile.image_url.replace('127.0.0.1', tvIp);
                   var logUrl = tile.image_url.length > 60 ? tile.image_url.substring(0, 60) + '...' : tile.image_url;
                   logAndSend('Prepared image_url: ' + logUrl);
-                  
-                  delete tile.txtPath; // Strip unknown field before passing to Samsung API
+                  // Strip unknown field before passing to Samsung API
+                  delete tile.txtPath;
                 }
               });
             }
@@ -265,7 +273,7 @@ function handleDataInRequest() {
         logAndSend('Unhandled key: ' + key + ', value: ' + value);
       }
     }
-    
+    // If no 'Preview' key was found in the AppControl data, log a message
     if (!foundPreview) {
       logAndSend('No Preview key found in appControlData.');
     }
@@ -274,10 +282,12 @@ function handleDataInRequest() {
   }
 }
 
+// Exported onStart function for the service lifecycle
 module.exports.onStart = function() {
   logAndSend('Service started.');
 };
 
+// Exported onRequest function for the service lifecycle
 module.exports.onRequest = function() {
   logAndSend('Service request received.');
   try {
@@ -287,10 +297,12 @@ module.exports.onRequest = function() {
   }
 };
 
+// Exported onStop function for the service lifecycle
 module.exports.onStop = function() {
   logAndSend('Service stopping...');
 };
 
+// Exported onExit function for the service lifecycle
 module.exports.onExit = function() {
   logAndSend('Service exiting...');
 };

@@ -17,6 +17,7 @@
   <div id="main-layout" class="mdl-layout mdl-js-layout hide-container">
     <header id="main-header" class="mdl-layout__header">
       <div class="mdl-layout__header-row">
+        <!-- Navigation back button -->
         <button type="button" id="goBackBtn" class="mdl-button mdl-js-button mdl-button--icon mdl-js-ripple-effect" role="link" aria-label="Go back">
           <i class="navigation-button-icons material-icons">keyboard_arrow_left</i>
         </button>
@@ -26,7 +27,7 @@
         <span id="header-title" class="mdl-layout-title" data-i18n="Moonlight">Moonlight</span>
         <!-- Add spacer to align navigation to the right -->
         <div class="mdl-layout-spacer"></div>
-        <!-- Navigation bar -->
+        <!-- Navigation bar with navigation buttons -->
         <nav class="mdl-navigation">
           <button type="button" id="settingsBtn" class="mdl-button mdl-js-button mdl-button--icon mdl-js-ripple-effect" role="link" aria-label="Settings">
             <i class="navigation-button-icons material-icons">settings</i>
@@ -49,12 +50,14 @@
       <hr id="header-divider">
     </header>
     <main id="main-content" class="mdl-layout__content">
+      <!-- Host intro placeholder, the host intro is rendered here -->
       <div id="host-intro">
         <div id="intro-title" data-i18n="Choose a PC">Choose a PC</div>
         <div id="intro-subtitle" data-i18n="Select a paired host or add a new one to start game streaming.">
           Select a paired host or add a new one to start game streaming.
         </div>
       </div>
+      <!-- Host grid placeholder, the host grid is rendered here -->
       <div id="host-grid">
         <div id="addHostContainer" class="host-add-container mdl-card mdl-shadow--4dp" role="link" tabindex="0" aria-label="Add Host">
           <div id="host-add" class="mdl-card__title mdl-card--expand">
@@ -64,6 +67,7 @@
           </div>
         </div>
       </div>
+      <!-- Settings list placeholder, the settings list is rendered here -->
       <div id="settings-list" class="hide-container">
         <!-- Left Pane: Settings Categories -->
         <div id="settings-left-pane">
@@ -105,7 +109,7 @@
         <!-- Right Pane: Settings Options -->
         <div id="settings-right-pane">
           <div id="basicSettings" class="settings-options">
-            <div class="setting-option">
+            <div id="videoResolutionOption" class="setting-option">
               <label data-i18n="Video resolution">Video resolution</label>
               <span class="mdl-list__item-text-body" data-i18n="- Increase to improve image clarity or decrease for better performance on lower-end devices and slower networks.">
                 - Increase to improve image clarity or decrease for better performance on lower-end devices and slower networks.
@@ -121,7 +125,7 @@
                 <li class="mdl-menu__item mdl-menu__item--full-bleed-divider" data-value="3840:2160" data-i18n="3840 x 2160 (4K)">3840 x 2160 (4K)</li>
               </ul>
             </div>
-            <div class="setting-option">
+            <div id="videoFramerateOption" class="setting-option">
               <label data-i18n="Video frame rate">Video frame rate</label>
               <span class="mdl-list__item-text-body" data-i18n="- Increase for smoother video stream or decrease for better performance on lower-end devices.">
                 - Increase for smoother video stream or decrease for better performance on lower-end devices.
@@ -134,7 +138,7 @@
                 <li class="mdl-menu__item mdl-menu__item--full-bleed-divider" data-value="60" data-i18n="60 FPS">60 FPS</li>
               </ul>
             </div>
-            <div class="setting-option">
+            <div id="videoBitrateOption" class="setting-option">
               <label data-i18n="Video bitrate">Video bitrate</label>
               <span class="mdl-list__item-text-body" data-i18n="- Increase for better image quality or decrease to improve performance on slower connections.">
                 - Increase for better image quality or decrease to improve performance on slower connections.
@@ -148,7 +152,7 @@
                 <span id="bitrateHighestValue">150</span>
               </div>
             </div>
-            <div class="setting-option">
+            <div id="videoFramePacingOption" class="setting-option">
               <label data-i18n="Video frame pacing">Video frame pacing</label>
               <span class="mdl-list__item-text-body" data-i18n="- This can help reduce micro-stutter by delaying frames that arrive too early while streaming.">
                 - This can help reduce micro-stutter by delaying frames that arrive too early while streaming.
@@ -164,7 +168,7 @@
             </div>
           </div>
           <div id="interfaceSettings" class="settings-options">
-            <div class="setting-option">
+            <div id="languageOption" class="setting-option">
               <label data-i18n="Language">Language</label>
               <span class="mdl-list__item-text-body" data-i18n="- Choose Auto to match your TV locale, or manually select your desired language from the list.">
                 - Choose Auto to match your TV locale, or manually select your desired language from the list.
@@ -174,7 +178,7 @@
               </div>
               <ul class="languageMenu mdl-menu mdl-menu--bottom-left mdl-js-menu mdl-js-ripple-effect" for="selectLanguage"></ul>
             </div>
-            <div class="setting-option">
+            <div id="darkModeOption" class="setting-option">
               <label data-i18n="Dark mode">Dark mode</label>
               <span class="mdl-list__item-text-body" data-i18n="This will replace the light color palette with a dark one for comfortable viewing at night.">
                 - This will replace the light color palette with a dark one for comfortable viewing at night.
@@ -188,23 +192,23 @@
                 </label>
               </div>
             </div>
-            <div class="setting-option">
+            <div id="hostAddressFieldModeOption" class="setting-option">
               <label data-i18n="Host address field mode">Host address field mode</label>
-              <span class="mdl-list__item-text-body" data-i18n="- Recommended for devices that have issues with the TV keyboard when entering the host address.">
-                - Recommended for devices that have issues with the TV keyboard when entering the host address.
+              <span class="mdl-list__item-text-body" data-i18n="- Choose between numeric IPv4 input with default port or text input for hostname/IPv4/IPv6 with custom ports.">
+                - Choose between numeric IPv4 input with default port or text input for hostname/IPv4/IPv6 with custom ports.
               </span>
-              <div id="ipAddressFieldModeMenu">
-                <label id="ipAddressFieldModeBtn" class="mdl-switch mdl-js-switch mdl-js-ripple-effect" for="ipAddressFieldModeSwitch">
-                  <input type="checkbox" id="ipAddressFieldModeSwitch" class="mdl-switch__input" onchange="handleIpAddressFieldMode()">
-                  <span class="mdl-switch__label" data-i18n="Change the host address input to numeric (IPv4) mode">
-                    Change the host address input to numeric (IPv4) mode
+              <div id="hostAddressFieldModeMenu">
+                <label id="hostAddressFieldModeBtn" class="mdl-switch mdl-js-switch mdl-js-ripple-effect" for="hostAddressFieldModeSwitch">
+                  <input type="checkbox" id="hostAddressFieldModeSwitch" class="mdl-switch__input" onchange="handleHostAddressFieldMode()">
+                  <span class="mdl-switch__label" data-i18n="Change the host address input from numeric to text field">
+                    Change the host address input from numeric to text field
                   </span>
                 </label>
               </div>
             </div>
           </div>
           <div id="hostSettings" class="settings-options">
-            <div class="setting-option">
+            <div id="sortAppsListOption" class="setting-option">
               <label data-i18n="Sort the list of apps">Sort the list of apps</label>
               <span class="mdl-list__item-text-body" data-i18n="- Sorts the list of host apps from ascending order (A to Z) to descending order (Z to A) based on their titles.">
                 - Sorts the list of host apps from ascending order (A to Z) to descending order (Z to A) based on their titles.
@@ -218,7 +222,7 @@
                 </label>
               </div>
             </div>
-            <div class="setting-option">
+            <div id="optimizeGamesOption" class="setting-option">
               <label data-i18n="Optimize game settings">Optimize game settings</label>
               <span class="mdl-list__item-text-body" data-i18n="- Adjusts the host resolution to match the client resolution when the display device is configured on Sunshine.">
                 - Adjusts the host resolution to match the client resolution when the display device is configured on Sunshine.
@@ -232,7 +236,7 @@
                 </label>
               </div>
             </div>
-            <div class="setting-option">
+            <div id="quitAppAfterOption" class="setting-option">
               <label data-i18n="Quit app on host">Quit app on host</label>
               <span class="mdl-list__item-text-body" data-i18n="- This is useful for those who want to automatically close the running app after the streaming ends.">
                 - This is useful for those who want to automatically close the running app after the streaming ends.
@@ -246,7 +250,7 @@
                 </label>
               </div>
             </div>
-            <div class="setting-option">
+            <div id="removeAllHostsOption" class="setting-option">
               <label data-i18n="Remove all hosts">Remove all hosts</label>
               <span class="mdl-list__item-text-body"></span>
               <div id="removeAllHostsMenu">
@@ -260,7 +264,7 @@
             </div>
           </div>
           <div id="inputSettings" class="settings-options">
-            <div class="setting-option">
+            <div id="swapMouseButtonsOption" class="setting-option">
               <label data-i18n="Swap mouse buttons">Swap mouse buttons</label>
               <span class="mdl-list__item-text-body"></span>
               <div id="swapMouseButtonsMenu">
@@ -272,7 +276,7 @@
                 </label>
               </div>
             </div>
-            <div class="setting-option">
+            <div id="rumbleFeedbackOption" class="setting-option">
               <label data-i18n="Rumble feedback">Rumble feedback</label>
               <span class="mdl-list__item-text-body"></span>
               <div id="rumbleFeedbackMenu">
@@ -284,7 +288,7 @@
                 </label>
               </div>
             </div>
-            <div class="setting-option">
+            <div id="mouseEmulationOption" class="setting-option">
               <label data-i18n="Mouse emulation">Mouse emulation</label>
               <span class="mdl-list__item-text-body"></span>
               <div id="mouseEmulationMenu">
@@ -296,7 +300,7 @@
                 </label>
               </div>
             </div>
-            <div class="setting-option">
+            <div id="flipABfaceButtonsOption" class="setting-option">
               <label data-i18n="Flip A/B face buttons">Flip A/B face buttons</label>
               <span class="mdl-list__item-text-body"></span>
               <div id="flipABfaceButtonsMenu">
@@ -308,7 +312,7 @@
                 </label>
               </div>
             </div>
-            <div class="setting-option">
+            <div id="flipXYfaceButtonsOption" class="setting-option">
               <label data-i18n="Flip X/Y face buttons">Flip X/Y face buttons</label>
               <span class="mdl-list__item-text-body"></span>
               <div id="flipXYfaceButtonsMenu">
@@ -322,7 +326,7 @@
             </div>
           </div>
           <div id="audioSettings" class="settings-options">
-            <div class="setting-option">
+            <div id="audioBackendOption" class="setting-option">
               <label data-i18n="Audio backend">Audio backend</label>
               <span class="mdl-list__item-text-body" data-i18n="- Choose EMSS for the original implementation or Web Audio if you hear crackling or stuttering while streaming.">
                 - Choose EMSS for the original implementation or Web Audio if you hear crackling or stuttering while streaming.
@@ -337,16 +341,17 @@
               </ul>
             </div>
             <div id="audioConfigOption" class="setting-option">
-              <label><span data-i18n="Audio configuration">Audio configuration</span>
+              <label>
+                <span data-i18n="Audio configuration">Audio configuration</span>
                 <span class="badge badge-experimental" data-i18n="Experimental">Experimental</span>
               </label>
               <span class="mdl-list__item-text-body" data-i18n="- Choose 5.1 or 7.1 surround sound for home-theater systems or use Stereo for general audio compatibility.">
                 - Choose 5.1 or 7.1 surround sound for home-theater systems or use Stereo for general audio compatibility.
               </span>
               <div id="audioConfigMenu">
-                <button type="button" id="selectAudio" class="mdl-button mdl-js-button mdl-js-ripple-effect" data-value="Stereo" data-i18n="Stereo">Stereo</button>
+                <button type="button" id="selectAudioConfig" class="mdl-button mdl-js-button mdl-js-ripple-effect" data-value="Stereo" data-i18n="Stereo">Stereo</button>
               </div>
-              <ul class="audioConfigMenu mdl-menu mdl-menu mdl-menu--bottom-left mdl-js-menu mdl-js-ripple-effect" for="selectAudio">
+              <ul class="audioConfigMenu mdl-menu mdl-menu mdl-menu--bottom-left mdl-js-menu mdl-js-ripple-effect" for="selectAudioConfig">
                 <li class="mdl-menu__item mdl-menu__item--full-bleed-divider" data-value="Stereo" data-i18n="Stereo">Stereo</li>
                 <li class="mdl-menu__item mdl-menu__item--full-bleed-divider" data-value="51Surround" data-i18n="5.1 Surround Sound">5.1 Surround Sound</li>
                 <li class="mdl-menu__item mdl-menu__item--full-bleed-divider" data-value="71Surround" data-i18n="7.1 Surround Sound">7.1 Surround Sound</li>
@@ -380,7 +385,7 @@
                 <span id="jitterHighestValue">500</span>
               </div>
             </div>
-            <div class="setting-option">
+            <div id="playHostAudioOption" class="setting-option">
               <label data-i18n="Play audio on host">Play audio on host</label>
               <span class="mdl-list__item-text-body"></span>
               <div id="playHostAudioMenu">
@@ -411,7 +416,7 @@
             </div>
           </div>
           <div id="videoSettings" class="settings-options">
-            <div class="setting-option">
+            <div id="videoCodecOption" class="setting-option">
               <label data-i18n="Video codec">Video codec</label>
               <span class="mdl-list__item-text-body" data-i18n="- Increase for better video compression and quality or decrease to improve performance on lower-end devices.">
                 - Increase for better video compression and quality or decrease to improve performance on lower-end devices.
@@ -425,7 +430,7 @@
                 <li id="av1" class="mdl-menu__item mdl-menu__item--full-bleed-divider" data-value="AV1" data-i18n="AV1">AV1</li>
               </ul>
             </div>
-            <div class="setting-option">
+            <div id="videoHdrOption" class="setting-option">
               <label data-i18n="Video HDR">Video HDR</label>
               <span class="mdl-list__item-text-body" data-i18n="- HDR requires an HDR10-capable device, a GPU that can encode HEVC Main 10, and HDR10-enabled game.">
                 - HDR requires an HDR10-capable device, a GPU that can encode HEVC Main 10, and HDR10-enabled game.
@@ -439,7 +444,7 @@
                 </label>
               </div>
             </div>
-            <div class="setting-option">
+            <div id="colorRangeOption" class="setting-option">
               <label data-i18n="Color range">Color range</label>
               <span class="mdl-list__item-text-body" data-i18n="- This will cause loss of detail in light and dark areas if your device doesn't properly display full range video content.">
                 - This will cause loss of detail in light and dark areas if your device doesn't properly display full range video content.
@@ -453,7 +458,7 @@
                 </label>
               </div>
             </div>
-            <div class="setting-option">
+            <div id="gameModeOption" class="setting-option">
               <label data-i18n="Game mode">Game mode</label>
               <span class="mdl-list__item-text-body" data-i18n="- Enable for ultra low latency with game mode or disable for low latency with post-processing video enhancements.">
                 - Enable for ultra low latency with game mode or disable for low latency with post-processing video enhancements.
@@ -469,8 +474,9 @@
             </div>
           </div>
           <div id="advancedSettings" class="settings-options">
-            <div class="setting-option">
-              <label><span data-i18n="Unlock all frame rates">Unlock all frame rates</span>
+            <div id="unlockAllFpsOption" class="setting-option">
+              <label>
+                <span data-i18n="Unlock all frame rates">Unlock all frame rates</span>
                 <span class="badge badge-experimental" data-i18n="Experimental">Experimental</span>
               </label>
               <span class="mdl-list__item-text-body" data-i18n="- Higher FPS can reduce latency on high-end devices, but may cause lag or instability on unsupported devices.">
@@ -485,7 +491,7 @@
                 </label>
               </div>
             </div>
-            <div class="setting-option">
+            <div id="optimizeBitrateOption" class="setting-option">
               <label data-i18n="Optimize bitrate presets">Optimize bitrate presets</label>
               <span class="mdl-list__item-text-body" data-i18n="- Calculates bitrate based on selected resolution, frame rate, codec, and HDR settings to determine the optimal value.">
                 - Calculates bitrate based on selected resolution, frame rate, codec, and HDR settings to determine the optimal value.
@@ -499,7 +505,7 @@
                 </label>
               </div>
             </div>
-            <div class="setting-option">
+            <div id="connectionWarningsOption" class="setting-option">
               <label data-i18n="Connection warnings">Connection warnings</label>
               <span class="mdl-list__item-text-body"></span>
               <div id="connectionWarningsMenu">
@@ -511,7 +517,7 @@
                 </label>
               </div>
             </div>
-            <div class="setting-option">
+            <div id="performanceStatsOption" class="setting-option">
               <label data-i18n="Performance statistics">Performance statistics</label>
               <span class="mdl-list__item-text-body"></span>
               <div id="performanceStatsMenu">
@@ -525,14 +531,14 @@
             </div>
           </div>
           <div id="aboutSettings" class="settings-options">
-            <div class="setting-option">
+            <div id="systemInfoOption" class="setting-option">
               <label data-i18n="System information">System information</label>
               <span class="mdl-list__item-text-body"></span>
               <div id="systemInfoMenu">
                 <button type="button" id="systemInfoBtn" class="mdl-button mdl-js-button mdl-js-ripple-effect" aria-label="System Information">Loading system information...</button>
               </div>
             </div>
-            <div class="setting-option">
+            <div id="navigationGuideOption" class="setting-option">
               <label data-i18n="Navigation guide">Navigation guide</label>
               <span class="mdl-list__item-text-body" data-i18n="- Useful for users who need guidance or help navigating the app.">
                 - Useful for users who need guidance or help navigating the app.
@@ -546,7 +552,7 @@
                 </button>
               </div>
             </div>
-            <div class="setting-option">
+            <div id="checkForUpdatesOption" class="setting-option">
               <label data-i18n="Check for updates">Check for updates</label>
               <span class="mdl-list__item-text-body" data-i18n="- Find out if a new application update is available.">
                 - Find out if a new application update is available.
@@ -560,7 +566,7 @@
                 </button>
               </div>
             </div>
-            <div class="setting-option">
+            <div id="restartAppOption" class="setting-option">
               <label data-i18n="Restart the application">Restart the application</label>
               <span class="mdl-list__item-text-body" data-i18n="- If you encounter issues, here you can restart the app to resolve them.">
                 - If you encounter issues, here you can restart the app to resolve them.
@@ -577,9 +583,11 @@
           </div>
         </div>
       </div>
+      <!-- Game grid placeholder, the game grid is rendered here -->
       <div id="game-grid"></div>
+      <!-- Event listener placeholder, events are thrown here -->
       <div id="listener"></div>
-      <!-- Wasm module placeholder, Wasm gets thrown into here -->
+      <!-- Loading spinner placeholders, loading messages goes here -->
       <div id="wasmSpinner" class="mdl-progress mdl-js-progress mdl-progress__indeterminate">
         <img src="static/res/ic_moonlight_logo.svg" id="wasmSpinnerLogo">
         <h4 id="wasmSpinnerMessage"></h4>
@@ -588,6 +596,7 @@
         <h4 id="loadingSpinnerMessage"></h4>
       </div>
     </main>
+    <!-- Connection warnings and performance stats placeholders -->
     <div id="connection-warnings"></div>
     <div id="performance-stats"></div>
   </div>
@@ -605,22 +614,23 @@
   <script type="text/javascript" src="static/js/utils.js"></script>
   <script type="text/javascript" src="static/js/mdns-browser/dns.js"></script>
   <script type="text/javascript" src="static/js/mdns-browser/main.js"></script>
+  <!-- Dialog placeholder, static dialogs are rendered here -->
   <div id="addHostDialogOverlay" class="dialog-overlay">
     <dialog id="addHostDialog" class="mdl-dialog">
       <h3 id="addHostDialogTitle" class="mdl-dialog__title" data-i18n="Add Host">Add Host</h3>
-      <div id="ipAddressInputField" class="mdl-dialog__content">
+      <div id="hostAddressInputField" class="mdl-dialog__content">
         <div class="mdl-textfield mdl-js-textfield mdl-textfield--floating-label">
-          <label class="mdl-textfield__label" for="ipAddressTextInput" data-i18n="IP address or hostname of host PC">IP address or hostname of host PC</label>
-          <input type="text" id="ipAddressTextInput" class="mdl-textfield__input" maxlength="253" placeholder="Enter IP, Hostname or [IP]:Port..." data-i18n-placeholder="Enter IP, Hostname or [IP]:Port...">
+          <label class="mdl-textfield__label" for="hostAddressTextInput" data-i18n="IP address or hostname of host PC">IP address or hostname of host PC</label>
+          <input type="text" id="hostAddressTextInput" class="mdl-textfield__input" maxlength="253" placeholder="Enter IP, Hostname or [IP]:Port..." data-i18n-placeholder="Enter IP, Hostname or [IP]:Port...">
         </div>
       </div>
-      <div id="ipAddressSelectFields" class="mdl-dialog__content">
+      <div id="hostAddressSelectFields" class="mdl-dialog__content">
         <div class="select-option-field select-option-field-floating-label">
           <label class="mdl-textfield__label" data-i18n="IP address of host PC">IP address of host PC</label>
-          <select id="ipAddressField1" class="ip-address-select-field" name="ipAddressField1" tabindex="-1"></select>
-          <select id="ipAddressField2" class="ip-address-select-field" name="ipAddressField2" tabindex="-1"></select>
-          <select id="ipAddressField3" class="ip-address-select-field" name="ipAddressField3" tabindex="-1"></select>
-          <select id="ipAddressField4" class="ip-address-select-field" name="ipAddressField4" tabindex="-1"></select>
+          <select id="hostAddressField1" class="host-address-select-field" name="hostAddressField1" tabindex="-1"></select>
+          <select id="hostAddressField2" class="host-address-select-field" name="hostAddressField2" tabindex="-1"></select>
+          <select id="hostAddressField3" class="host-address-select-field" name="hostAddressField3" tabindex="-1"></select>
+          <select id="hostAddressField4" class="host-address-select-field" name="hostAddressField4" tabindex="-1"></select>
         </div>
       </div>
       <div class="mdl-dialog__actions">
@@ -743,73 +753,96 @@
         </div>
         <ul id="navGuideDialogText">
           <li class="navGuideDialogControls">
-            <span class="navGuideRemoteText" data-i18n="UP">UP</span> / <span class="navGuideKeyboardText" data-i18n="UP ARROW">UP ARROW</span> / <span class="navGuideGamepadText" data-i18n="D-PAD UP">D-PAD UP</span> / <span class="navGuideGamepadText" data-i18n="L-STICK UP">L-STICK UP</span>
-            <span data-i18n="— Navigate to the above view, previous item, category, option, or row, increase the IP address value, and move the mouse cursor up in emulation.">— Navigate to the above view, previous item, category, option, or row, increase the IP address value, and move the mouse cursor up in emulation.</span>
+            <span class="navGuideRemoteText" data-i18n="UP">UP</span> / <span class="navGuideKeyboardText" data-i18n="UP ARROW">UP ARROW</span> / 
+            <span class="navGuideGamepadText" data-i18n="D-PAD UP">D-PAD UP</span> / <span class="navGuideGamepadText" data-i18n="L-STICK UP">L-STICK UP</span>
+            <span data-i18n="— Navigate to the above view, previous item, category, option, or row, increase the IP address value, and move the mouse cursor up in emulation.">
+              — Navigate to the above view, previous item, category, option, or row, increase the IP address value, and move the mouse cursor up in emulation.
+            </span>
           </li>
           <li class="navGuideDialogControls">
-            <span class="navGuideRemoteText" data-i18n="DOWN">DOWN</span> / <span class="navGuideKeyboardText" data-i18n="DOWN ARROW">DOWN ARROW</span> / <span class="navGuideGamepadText" data-i18n="D-PAD DOWN">D-PAD DOWN</span> / <span class="navGuideGamepadText" data-i18n="L-STICK DOWN">L-STICK DOWN</span>
-            <span data-i18n="— Navigate to the below view, next item, category, option, or row, decrease the IP address value, and move the mouse cursor down in emulation.">— Navigate to the below view, next item, category, option, or row, decrease the IP address value, and move the mouse cursor down in emulation.</span>
+            <span class="navGuideRemoteText" data-i18n="DOWN">DOWN</span> / <span class="navGuideKeyboardText" data-i18n="DOWN ARROW">DOWN ARROW</span> / 
+            <span class="navGuideGamepadText" data-i18n="D-PAD DOWN">D-PAD DOWN</span> / <span class="navGuideGamepadText" data-i18n="L-STICK DOWN">L-STICK DOWN</span>
+            <span data-i18n="— Navigate to the below view, next item, category, option, or row, decrease the IP address value, and move the mouse cursor down in emulation.">
+              — Navigate to the below view, next item, category, option, or row, decrease the IP address value, and move the mouse cursor down in emulation.
+            </span>
           </li>
           <li class="navGuideDialogControls">
-            <span class="navGuideRemoteText" data-i18n="LEFT">LEFT</span> / <span class="navGuideKeyboardText" data-i18n="LEFT ARROW">LEFT ARROW</span> / <span class="navGuideGamepadText" data-i18n="D-PAD LEFT">D-PAD LEFT</span> / <span class="navGuideGamepadText" data-i18n="L-STICK LEFT">L-STICK LEFT</span>
-            <span data-i18n="— Navigate to the previous item, decrease the bitrate value, and move the mouse cursor left in emulation.">— Navigate to the previous item, decrease the bitrate value, and move the mouse cursor left in emulation.</span>
+            <span class="navGuideRemoteText" data-i18n="LEFT">LEFT</span> / <span class="navGuideKeyboardText" data-i18n="LEFT ARROW">LEFT ARROW</span> / 
+            <span class="navGuideGamepadText" data-i18n="D-PAD LEFT">D-PAD LEFT</span> / <span class="navGuideGamepadText" data-i18n="L-STICK LEFT">L-STICK LEFT</span>
+            <span data-i18n="— Navigate to the previous item or above row, decrease the slider value, and move the mouse cursor left in emulation.">
+              — Navigate to the previous item or above row, decrease the slider value, and move the mouse cursor left in emulation.
+            </span>
           </li>
           <li class="navGuideDialogControls">
-            <span class="navGuideRemoteText" data-i18n="RIGHT">RIGHT</span> / <span class="navGuideKeyboardText" data-i18n="RIGHT ARROW">RIGHT ARROW</span> / <span class="navGuideGamepadText" data-i18n="D-PAD RIGHT">D-PAD RIGHT</span> / <span class="navGuideGamepadText" data-i18n="L-STICK RIGHT">L-STICK RIGHT</span>
-            <span data-i18n="— Navigate to the next item, increase the bitrate, and move the mouse cursor right in emulation.">— Navigate to the next item, increase the bitrate, and move the mouse cursor right in emulation.</span>
+            <span class="navGuideRemoteText" data-i18n="RIGHT">RIGHT</span> / <span class="navGuideKeyboardText" data-i18n="RIGHT ARROW">RIGHT ARROW</span> / 
+            <span class="navGuideGamepadText" data-i18n="D-PAD RIGHT">D-PAD RIGHT</span> / <span class="navGuideGamepadText" data-i18n="L-STICK RIGHT">L-STICK RIGHT</span>
+            <span data-i18n="— Navigate to the next item or below row, increase the slider value, and move the mouse cursor right in emulation.">
+              — Navigate to the next item or below row, increase the slider value, and move the mouse cursor right in emulation.
+            </span>
           </li>
           <li class="navGuideDialogControls">
-            <span class="navGuideGamepadText" data-i18n="R-STICK UP">R-STICK UP</span> / <span class="navGuideGamepadText" data-i18n="R-STICK DOWN">R-STICK DOWN</span>
-            <span data-i18n="— Scroll the mouse vertically in emulation.">— Scroll the mouse vertically in emulation.</span>
-          </li>
-          <li class="navGuideDialogControls">
+            <span class="navGuideGamepadText" data-i18n="R-STICK UP">R-STICK UP</span> / <span class="navGuideGamepadText" data-i18n="R-STICK DOWN">R-STICK DOWN</span> / 
             <span class="navGuideGamepadText" data-i18n="R-STICK LEFT">R-STICK LEFT</span> / <span class="navGuideGamepadText" data-i18n="R-STICK RIGHT">R-STICK RIGHT</span>
-            <span data-i18n="— Scroll the mouse horizontally in emulation.">— Scroll the mouse horizontally in emulation.</span>
+            <span data-i18n="— Scroll the mouse vertically or horizontally in the emulation.">
+              — Scroll the mouse vertically or horizontally in the emulation.
+            </span>
           </li>
           <li class="navGuideDialogControls">
+            <span class="navGuideRemoteText" data-i18n="SELECT">SELECT</span> / <span class="navGuideKeyboardText" data-i18n="ENTER">ENTER</span> /
+            <span class="navGuideKeyboardText" data-i18n="SPACE">SPACE</span> / <span class="navGuideGamepadText" data-i18n="A">A</span>
+            <span data-i18n="— Navigate to the next view, select an item, execute an operation, enable or disable settings, start the streaming session, and click the left mouse button in emulation.">
+              — Navigate to the next view, select an item, execute an operation, enable or disable settings, start the streaming session, and click the left mouse button in emulation.
+            </span>
+          </li>
+          <li class="navGuideDialogControls">
+            <span class="navGuideRemoteText" data-i18n="RETURN">RETURN</span> / <span class="navGuideKeyboardText" data-i18n="ESC">ESC</span> / 
+            <span class="navGuideGamepadText" data-i18n="B">B</span>
+            <span data-i18n="— Return to the previous view, close any active menu or dialog, cancel the operation, exit the application with confirmation, and click the right mouse button in emulation.">
+              — Return to the previous view, close any active menu or dialog, cancel the operation, exit the application with confirmation, and click the right mouse button in emulation.
+            </span>
+          </li>
+          <li class="navGuideDialogControls">
+            <span class="navGuideGamepadText" data-i18n="LEFT BUMPER">LEFT BUMPER</span> / <span class="navGuideGamepadText" data-i18n="RIGHT BUMPER">RIGHT BUMPER</span> / 
             <span class="navGuideGamepadText" data-i18n="X">X</span> / <span class="navGuideGamepadText" data-i18n="Y">Y</span>
-            <span data-i18n="— Click the middle mouse button in emulation.">— Click the middle mouse button in emulation.</span>
+            <span data-i18n="— Click the left, right, or middle mouse button in the emulation.">
+              — Click the left, right, or middle mouse button in the emulation.
+            </span>
           </li>
           <li class="navGuideDialogControls">
-            <span class="navGuideRemoteText" data-i18n="SELECT">SELECT</span> / <span class="navGuideKeyboardText" data-i18n="ENTER">ENTER</span> / <span class="navGuideKeyboardText" data-i18n="SPACE">SPACE</span> / <span class="navGuideGamepadText" data-i18n="A">A</span>
-            <span data-i18n="— Navigate to the next view, select the current item, enable or disable settings, load the app or game list, start the streaming session, and click the left mouse button in emulation.">— Navigate to the next view, select the current item, enable or disable settings, load the app or game list, start the streaming session, and click the left mouse button in emulation.</span>
+            <span class="navGuideGamepadText" data-i18n="START">START</span>
+            <span data-i18n="— Press and hold for at least one second to toggle mouse emulation for the gamepad.">
+              — Press and hold for at least one second to toggle mouse emulation for the gamepad.
+            </span>
           </li>
           <li class="navGuideDialogControls">
-            <span class="navGuideRemoteText" data-i18n="RETURN">RETURN</span> / <span class="navGuideKeyboardText" data-i18n="ESC">ESC</span> / <span class="navGuideGamepadText" data-i18n="B">B</span>
-            <span data-i18n="— Return to the previous view, close any active menu or dialog, cancel the operation, exit the application with confirmation, and click the right mouse button in emulation.">— Return to the previous view, close any active menu or dialog, cancel the operation, exit the application with confirmation, and click the right mouse button in emulation.</span>
+            <span class="navGuideRemoteText" data-i18n="VOLUME UP">VOLUME UP</span> / <span class="navGuideKeyboardText" data-i18n="F9">F9</span> / 
+            <span class="navGuideRemoteText" data-i18n="VOLUME DOWN">VOLUME DOWN</span> / <span class="navGuideKeyboardText" data-i18n="F10">F10</span> / 
+            <span class="navGuideRemoteText" data-i18n="VOLUME MUTE">VOLUME MUTE</span> / <span class="navGuideKeyboardText" data-i18n="F8">F8</span>
+            <span data-i18n="— Adjust the TV volume: increase, decrease, or mute.">
+              — Adjust the TV volume: increase, decrease, or mute.
+            </span>
           </li>
           <li class="navGuideDialogControls">
-            <span class="navGuideGamepadText" data-i18n="LEFT BUMPER">LEFT BUMPER</span>
-            <span data-i18n="— Click the left mouse button in emulation.">— Click the left mouse button in emulation.</span>
+            <span class="navGuideRemoteText" data-i18n="RED">RED</span> / <span class="navGuideKeyboardText" data-i18n="F1">F1</span> / 
+            <span class="navGuideKeyboardText" data-i18n="CTRL + ALT + SHIFT + Q">CTRL + ALT + SHIFT + Q</span> / 
+            <span class="navGuideGamepadText" data-i18n="SELECT + START + LB + RB">SELECT + START + LB + RB</span>
+            <span data-i18n="— Stop the streaming session and return to the apps list.">
+              — Stop the streaming session and return to the apps list.
+            </span>
           </li>
           <li class="navGuideDialogControls">
-            <span class="navGuideGamepadText" data-i18n="RIGHT BUMPER">RIGHT BUMPER</span>
-            <span data-i18n="— Click the right mouse button in emulation.">— Click the right mouse button in emulation.</span>
-          </li>
-          <li class="navGuideDialogControls">
-            <span class="navGuideRemoteText" data-i18n="VOLUME UP">VOLUME UP</span> / <span class="navGuideKeyboardText" data-i18n="F9">F9</span> / <span class="navGuideRemoteText" data-i18n="VOLUME DOWN">VOLUME DOWN</span> /
-            <span class="navGuideKeyboardText" data-i18n="F10">F10</span> / <span class="navGuideRemoteText" data-i18n="VOLUME MUTE">VOLUME MUTE</span> / <span class="navGuideKeyboardText" data-i18n="F8">F8</span>
-            <span data-i18n="— Adjust the TV volume: increase, decrease, or mute.">— Adjust the TV volume: increase, decrease, or mute.</span>
-          </li>
-          <li class="navGuideDialogControls">
-            <span class="navGuideRemoteText" data-i18n="CHANNEL UP">CHANNEL UP</span> / <span class="navGuideKeyboardText" data-i18n="F11">F11</span> / <span class="navGuideGamepadText" data-i18n="SELECT">SELECT</span>
-            <span data-i18n="— Switch the mode of the IP address field, and open the host PC menu.">— Switch the mode of the IP address field, and open the host PC menu.</span>
-          </li>
-          <li class="navGuideDialogControls">
-            <span class="navGuideRemoteText" data-i18n="CHANNEL DOWN">CHANNEL DOWN</span> / <span class="navGuideKeyboardText" data-i18n="F12">F12</span> / <span class="navGuideGamepadText" data-i18n="START">START</span>
-            <span data-i18n="— Set focus to the current item, and press &amp; hold for 1 second to toggle mouse emulation for the gamepad.">— Set focus to the current item, and press &amp; hold for 1 second to toggle mouse emulation for the gamepad.</span>
-          </li>
-          <li class="navGuideDialogControls">
-            <span class="navGuideRemoteText" data-i18n="RED">RED</span> / <span class="navGuideKeyboardText" data-i18n="F1">F1</span> / <span class="navGuideKeyboardText" data-i18n="CTRL + ALT + SHIFT + Q">CTRL + ALT + SHIFT + Q</span> / <span class="navGuideGamepadText" data-i18n="SELECT + START + LB + RB">SELECT + START + LB + RB</span>
-            <span data-i18n="— Stop the streaming session.">— Stop the streaming session.</span>
-          </li>
-          <li class="navGuideDialogControls">
-            <span class="navGuideRemoteText" data-i18n="YELLOW">YELLOW</span> / <span class="navGuideKeyboardText" data-i18n="F3">F3</span> / <span class="navGuideKeyboardText" data-i18n="CTRL + ALT + SHIFT + S">CTRL + ALT + SHIFT + S</span> / <span class="navGuideGamepadText" data-i18n="SELECT + LB + RB + X">SELECT + LB + RB + X</span>
-            <span data-i18n="— Toggle the performance statistics overlay.">— Toggle the performance statistics overlay.</span>
+            <span class="navGuideRemoteText" data-i18n="YELLOW">YELLOW</span> / <span class="navGuideKeyboardText" data-i18n="F3">F3</span> / 
+            <span class="navGuideKeyboardText" data-i18n="CTRL + ALT + SHIFT + S">CTRL + ALT + SHIFT + S</span> / 
+            <span class="navGuideGamepadText" data-i18n="SELECT + LB + RB + X">SELECT + LB + RB + X</span>
+            <span data-i18n="— Open or close the performance statistics overlay while streaming.">
+              — Open or close the performance statistics overlay while streaming.
+            </span>
           </li>
           <li class="navGuideDialogControls">
             <span class="navGuideRemoteText" data-i18n="PLAY/PAUSE">PLAY/PAUSE</span>
-            <span data-i18n="— Open or close the stream menu while streaming.">— Open or close the stream menu while streaming.</span>
+            <span data-i18n="— Open or close the stream menu while streaming.">
+              — Open or close the stream menu while streaming.
+            </span>
           </li>
         </ul>
       </div>
@@ -871,11 +904,12 @@
       </div>
     </dialog>
   </div>
+  <!-- Snackbar for toast messages, including action button to suppress the snackbar warning -->
   <div id="snackbar" class="mdl-snackbar mdl-js-snackbar">
     <div class="mdl-snackbar__text"></div>
     <button type="button" id="snackButton" class="mdl-snackbar__action"></button>
-    <!-- This button exists to suppress the snackbar warning, we're really using a toast -->
   </div>
+  <!-- Wasm module placeholder, video element gets thrown into here -->
   <video id="wasm_module" autoplay tabindex="-1"></video>
 </body>
 </html>

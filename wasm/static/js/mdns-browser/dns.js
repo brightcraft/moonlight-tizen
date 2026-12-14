@@ -172,7 +172,7 @@ DNSPacket.parse = function(buffer) {
     }
   });
 
-  consumer.isEOF() || console.warn('%c[dns.js, DNSPacket]', 'color: gray;', 'Warning: It was not EOF on incoming packet!');
+  consumer.isEOF() || console.warn('%c[dns.js, DNSPacket]', 'color: orange;', 'Warning: It was not EOF on incoming packet!');
   return packet;
 };
 

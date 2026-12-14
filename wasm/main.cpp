@@ -189,9 +189,10 @@ void* MoonlightInstance::InputThreadFunc(void* context) {
   MoonlightInstance* me = (MoonlightInstance*)context;
 
   while (me->m_Running) {
+    // Poll gamepad input
     me->PollGamepads();
+    // Report mouse movement
     me->ReportMouseMovement();
-
     // Poll every 5 ms
     usleep(5 * 1000);
   }
@@ -205,7 +206,7 @@ void* MoonlightInstance::ConnectionThreadFunc(void* context) {
   SERVER_INFORMATION serverInfo;
 
   // Post a status update before we begin
-  PostToJs(std::string("Starting connection to ") + me->m_Host);
+  PostToJs(std::string("Starting connection to: ") + me->m_Host);
 
   // Populate the server information
   LiInitializeServerInformation(&serverInfo);
@@ -303,45 +304,48 @@ MessageResult MoonlightInstance::StartStream(std::string host, int httpPort, std
   bool framePacing, bool optimizeGames, bool swapMouseButtons, bool rumbleFeedback, bool mouseEmulation, bool flipABfaceButtons,
   bool flipXYfaceButtons, std::string audioBackend, std::string audioConfig, bool audioSync, int audioJitterMs, bool playHostAudio,
   bool decryptHostAudio, std::string videoCodec, bool hdrMode, bool fullRange, bool gameMode, bool disableWarnings, bool performanceStats) {
-  
+
+  // Stop any existing connection and wait for it to finish
   if (m_StopThread != 0) {
     pthread_join(m_StopThread, NULL);
     m_StopThread = 0;
   }
+
+  // Initialize the connection state variables for the new stream
   m_ConnectionCancelled = false;
   m_SourceClosed = false;
   m_SourceAttached = false;
   m_InputThread = 0;
 
-  PostToJs("Setting the Host address to: " + host + ":" + std::to_string(httpPort));
-  PostToJs("Setting the Video resolution to: " + width + "x" + height);
-  PostToJs("Setting the Video frame rate to: " + fps + " FPS");
-  PostToJs("Setting the Video bitrate to: " + bitrate + " Kbps");
-  PostToJs("Setting the Remote input key to: " + rikey);
-  PostToJs("Setting the Remote input key ID to: " + rikeyid);
-  PostToJs("Setting the App version to: " + appversion);
-  PostToJs("Setting the GFE version to: " + gfeversion);
-  PostToJs("Setting the RTSP session URL to: " + rtspurl);
-  PostToJs("Setting the Server codec mode support to: " + std::to_string(serverCodecModeSupport));
-  PostToJs("Setting the Video frame pacing to: " + std::to_string(framePacing));
-  PostToJs("Setting the Optimize game settings to: " + std::to_string(optimizeGames));
-  PostToJs("Setting the Swap mouse buttons to: " + std::to_string(swapMouseButtons));
-  PostToJs("Setting the Rumble feedback to: " + std::to_string(rumbleFeedback));
-  PostToJs("Setting the Mouse emulation to: " + std::to_string(mouseEmulation));
-  PostToJs("Setting the Flip A/B face buttons to: " + std::to_string(flipABfaceButtons));
-  PostToJs("Setting the Flip X/Y face buttons to: " + std::to_string(flipXYfaceButtons));
-  PostToJs("Setting the Audio backend to: " + audioBackend);
-  PostToJs("Setting the Audio configuration to: " + audioConfig);
-  PostToJs("Setting the Audio synchronization to: " + std::to_string(audioSync));
-  PostToJs("Setting the Audio jitter buffer to: " + std::to_string(audioJitterMs) + " ms");
-  PostToJs("Setting the Play host audio to: " + std::to_string(playHostAudio));
-  PostToJs("Setting the Decrypt host audio to: " + std::to_string(decryptHostAudio));
-  PostToJs("Setting the Video codec to: " + videoCodec);
-  PostToJs("Setting the Video HDR mode to: " + std::to_string(hdrMode));
-  PostToJs("Setting the Full color range to: " + std::to_string(fullRange));
-  PostToJs("Setting the Game mode to: " + std::to_string(gameMode));
-  PostToJs("Setting the Disable connection warnings to: " + std::to_string(disableWarnings));
-  PostToJs("Setting the Performance statistics to: " + std::to_string(performanceStats));
+  // Log the parameters from the start message
+  PostToJs("Setting the Host Address to: " + host + ":" + std::to_string(httpPort));
+  PostToJs("Setting the Video Resolution to: " + width + "x" + height);
+  PostToJs("Setting the Video Frame Rate to: " + fps + " FPS");
+  PostToJs("Setting the Video Bitrate to: " + bitrate + " Kbps");
+  PostToJs("Setting the Remote Input Key to: " + rikey + " with ID: " + rikeyid);
+  PostToJs("Setting the App Version to: " + appversion);
+  PostToJs("Setting the GFE Version to: " + gfeversion);
+  PostToJs("Setting the RTSP Session URL to: " + rtspurl);
+  PostToJs("Setting the Server Codec Mode Support to: " + std::to_string(serverCodecModeSupport));
+  PostToJs("Setting the Video Frame Pacing to: " + std::to_string(framePacing));
+  PostToJs("Setting the Optimize Game Settings to: " + std::to_string(optimizeGames));
+  PostToJs("Setting the Swap Mouse Buttons to: " + std::to_string(swapMouseButtons));
+  PostToJs("Setting the Rumble Feedback to: " + std::to_string(rumbleFeedback));
+  PostToJs("Setting the Mouse Emulation to: " + std::to_string(mouseEmulation));
+  PostToJs("Setting the Flip A/B Face Buttons to: " + std::to_string(flipABfaceButtons));
+  PostToJs("Setting the Flip X/Y Face Buttons to: " + std::to_string(flipXYfaceButtons));
+  PostToJs("Setting the Audio Backend to: " + audioBackend);
+  PostToJs("Setting the Audio Configuration to: " + audioConfig);
+  PostToJs("Setting the Audio Synchronization to: " + std::to_string(audioSync));
+  PostToJs("Setting the Audio Jitter Buffer to: " + std::to_string(audioJitterMs) + " ms");
+  PostToJs("Setting the Play Host Audio to: " + std::to_string(playHostAudio));
+  PostToJs("Setting the Decrypt Host Audio to: " + std::to_string(decryptHostAudio));
+  PostToJs("Setting the Video Codec to: " + videoCodec);
+  PostToJs("Setting the Video HDR to: " + std::to_string(hdrMode));
+  PostToJs("Setting the Full Color Range to: " + std::to_string(fullRange));
+  PostToJs("Setting the Game Mode to: " + std::to_string(gameMode));
+  PostToJs("Setting the Disable Connection Warnings to: " + std::to_string(disableWarnings));
+  PostToJs("Setting the Performance Statistics to: " + std::to_string(performanceStats));
 
   // Populate the stream configuration
   LiInitializeStreamConfiguration(&m_StreamConfig);
@@ -465,6 +469,10 @@ MessageResult MoonlightInstance::StartStream(std::string host, int httpPort, std
   // Store the parameters from the start message
   m_Host = host;
   m_HttpPort = httpPort;
+  m_Width = width;
+  m_Height = height;
+  m_Framerate = fps;
+  m_Bitrate = bitrate;
   m_AppVersion = appversion;
   m_GfeVersion = gfeversion;
   m_RtspUrl = rtspurl;
@@ -557,95 +565,120 @@ void MoonlightInstance::WakeOnLan_private(int callbackId, std::string macAddress
   unsigned char magicPacket[102];
   unsigned char mac[6];
 
-  // Validate and parse the MAC address
-  if (sscanf(macAddress.c_str(), "%hhx:%hhx:%hhx:%hhx:%hhx:%hhx", &mac[0], &mac[1], &mac[2], &mac[3], &mac[4], &mac[5]) != 6) {
-    ClLogMessage("Invalid MAC address format: %s\n", macAddress.c_str());
-    PostPromiseMessage(callbackId, "reject", "Invalid MAC address format");
+  // Parse the MAC address string into a byte array
+  int macBytes = sscanf(macAddress.c_str(), "%hhx:%hhx:%hhx:%hhx:%hhx:%hhx", &mac[0], &mac[1], &mac[2], &mac[3], &mac[4], &mac[5]);
+  // Check if the MAC address was parsed correctly
+  if (macBytes != 6) {
+    ClLogMessage("Failed to parse MAC address: %s\n", macAddress.c_str());
+    PostPromiseMessage(callbackId, "reject", "Failed to parse MAC address");
     return;
   }
 
-  // Check for invalid default MAC address (00:00:00:00:00:00)
+  // Flag to track if the MAC address is all zeros
   bool isZeroMac = true;
+  // Loop through each byte of the MAC address to check if it is all zeros
   for (int i = 0; i < 6; i++) {
+    // Check if the current byte of the MAC address is not zero
     if (mac[i] != 0) {
       isZeroMac = false;
       break;
     }
   }
+
+  // If the MAC address is all zeros, return without sending the magic packet
   if (isZeroMac) {
     ClLogMessage("Invalid MAC address: default zero MAC address not allowed: %s\n", macAddress.c_str());
+    PostPromiseMessage(callbackId, "reject", "Invalid MAC address: default zero MAC address not allowed");
     return;
   }
 
-  // Fill magic packet with the MAC address
+  // Construct the magic packet header: 6 bytes of 0xFF
   for (int i = 0; i < 6; i++) {
     magicPacket[i] = 0xFF;
   }
+
+  // Append the MAC address 16 times to complete the magic packet
   for (int i = 1; i <= 16; i++) {
     memcpy(&magicPacket[i * 6], &mac, 6 * sizeof(unsigned char));
   }
 
-  // Create UDP socket
-  int udpSocket = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
-  if (udpSocket == -1) {
-    ClLogMessage("Failed to create socket");
-    PostPromiseMessage(callbackId, "reject", "Failed to create socket");
+  // Create UDP socket for IPv4 address
+  int udp4Socket = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+  // Check if the UDP socket for IPv4 address was created successfully
+  if (udp4Socket < 0) {
+    ClLogMessage("Failed to create UDP socket for IPv4 address!");
+    PostPromiseMessage(callbackId, "reject", "Failed to create UDP socket for IPv4 address!");
     return;
   }
 
-  // Enable broadcasting
+  // Enable broadcasting on the UDP socket for IPv4 address
   int broadcast = 1;
-  if (setsockopt(udpSocket, SOL_SOCKET, SO_BROADCAST, &broadcast, sizeof(broadcast)) == -1) {
-    ClLogMessage("Failed to enable broadcast");
-    close(udpSocket);
-    PostPromiseMessage(callbackId, "reject", "Failed to enable broadcast");
+  int sockopt = setsockopt(udp4Socket, SOL_SOCKET, SO_BROADCAST, &broadcast, sizeof(broadcast));
+  // Check if broadcasting was enabled successfully
+  if (sockopt < 0) {
+    ClLogMessage("Failed to enable broadcast on UDP socket for IPv4 address!");
+    close(udp4Socket);
+    PostPromiseMessage(callbackId, "reject", "Failed to enable broadcast on UDP socket for IPv4 address!");
     return;
   }
 
-  // Set up destination address for the magic packet
-  struct sockaddr_in addr;
-  memset(&addr, 0, sizeof(addr));
-  addr.sin_family = AF_INET;
-  addr.sin_addr.s_addr = INADDR_BROADCAST;
-  addr.sin_port = htons(9); // Wake-on-LAN typically uses port 9
+  // Initialize the socket structure for IPv4 address
+  struct sockaddr_in addr4;
+  memset(&addr4, 0, sizeof(addr4));
+  addr4.sin_family = AF_INET; // IPv4 family
+  addr4.sin_port = htons(9); // Wake-on-LAN typically uses standard port 9
+  addr4.sin_addr.s_addr = INADDR_BROADCAST; // Broadcast address
 
-  bool sent = false;
+  // Flag to track if the magic packet was sent successfully over either IPv4 or IPv6 address
+  bool sentWol = false;
 
-  // Send the magic packet over IPv4
-  if (sendto(udpSocket, magicPacket, sizeof(magicPacket), 0, (struct sockaddr*) &addr, sizeof(addr)) == -1) {
-    ClLogMessage("Failed to send magic packet to MAC address: %s\n", macAddress.c_str());
+  // Send the magic packet over IPv4 address
+  int sentPacket4 = sendto(udp4Socket, magicPacket, sizeof(magicPacket), 0, (struct sockaddr*) &addr4, sizeof(addr4));
+
+  // Close the UDP socket for IPv4 address after sending the magic packet
+  close(udp4Socket);
+
+  // Check if the magic packet was able to be sent successfully over IPv4 address
+  if (sentPacket4 > 0) {
+    ClLogMessage("Magic packet sent successfully over IPv4 to MAC address: %s\n", macAddress.c_str());
+    sentWol = true;
   } else {
-    ClLogMessage("Magic packet sent successfully to MAC address: %s\n", macAddress.c_str());
-    sent = true;
+    ClLogMessage("Failed to send magic packet over IPv4 to MAC address: %s\n", macAddress.c_str());
   }
 
-  // Close the IPv4 socket
-  close(udpSocket);
-
-  // Send the magic packet over IPv6
+  // Send the magic packet over IPv6 address
   int udp6Socket = socket(AF_INET6, SOCK_DGRAM, IPPROTO_UDP);
-  if (udp6Socket != -1) {
+  // Check if the UDP socket for IPv6 address was created successfully
+  if (udp6Socket >= 0) {
+    // Initialize the socket structure for IPv6 address
     struct sockaddr_in6 addr6;
     memset(&addr6, 0, sizeof(addr6));
-    addr6.sin6_family = AF_INET6;
-    addr6.sin6_port = htons(9); // Wake-on-LAN typically uses port 9
-    // ff02::1 is the link-local all-nodes multicast address
-    inet_pton(AF_INET6, "ff02::1", &addr6.sin6_addr);
+    addr6.sin6_family = AF_INET6; // IPv6 family
+    addr6.sin6_port = htons(9); // Wake-on-LAN typically uses standard port 9
+    inet_pton(AF_INET6, "ff02::1", &addr6.sin6_addr); // ff02::1 is the link-local all-nodes Multicast address
 
-    if (sendto(udp6Socket, magicPacket, sizeof(magicPacket), 0, (struct sockaddr*) &addr6, sizeof(addr6)) == -1) {
-      ClLogMessage("Failed to send IPv6 magic packet to MAC address: %s\n", macAddress.c_str());
-    } else {
-      ClLogMessage("IPv6 Magic packet sent successfully to MAC address: %s\n", macAddress.c_str());
-      sent = true;
-    }
+    // Send the magic packet over IPv6 address
+    int sentPacket6 = sendto(udp6Socket, magicPacket, sizeof(magicPacket), 0, (struct sockaddr*) &addr6, sizeof(addr6));
+
+    // Close the UDP socket for IPv6 address after sending the magic packet
     close(udp6Socket);
+
+    // Check if the magic packet was able to be sent successfully over IPv6 address
+    if (sentPacket6 > 0) {
+      ClLogMessage("Magic packet sent successfully over IPv6 to MAC address: %s\n", macAddress.c_str());
+      sentWol = true;
+    } else {
+      ClLogMessage("Failed to send magic packet over IPv6 to MAC address: %s\n", macAddress.c_str());
+    }
   }
 
-  if (!sent) {
+  // If the magic packet was not sent successfully over either IPv4 or IPv6, reject the promise with an error message
+  if (!sentWol) {
     PostPromiseMessage(callbackId, "reject", "Failed to send magic packet");
     return;
   }
 
+  // If the magic packet was sent successfully, resolve the promise with a success message
   PostPromiseMessage(callbackId, "resolve", "Magic packet sent successfully to MAC address: " + macAddress);
 }
 
@@ -657,12 +690,12 @@ bool MoonlightInstance::Init(uint32_t argc, const char* argn[], const char* argv
 int main(int argc, char** argv) {
   g_Instance = new MoonlightInstance();
 
+  emscripten_set_mousemove_callback(kCanvasName, NULL, EM_TRUE, handleMouseMove);
+  emscripten_set_mouseup_callback(kCanvasName, NULL, EM_TRUE, handleMouseUp);
+  emscripten_set_mousedown_callback(kCanvasName, NULL, EM_TRUE, handleMouseDown);
+  emscripten_set_wheel_callback(kCanvasName, NULL, EM_TRUE, handleWheel);
   emscripten_set_keyup_callback(kCanvasName, NULL, EM_TRUE, handleKeyUp);
   emscripten_set_keydown_callback(kCanvasName, NULL, EM_TRUE, handleKeyDown);
-  emscripten_set_mousedown_callback(kCanvasName, NULL, EM_TRUE, handleMouseDown);
-  emscripten_set_mouseup_callback(kCanvasName, NULL, EM_TRUE, handleMouseUp);
-  emscripten_set_mousemove_callback(kCanvasName, NULL, EM_TRUE, handleMouseMove);
-  emscripten_set_wheel_callback(kCanvasName, NULL, EM_TRUE, handleWheel);
 
   // As we want to setup callbacks on DOM document and
   // emscripten_set_pointerlock... calls use document.querySelector
@@ -671,13 +704,15 @@ int main(int argc, char** argv) {
   static const char* kDocument = reinterpret_cast<const char*>(0x1);
   emscripten_set_pointerlockchange_callback(kDocument, NULL, EM_TRUE, handlePointerLockChange);
   emscripten_set_pointerlockerror_callback(kDocument, NULL, EM_TRUE, handlePointerLockError);
+
   EM_ASM(Module['noExitRuntime'] = true);
   unsigned char buffer[128];
   int rc = RAND_bytes(buffer, sizeof(buffer));
 
   if (rc != 1) {
-    std::cout << "RAND_bytes failed\n";
+    g_Instance->ClLogMessage("RAND_bytes failed!\n");
   }
+
   RAND_seed(buffer, 128);
 }
 

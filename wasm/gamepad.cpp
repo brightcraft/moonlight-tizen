@@ -422,20 +422,14 @@ void MoonlightInstance::PollGamepads() {
 
     const auto& gamepad = events[gamepadID];
 
-    // Process input for active gamepad
+    // Get the button flags, trigger, and analog values for the active gamepad
     const auto buttonFlags = GetButtonFlags(gamepad);
-    const auto leftTrigger = gamepad.analogButton[GamepadButton::LeftTrigger]
-      * std::numeric_limits<unsigned char>::max();
-    const auto rightTrigger = gamepad.analogButton[GamepadButton::RightTrigger]
-      * std::numeric_limits<unsigned char>::max();
-    const auto leftStickX = gamepad.axis[GamepadAxis::LeftX]
-      * std::numeric_limits<short>::max();
-    const auto leftStickY = -gamepad.axis[GamepadAxis::LeftY]
-      * std::numeric_limits<short>::max();
-    const auto rightStickX = gamepad.axis[GamepadAxis::RightX]
-      * std::numeric_limits<short>::max();
-    const auto rightStickY = -gamepad.axis[GamepadAxis::RightY]
-      * std::numeric_limits<short>::max();
+    const auto leftTrigger = gamepad.analogButton[GamepadButton::LeftTrigger] * std::numeric_limits<unsigned char>::max();
+    const auto rightTrigger = gamepad.analogButton[GamepadButton::RightTrigger] * std::numeric_limits<unsigned char>::max();
+    const auto leftStickX = gamepad.axis[GamepadAxis::LeftX] * std::numeric_limits<short>::max();
+    const auto leftStickY = -gamepad.axis[GamepadAxis::LeftY] * std::numeric_limits<short>::max();
+    const auto rightStickX = gamepad.axis[GamepadAxis::RightX] * std::numeric_limits<short>::max();
+    const auto rightStickY = -gamepad.axis[GamepadAxis::RightY] * std::numeric_limits<short>::max();
 
     // Check if the current button flags match the defined button combination on the gamepad
     if (buttonFlags == STOP_STREAM_BUTTONS) {
@@ -536,9 +530,7 @@ void MoonlightInstance::PollGamepads() {
       }
     } else {
       // If mouse emulation is inactive, then send gamepad input to the desired handler (acts as a gamepad)
-      LiSendMultiControllerEvent(
-        gamepadID, activeGamepadMask, buttonFlags, leftTrigger,
-        rightTrigger, leftStickX, leftStickY, rightStickX, rightStickY);
+      LiSendMultiControllerEvent(gamepadID, activeGamepadMask, buttonFlags, leftTrigger, rightTrigger, leftStickX, leftStickY, rightStickX, rightStickY);
     }
   }
 }

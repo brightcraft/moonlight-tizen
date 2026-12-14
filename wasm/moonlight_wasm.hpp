@@ -60,22 +60,22 @@ typedef struct _VIDEO_STATS {
   uint32_t renderedFrames;
   uint32_t totalFrames;
   uint32_t networkDroppedFrames;
-  uint16_t minHostProcessingLatency;
-  uint16_t maxHostProcessingLatency;
-  uint32_t totalHostProcessingLatency;
-  uint32_t framesWithHostProcessingLatency;
-  uint32_t totalReassemblyTime;
-  uint32_t totalDecodeTime;
-  uint32_t totalPacerTime;
-  uint32_t totalRenderTime;
-  uint32_t lastRtt;
-  uint32_t lastRttVariance;
-  float totalFps;
-  float receivedFps;
-  float decodedFps;
-  float renderedFps;
-  float receivedBitrate;
-  uint32_t measurementStartTimestamp;
+  uint16_t minHostProcessingLatency;         // low-res from RTP
+  uint16_t maxHostProcessingLatency;         // low-res from RTP
+  uint32_t totalHostProcessingLatency;       // low-res from RTP
+  uint32_t framesWithHostProcessingLatency;  // low-res from RTP
+  uint64_t totalReassemblyTimeUs;            // high-res (1us)
+  uint64_t totalDecodeTimeUs;                // high-res (1us)
+  uint64_t totalPacerTimeUs;                 // high-res (1us)
+  uint64_t totalRenderTimeUs;                // high-res (1us)
+  uint32_t lastRtt;                          // low-res from enet (1ms)
+  uint32_t lastRttVariance;                  // low-res from enet (1ms)
+  double totalFps;                           // high-res
+  double receivedFps;                        // high-res
+  double decodedFps;                         // high-res
+  double renderedFps;                        // high-res
+  double videoMegabitsPerSec;                // current video bitrate in Mbps, not including FEC overhead
+  uint64_t measurementStartUs;               // microseconds
 } VIDEO_STATS, *PVIDEO_STATS;
 
 enum class LoadResult {
@@ -116,12 +116,12 @@ class MoonlightInstance {
 
   bool Init(uint32_t argc, const char* argn[], const char* argv[]);
 
-  EM_BOOL HandleMouseDown(const EmscriptenMouseEvent& event);
   EM_BOOL HandleMouseMove(const EmscriptenMouseEvent& event);
   EM_BOOL HandleMouseUp(const EmscriptenMouseEvent& event);
+  EM_BOOL HandleMouseDown(const EmscriptenMouseEvent& event);
   EM_BOOL HandleWheel(const EmscriptenWheelEvent& event);
-  EM_BOOL HandleKeyDown(const EmscriptenKeyboardEvent& event);
   EM_BOOL HandleKeyUp(const EmscriptenKeyboardEvent& event);
+  EM_BOOL HandleKeyDown(const EmscriptenKeyboardEvent& event);
 
   void HandleInputSettings(bool swapMouseButtons);
   void ReportMouseMovement();
@@ -234,6 +234,10 @@ class MoonlightInstance {
 
   std::string m_Host;
   int m_HttpPort;
+  std::string m_Width;
+  std::string m_Height;
+  std::string m_Framerate;
+  std::string m_Bitrate;
   std::string m_AppVersion;
   std::string m_GfeVersion;
   std::string m_RtspUrl;
@@ -328,12 +332,12 @@ void stun(int callbackId);
 void pair(int callbackId, std::string serverMajorVersion, std::string address, int httpPort, std::string randomNumber, std::string uniqueId);
 void wakeOnLan(int callbackId, std::string macAddress);
 
-EM_BOOL handleKeyDown(int eventType, const EmscriptenKeyboardEvent* keyEvent, void* userData);
-EM_BOOL handleKeyUp(int eventType, const EmscriptenKeyboardEvent* keyEvent, void* userData);
 EM_BOOL handleMouseMove(int eventType, const EmscriptenMouseEvent* keyEvent, void* userData);
 EM_BOOL handleMouseUp(int eventType, const EmscriptenMouseEvent* keyEvent, void* userData);
 EM_BOOL handleMouseDown(int eventType, const EmscriptenMouseEvent* keyEvent, void* userData);
 EM_BOOL handleWheel(int eventType, const EmscriptenWheelEvent* keyEvent, void* userData);
+EM_BOOL handleKeyUp(int eventType, const EmscriptenKeyboardEvent* keyEvent, void* userData);
+EM_BOOL handleKeyDown(int eventType, const EmscriptenKeyboardEvent* keyEvent, void* userData);
 EM_BOOL handlePointerLockChange(int eventType, const EmscriptenPointerlockChangeEvent *pointerlockChangeEvent, void *userData);
 EM_BOOL handlePointerLockError(int eventType, const void *reserved, void *userData);
 

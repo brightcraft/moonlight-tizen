@@ -7,6 +7,7 @@
 // Flag for mouse to track mouse buttons state
 bool swapMouseButtonsSwitch = false;
 
+// Function to convert Emscripten mouse button to Limelight mouse button
 static int ConvertButtonToLiButton(unsigned short button) {
   switch (button) {
     case 0:
@@ -36,6 +37,7 @@ static int ConvertButtonToLiButton(unsigned short button) {
   return button;
 }
 
+// Function to get modifier flags from Emscripten keyboard event
 static char GetModifierFlags(const EmscriptenKeyboardEvent &event) {
   char flags = 0;
 
@@ -50,18 +52,6 @@ static char GetModifierFlags(const EmscriptenKeyboardEvent &event) {
   }
 
   return flags;
-}
-
-EM_BOOL MoonlightInstance::HandleMouseDown(const EmscriptenMouseEvent &event) {
-  if (!m_MouseLocked) {
-    LockMouse();
-    m_MouseLastPosX = event.screenX;
-    m_MouseLastPosY = event.screenY;
-    return EM_TRUE;
-  }
-
-  LiSendMouseButtonEvent(BUTTON_ACTION_PRESS, ConvertButtonToLiButton(event.button));
-  return EM_TRUE;
 }
 
 EM_BOOL MoonlightInstance::HandleMouseMove(const EmscriptenMouseEvent &event) {
@@ -87,13 +77,43 @@ EM_BOOL MoonlightInstance::HandleMouseUp(const EmscriptenMouseEvent &event) {
   return EM_TRUE;
 }
 
+EM_BOOL MoonlightInstance::HandleMouseDown(const EmscriptenMouseEvent &event) {
+  if (!m_MouseLocked) {
+    LockMouse();
+    m_MouseLastPosX = event.screenX;
+    m_MouseLastPosY = event.screenY;
+    return EM_TRUE;
+  }
+
+  LiSendMouseButtonEvent(BUTTON_ACTION_PRESS, ConvertButtonToLiButton(event.button));
+  return EM_TRUE;
+}
+
 EM_BOOL MoonlightInstance::HandleWheel(const EmscriptenWheelEvent &event) {
   if (!m_MouseLocked) {
     return EM_FALSE;
   }
 
-  // Inverted delta y-axis to restore correct wheel direction
+  // Accumulate the current tick value
   m_AccumulatedTicks -= event.deltaY;
+  return EM_TRUE;
+}
+
+EM_BOOL MoonlightInstance::HandleKeyUp(const EmscriptenKeyboardEvent &event) {
+  if (!m_MouseLocked) {
+    return EM_FALSE;
+  }
+
+  char modifiers = GetModifierFlags(event);
+  uint32_t keyCode = event.keyCode;
+
+  // Check if all modifiers are up now
+  if (m_WaitingForAllModifiersUp && modifiers == 0) {
+    UnlockMouse();
+    m_WaitingForAllModifiersUp = false;
+  }
+
+  LiSendKeyboardEvent(KEY_PREFIX << 8 | keyCode, KEY_ACTION_UP, modifiers);
   return EM_TRUE;
 }
 
@@ -125,32 +145,6 @@ EM_BOOL MoonlightInstance::HandleKeyDown(const EmscriptenKeyboardEvent &event) {
   return EM_TRUE;
 }
 
-EM_BOOL MoonlightInstance::HandleKeyUp(const EmscriptenKeyboardEvent &event) {
-  if (!m_MouseLocked) {
-    return EM_FALSE;
-  }
-
-  char modifiers = GetModifierFlags(event);
-  uint32_t keyCode = event.keyCode;
-
-  // Check if all modifiers are up now
-  if (m_WaitingForAllModifiersUp && modifiers == 0) {
-    UnlockMouse();
-    m_WaitingForAllModifiersUp = false;
-  }
-
-  LiSendKeyboardEvent(KEY_PREFIX << 8 | keyCode, KEY_ACTION_UP, modifiers);
-  return EM_TRUE;
-}
-
-EM_BOOL handleKeyDown(int eventType, const EmscriptenKeyboardEvent *event, void *userData) {
-  return g_Instance->HandleKeyDown(*event);
-}
-
-EM_BOOL handleKeyUp(int eventType, const EmscriptenKeyboardEvent *event, void *userData) {
-  return g_Instance->HandleKeyUp(*event);
-}
-
 EM_BOOL handleMouseMove(int eventType, const EmscriptenMouseEvent *event, void *userData) {
   return g_Instance->HandleMouseMove(*event);
 }
@@ -165,6 +159,14 @@ EM_BOOL handleMouseDown(int eventType, const EmscriptenMouseEvent *event, void *
 
 EM_BOOL handleWheel(int eventType, const EmscriptenWheelEvent *event, void *userData) {
   return g_Instance->HandleWheel(*event);
+}
+
+EM_BOOL handleKeyUp(int eventType, const EmscriptenKeyboardEvent *event, void *userData) {
+  return g_Instance->HandleKeyUp(*event);
+}
+
+EM_BOOL handleKeyDown(int eventType, const EmscriptenKeyboardEvent *event, void *userData) {
+  return g_Instance->HandleKeyDown(*event);
 }
 
 EM_BOOL handlePointerLockChange(int eventType, const EmscriptenPointerlockChangeEvent *pointerlockChangeEvent, void *userData) {
@@ -192,28 +194,35 @@ void MoonlightInstance::HandleInputSettings(bool swapMouseButtons) {
   swapMouseButtonsSwitch = swapMouseButtons;
 }
 
+// Function to report mouse movement and wheel scrolling
 void MoonlightInstance::ReportMouseMovement() {
+  // Handle mouse movements
   if (m_MouseDeltaX != 0 || m_MouseDeltaY != 0) {
     LiSendMouseMoveEvent(m_MouseDeltaX, m_MouseDeltaY);
     m_MouseDeltaX = m_MouseDeltaY = 0;
   }
 
+  // Handle wheel scrolling
   if (m_AccumulatedTicks != 0) {
     // We can have fractional ticks here, so multiply by WHEEL_DELTA
     // to get actual scroll distance and use the high-res variant.
     LiSendHighResScrollEvent(m_AccumulatedTicks * 5);
+    // Reset accumulated ticks
     m_AccumulatedTicks = 0;
   }
 }
 
+// Function to lock the mouse pointer to the canvas
 void MoonlightInstance::LockMouse() {
   emscripten_request_pointerlock(kCanvasName, false);
 }
 
+// Function to unlock the mouse pointer from the canvas
 void MoonlightInstance::UnlockMouse() {
   emscripten_exit_pointerlock();
 }
 
+// Function called when mouse lock request completes
 void MoonlightInstance::DidLockMouse(int32_t result) {
   if (result != 0) {
     ClLogMessage("Error locking mouse, event type: %d\n", result);
@@ -227,12 +236,13 @@ void MoonlightInstance::DidLockMouse(int32_t result) {
   }
 }
 
+// Function called when mouse lock is lost
 void MoonlightInstance::MouseLockLost() {
   m_MouseLocked = false;
 }
 
+// Function to send a keyboard event to the host
 void sendKeyboardEvent(uint32_t keyCode, uint16_t action, char modifiers) {
-  // Send a keyboard event to the host
   LiSendKeyboardEvent(KEY_PREFIX << 8 | keyCode, action, modifiers);
 }
 

@@ -1,4 +1,6 @@
+// This function handles remote controller key events and maps them to specific actions in the application
 function remoteControllerHandler(e) {
+  // Set the flag to indicate that the gamepad input is not active (indicating that the remote controller is being used)
   isGamepadActive = false;
   const keyCode = e.keyCode;
 
@@ -40,14 +42,6 @@ function remoteControllerHandler(e) {
     case tvKey.KEY_VOLUME_MUTE:
       // Mute the volume
       tizen.tvaudiocontrol.setMute();
-      break;
-    case tvKey.KEY_CHANNEL_UP:
-      // Triggers the press action
-      Navigation.press();
-      break;
-    case tvKey.KEY_CHANNEL_DOWN:
-      // Triggers the switch action
-      Navigation.switch();
       break;
     case tvKey.KEY_RED:
       // Terminate the connection
