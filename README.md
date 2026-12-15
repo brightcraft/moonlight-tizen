@@ -5,15 +5,7 @@
 [![Total Downloads](https://img.shields.io/github/downloads/brightcraft/moonlight-tizen/total?style=for-the-badge&logo=github)](https://github.com/brightcraft/moonlight-tizen/releases)
 [![Discord Community](https://img.shields.io/badge/Discord-Community-7289DA?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/vr62ZDH236)
 
-Moonlight Tizen is a port of [Moonlight ChromeOS](https://github.com/moonlight-stream/moonlight-chrome), an open-source client for NVIDIA GameStream and [Sunshine](https://app.lizardbyte.dev/Sunshine/). This application allows you to stream your collection of games, programs, or entire desktop from your powerful PC directly to your **Samsung Smart TV**, providing a convenient way to enjoy PC gaming and other desktop applications on a larger screen. By bringing Moonlight to Samsung's Tizen platform, this project provides a **low-latency streaming** experience without requiring an additional streaming device connected to your TV.
-
-> [!IMPORTANT]
->
-> With the core functionality **fully implemented** and the project having reached a mature and stable state, it is now approaching the end of its active development period. Given this progress, **this will be my final year** of actively maintaining and developing it.
->
-> Despite this, I'm still trying to do my best with the **limited time** I have, focusing on the **final update** and making the most of the remaining time. My intention is to complete and push as many of the remaining improvements and features as possible, while also incorporating the latest community contributions along the way.
->
-> As the end of the year approaches, I will make a **final announcement**, perhaps in December, with more details about the reasons behind this.
+Moonlight Tizen is a port of [Moonlight ChromeOS](https://github.com/moonlight-stream/moonlight-chrome), an open-source client for NVIDIA GameStream and [Sunshine](https://sunshine.lizardbyte.dev). This application allows you to stream your collection of games, programs, or entire desktop from your powerful PC directly to your **Samsung Smart TV**, providing a convenient way to enjoy PC gaming and other desktop applications on a larger screen. By bringing Moonlight to Samsung's Tizen platform, this project provides a **low-latency streaming** experience without requiring an additional streaming device connected to your TV.
 
 ---
 
@@ -35,6 +27,39 @@ Preparing Moonlight for installation is a straightforward process, although the 
 - Choose your preferred [installation method](https://github.com/brightcraft/moonlight-tizen/wiki/Installation-Guide) from the provided guide.
 - Follow the step-by-step instructions to successfully install the application.
 - Once complete, you can launch **Moonlight** and start streaming your games.
+
+---
+
+## 📸 Screenshots
+
+The following screenshots provide an overview of Moonlight Tizen's user interface, showcasing its main views and overall application experience.
+
+<table>
+  <tr>
+    <th width="50%">Hosts</th>
+    <th width="50%">Settings</th>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="./preview/01-Hosts_View.png"><img src="./preview/01-Hosts_View.png" alt="Hosts View"></a>
+    </td>
+    <td align="center">
+      <a href="./preview/02-Settings_View.png"><img src="./preview/02-Settings_View.png" alt="Settings View"></a>
+    </td>
+  </tr>
+  <tr>
+    <th width="50%">Apps</th>
+    <th width="50%">Streaming</th>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="./preview/03-Apps_View.png"><img src="./preview/03-Apps_View.png" alt="Apps View"></a>
+    </td>
+    <td align="center">
+      <a href="./preview/04-Streaming-View.png"><img src="./preview/04-Streaming-View.png" alt="Streaming View"></a>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -73,11 +98,9 @@ See the [CHANGELOG](https://github.com/brightcraft/moonlight-tizen/blob/master/C
 
 ## 🛠️ Contributing
 
-Contributions have always been welcome and appreciated! Contributions made through pull requests, issue reports, and discussions have helped the project grow and improve over time. Now, as the project has reached its final stage of active development, **new issue and pull request submissions are restricted**, although existing issues and pull requests remain available for reference. For quick questions, troubleshooting help, and community support, you can still use the project's Discord server.
+Contributions have always been welcome and appreciated, but are no longer possible as active development and maintenance have concluded.
 
-Anyone interested in continuing the development of this project independently is welcome to fork the repository, **provided that proper credit is given** to the original project, its maintainer, and its contributors in recognition of their work and dedication. The **README** should also be updated to reflect the fork's origins and include the appropriate attribution.
-
-If you find Moonlight Tizen useful, consider leaving a ⭐ to show your support for the project and the maintainer who has dedicated several years to its development and maintenance.
+However, anyone interested in continuing the development of this project independently is welcome to fork the repository, **provided that proper credit is given** to the original project and its maintainer in recognition of their work and dedication. The **README** should also be updated to reflect the fork's origins and include the appropriate attribution.
 
 The [CONTRIBUTING](https://github.com/brightcraft/moonlight-tizen/blob/master/.github/CONTRIBUTING.md) file, which contains more information about the project's contribution guidelines, remains available for reference.
 
@@ -85,7 +108,7 @@ The [CONTRIBUTING](https://github.com/brightcraft/moonlight-tizen/blob/master/.g
 
 ## ❤️ Support
 
-If you find this project useful and appreciate the time and effort I have dedicated to its development and maintenance over the years, consider making a donation. Every contribution is greatly appreciated and serves as a gesture of recognition for the work behind this project and the maintainer.
+If you find Moonlight Tizen useful, consider leaving a ⭐ to show your support for the project. You can also make a donation to recognize the time and effort dedicated to its development and maintenance over the years. Every contribution is greatly appreciated and means a lot to the maintainer behind this project.
 
 [![Patreon](https://img.shields.io/badge/Support_me_on_Patreon-F96854?style=for-the-badge&logo=patreon&logoColor=white)](https://www.patreon.com/cw/BrightCraft/membership)
 
