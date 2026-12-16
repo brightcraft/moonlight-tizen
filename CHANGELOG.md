@@ -2,6 +2,33 @@
 
 All notable changes to this project will be documented in this file.
 
+## v2.0.0
+
+### Added
+- Added French (fr-FR), German (de-DE), and Italian (it-IT) language support to the language selector
+- Introduced a new 'Swap mouse buttons' setting that swaps the left and right mouse buttons while streaming
+- Added a host introduction section and new modern icons for the Add Host container and paired host cards
+- Introduced a new 'Dark mode' setting that allows changing the interface appearance from light to dark theme
+- Added a stream menu with keyboard shortcuts and streaming controls that opens with the Play/Pause key
+
+### Changed
+- Redesigned the overall application interface with a more consistent visual style and refined color palette
+- Polished typography, colors, borders, overlays, and other visual elements to enhance readability and consistency
+- Updated dialogs, menus, buttons, switches, badges, and other UI components to provide clearer visual feedback
+- Enhanced the loading screen, header, and navigation buttons with updated styling, dimensions, and spacing
+- Optimized host and game grid layouts, including card styling, sizing, alignment, focus states, and navigation
+- Updated settings categories and options with adjusted colors, spacing, and alignment across the settings panes
+- Dynamically select codec profile levels for H.264, HEVC, and AV1 based on the configured resolution and frame rate
+
+### Fixed
+- Minor additions, bug fixes, code refactoring, documentation, and general improvements application-wide
+- Fixed several UI issues affecting layout initialization, scrolling behavior, and dialog focus and blur handling
+
+### Dependencies
+- Updated 'h264bitstream' dependency version from `34f3c58` to `223bfe6`
+- Updated 'opus' dependency version from v1.5.2 `ddbe483` to v1.6.1 `22244de`
+- Updated 'moonlight-common-c' dependency version from `8599b60` to `f007641`
+
 ## v1.20.0
 
 ### Added
