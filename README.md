@@ -7,6 +7,10 @@
 
 Moonlight Tizen is a port of [Moonlight ChromeOS](https://github.com/moonlight-stream/moonlight-chrome), an open-source client for NVIDIA GameStream and [Sunshine](https://sunshine.lizardbyte.dev). This application allows you to stream your collection of games, programs, or entire desktop from your powerful PC directly to your **Samsung Smart TV**, providing a convenient way to enjoy PC gaming and other desktop applications on a larger screen. By bringing Moonlight to Samsung's Tizen platform, this project provides a **low-latency streaming** experience without requiring an additional streaming device connected to your TV.
 
+> [!IMPORTANT]
+>
+> **Project Announcement:** Active development and maintenance of Moonlight Tizen have concluded. Please read the [full announcement](https://github.com/brightcraft/moonlight-tizen/blob/master/FINAL_NOTICE.md) for more information about this decision, the current repository status, and the project's future.
+
 ---
 
 ## ⚙️ Prerequisites
